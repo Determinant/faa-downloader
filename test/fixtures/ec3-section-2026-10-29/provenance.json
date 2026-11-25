@@ -1,0 +1,19 @@
+{
+  "capturedAt": "2026-11-11T03:30:00Z",
+  "catalogSource": "https://aeronav.faa.gov/d-tpp/2611/xml_data/d-tpp_Metafile.xml",
+  "boundSource": "https://aeronav.faa.gov/upload_313-d/terminal/2026-10-29/EC3.pdf",
+  "individualSource": "https://aeronav.faa.gov/d-tpp/2611/EC3TO.PDF",
+  "extraction": "Current XML records referencing EC3TO.PDF and PDF.js page text/edge-label indexes. Original page indices retained. PDFs are not modified.",
+  "xml": {
+    "sha256": "35e554ff386032ac024dd2643d1bc287a4fafb1d1436006b0da6dbd70c81f99f",
+    "bytes": 16261176
+  },
+  "bound": {
+    "sha256": "f700f182b2217050cfd6f2fc40d46328faa29cc3334e19542b913b258ae813a5",
+    "bytes": 198716186
+  },
+  "individual": {
+    "sha256": "15c64344eb3c4bb18d26cc7db6635ea9a989b59916053f764301370ef54f495e",
+    "bytes": 383744
+  }
+}

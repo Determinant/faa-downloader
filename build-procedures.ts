@@ -17,12 +17,15 @@ import { isRecord, readJson, readVerifiedJson } from './lib/build-cache.ts';
 import { cachedPdfIndex } from './lib/pdf-index-cache.ts';
 import { sha256File } from './lib/fs-utils.ts';
 import { InvalidDownloadError } from './lib/download-validation.ts';
+import { validatePdfFile } from './lib/pdf.ts';
+import { individualSectionId, resolveIndividualSection } from './lib/procedure-sections.ts';
 import {
     FAA_DTPP_BASE_URL,
     pageIndexEntry,
     parseProcedureCatalog,
     parseVolumeEffectiveInterval,
     PROCEDURE_BUILDER_VERSION,
+    PROCEDURE_PAGE_INDEX_VERSION,
     resolveVolumePageIndexes,
     type IndexedPdfPage,
     type ProcedureCatalog
@@ -64,11 +67,11 @@ export async function prepareProcedureCatalog(options: BuildOptions): Promise<{
     const catalog = await loadCatalog(options);
     return {
         effectiveDate: catalog.effectiveDate,
-        build: () => publishCatalog(outputRoot, structuredClone(catalog))
+        build: () => publishCatalog(outputRoot, structuredClone(catalog), options.sourceXml === undefined)
     };
 }
 
-async function publishCatalog(outputRoot: string, catalog: ProcedureCatalog): Promise<ProcedureCatalog> {
+async function publishCatalog(outputRoot: string, catalog: ProcedureCatalog, online: boolean): Promise<ProcedureCatalog> {
     catalog.generatedAt = new Date().toISOString();
     const catalogDirectory = path.join(
         outputRoot,
@@ -119,6 +122,10 @@ async function publishCatalog(outputRoot: string, catalog: ProcedureCatalog): Pr
             assertVolumeCoversDate(pages, catalog.effectiveDate, volume.filePath);
             const resolution = resolveVolumePageIndexes(catalog, volume.id, pages);
             if (resolution.unresolved > 0) {
+                const recovered = await recoverIndividualSections(outputRoot, catalogDirectory, catalog, volume.id, online);
+                resolution.unresolved -= recovered;
+            }
+            if (resolution.unresolved > 0) {
                 const targets = catalog.airports
                     .flatMap(airport => airport.procedures
                         .filter(procedure => procedure.volumeTarget?.volumeId === volume.id && procedure.volumeTarget.pageIndex === null)
@@ -140,6 +147,13 @@ async function publishCatalog(outputRoot: string, catalog: ProcedureCatalog): Pr
         }
         catalog.volumes.sort((left, right) => left.id.localeCompare(right.id));
 
+        // Supplemental sources are revalidated on every build. Preserve the
+        // publication and its timestamp when the verified result is unchanged.
+        if (existing && isDeepStrictEqual({ ...catalog, generatedAt: existing.generatedAt }, existing)) {
+            await pruneGeneration(catalogDirectory, [existingFile], name => pdfBookFolder(name) === 'tpp');
+            return existing;
+        }
+
         const manifest = createManifest(catalog);
 
         const stagedDirectory = await fs.mkdtemp(path.join(cycleDirectory, '.tpp-'));
@@ -157,6 +171,43 @@ async function publishCatalog(outputRoot: string, catalog: ProcedureCatalog): Pr
         );
         return catalog;
     } finally { await release(); }
+}
+
+async function recoverIndividualSections(outputRoot: string, catalogDirectory: string, catalog: ProcedureCatalog,
+    volumeId: string, online: boolean): Promise<number> {
+    const pending = catalog.airports.flatMap(airport => airport.procedures).filter(procedure =>
+        procedure.volumeTarget?.volumeId === volumeId && procedure.volumeTarget.pageIndex === null);
+    // Only XML-listed shared textual sections have an airport/section proof.
+    // Ordinary missing printed-page targets keep the existing failure behavior.
+    const names = [...new Set(pending.filter(procedure => procedure.namedDestination &&
+        ['MIN', 'HOT', 'LAH'].includes(procedure.source.chartCode)).map(procedure => procedure.pdfName))];
+    let recovered = 0;
+    for (const name of names) {
+        const file = path.join(outputRoot, 'sources', catalog.effectiveDate, 'tpp', 'individual', name);
+        const url = new URL(name, catalog.faaPdfBaseUrl).href;
+        if (online) {
+            await downloadFile(url, file, { userAgent: 'faa-regs-procedure-builder/1.0', revalidate: true,
+                validate: validatePdfFile, validationKey: 'pdf-v1' });
+        } else {
+            try { await fs.access(file); } catch (error: any) { if (error.code === 'ENOENT') continue; throw error; }
+            await validatePdfFile(file);
+        }
+        const id = individualSectionId(name);
+        const snapshot = await publishPdfBook(outputRoot, { cycle: catalog.effectiveDate,
+            name: `tpp-${id.toLowerCase()}.pdf`, file }, catalogDirectory);
+        const pages = await indexedPdfPages(outputRoot, { id, ...snapshot });
+        if ((await fs.stat(snapshot.filePath)).size !== snapshot.byteLength ||
+            await sha256File(snapshot.filePath) !== snapshot.sha256) throw new Error(`Procedure PDF changed while indexing: ${file}`);
+        const resolved = resolveIndividualSection(catalog, name, pages);
+        // One complete source document supplies the whole affected group.
+        if (resolved.length !== pending.filter(procedure => procedure.pdfName === name).length) continue;
+        for (const { procedure, pageIndex } of resolved) procedure.volumeTarget = { ...procedure.volumeTarget!, volumeId: id, pageIndex };
+        catalog.volumes.push({ id, url: snapshot.url, byteLength: snapshot.byteLength, sha256: snapshot.sha256,
+            pageCount: pages.length, resolvedTargetCount: resolved.length, unresolvedTargetCount: 0 });
+        recovered += resolved.length;
+        console.log(`Resolved ${resolved.length} ${volumeId} targets using verified individual section ${url}`);
+    }
+    return recovered;
 }
 
 export function parseArgs(argv: string[]): Options {
@@ -283,7 +334,7 @@ async function readPdfPages(filePath: string): Promise<IndexedPdfPage[]> {
 
 /** Page discovery depends on book bytes and parser version, not catalog revision. */
 async function indexedPdfPages(outputRoot: string, volume: VolumeCandidate): Promise<IndexedPdfPage[]> {
-    return cachedPdfIndex(outputRoot, { file: volume.filePath, sha256: volume.sha256 }, 'tpp', PROCEDURE_BUILDER_VERSION, () => {
+    return cachedPdfIndex(outputRoot, { file: volume.filePath, sha256: volume.sha256 }, 'tpp', PROCEDURE_PAGE_INDEX_VERSION, () => {
         console.log(`indexing procedure pages in "${volume.filePath}"`);
         return readPdfPages(volume.filePath);
     });
@@ -388,8 +439,9 @@ function printHelp(): void {
 
 Builds the FAA d-TPP plate catalog in DIR/charts/YYYY-MM-DD/tpp/.
 Downloads the current XML catalog unless --source-xml is provided. Indexes existing
-TPP books without downloading or changing PDFs; missing books leave plate URLs
-available without local page targets. SID/STAR waypoint sequences use build:nav.
+TPP books without changing their bytes. Online builds can acquire verified individual
+textual sections for unresolved book targets; local XML builds use cached sections
+only. Missing books leave individual plate URLs available. SID/STAR sequences use build:nav.
 
 Options:
   --output=DIR              Build root (default: dist)

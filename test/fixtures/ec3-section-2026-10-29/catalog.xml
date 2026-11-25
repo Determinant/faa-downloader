@@ -1,0 +1,3792 @@
+<?xml version='1.0' encoding='utf-8'?>
+<digital_tpp cycle="2611" from_edate="0901Z  10/29/26" to_edate="0901Z  11/26/26">
+  <state_code ID="IL" state_fullname="ILLINOIS">
+    <city_name ID="ALTON/ST LOUIS" volume="EC-3">
+      <airport_name ID="ST LOUIS RGNL" military="N" apt_ident="ALN" icao_ident="KALN" alnum="5178">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="BELLEVILLE" volume="EC-3">
+      <airport_name ID="SCOTT AFB/MIDAMERICA ST LOUIS" military="N" apt_ident="BLV" icao_ident="KBLV" alnum="46">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="BENTON" volume="EC-3">
+      <airport_name ID="BENTON MUNI" military="N" apt_ident="H96" icao_ident="" alnum="9050">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="BLOOMINGTON/NORMAL" volume="EC-3">
+      <airport_name ID="CENTRAL IL RGNL/BLOOMINGTON-NORMAL" military="N" apt_ident="BMI" icao_ident="KBMI" alnum="5058">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="BOLINGBROOK" volume="EC-3">
+      <airport_name ID="BOLINGBROOK'S CLOW INTL" military="N" apt_ident="1C5" icao_ident="" alnum="6535">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CAHOKIA/ST LOUIS" volume="EC-3">
+      <airport_name ID="ST LOUIS DOWNTOWN" military="N" apt_ident="CPS" icao_ident="KCPS" alnum="5316">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CAIRO" volume="EC-3">
+      <airport_name ID="CAIRO RGNL" military="N" apt_ident="CIR" icao_ident="KCIR" alnum="5738">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CANTON" volume="EC-3">
+      <airport_name ID="INGERSOLL" military="N" apt_ident="CTK" icao_ident="KCTK" alnum="5900">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CARBONDALE/MURPHYSBORO" volume="EC-3">
+      <airport_name ID="SOUTHERN ILLINOIS" military="N" apt_ident="MDH" icao_ident="KMDH" alnum="5091">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CARMI" volume="EC-3">
+      <airport_name ID="CARMI MUNI" military="N" apt_ident="CUL" icao_ident="KCUL" alnum="6299">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CASEY" volume="EC-3">
+      <airport_name ID="CASEY MUNI" military="N" apt_ident="1H8" icao_ident="" alnum="6309">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CENTRALIA" volume="EC-3">
+      <airport_name ID="CENTRALIA MUNI" military="N" apt_ident="ENL" icao_ident="KENL" alnum="5056">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CHAMPAIGN/URBANA" volume="EC-3">
+      <airport_name ID="UNIVERSITY OF ILLINOIS/WILLARD" military="N" apt_ident="CMI" icao_ident="KCMI" alnum="709">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CHICAGO" volume="EC-3">
+      <airport_name ID="CHICAGO MIDWAY INTL" military="N" apt_ident="MDW" icao_ident="KMDW" alnum="81">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+      <airport_name ID="CHICAGO O'HARE INTL" military="N" apt_ident="ORD" icao_ident="KORD" alnum="166">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+      <airport_name ID="LANSING MUNI" military="N" apt_ident="IGQ" icao_ident="KIGQ" alnum="5826">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CHICAGO/AURORA" volume="EC-3">
+      <airport_name ID="AURORA MUNI" military="N" apt_ident="ARR" icao_ident="KARR" alnum="5103">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CHICAGO/LAKE IN THE HILLS" volume="EC-3">
+      <airport_name ID="LAKE IN THE HILLS" military="N" apt_ident="3CK" icao_ident="" alnum="5154">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CHICAGO/PROSPECT HEIGHTS/WHEELING" volume="EC-3">
+      <airport_name ID="CHICAGO EXEC" military="N" apt_ident="PWK" icao_ident="KPWK" alnum="5028">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CHICAGO/ROCKFORD" volume="EC-3">
+      <airport_name ID="CHICAGO/ROCKFORD INTL" military="N" apt_ident="RFD" icao_ident="KRFD" alnum="954">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CHICAGO/ROMEOVILLE" volume="EC-3">
+      <airport_name ID="LEWIS UNIVERSITY" military="N" apt_ident="LOT" icao_ident="KLOT" alnum="6063">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CHICAGO/WAUKEGAN" volume="EC-3">
+      <airport_name ID="WAUKEGAN NTL" military="N" apt_ident="UGN" icao_ident="KUGN" alnum="5324">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CHICAGO/WEST CHICAGO" volume="EC-3">
+      <airport_name ID="DUPAGE" military="N" apt_ident="DPA" icao_ident="KDPA" alnum="5104">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="DANVILLE" volume="EC-3">
+      <airport_name ID="VERMILION RGNL" military="N" apt_ident="DNV" icao_ident="KDNV" alnum="5117">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="DE KALB" volume="EC-3">
+      <airport_name ID="DE KALB TAYLOR MUNI" military="N" apt_ident="DKB" icao_ident="KDKB" alnum="6050">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="DECATUR" volume="EC-3">
+      <airport_name ID="DECATUR" military="N" apt_ident="DEC" icao_ident="KDEC" alnum="710">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="DIXON" volume="EC-3">
+      <airport_name ID="DIXON MUNI-CHARLES R WALGREEN FLD" military="N" apt_ident="C73" icao_ident="" alnum="5285">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="EFFINGHAM" volume="EC-3">
+      <airport_name ID="EFFINGHAM COUNTY RGNL" military="N" apt_ident="1H2" icao_ident="" alnum="5930">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="FAIRFIELD" volume="EC-3">
+      <airport_name ID="FAIRFIELD MUNI" military="N" apt_ident="FWC" icao_ident="KFWC" alnum="5961">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="FLORA" volume="EC-3">
+      <airport_name ID="FLORA MUNI" military="N" apt_ident="FOA" icao_ident="KFOA" alnum="6547">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="FREEPORT" volume="EC-3">
+      <airport_name ID="ALBERTUS" military="N" apt_ident="FEP" icao_ident="KFEP" alnum="5641">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="GALESBURG" volume="EC-3">
+      <airport_name ID="GALESBURG RGNL HW TIMMONS" military="N" apt_ident="GBG" icao_ident="KGBG" alnum="5214">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction>C</useraction>
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="GRAYSLAKE" volume="EC-3">
+      <airport_name ID="CAMPBELL" military="N" apt_ident="C81" icao_ident="" alnum="5913">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="GREENVILLE" volume="EC-3">
+      <airport_name ID="GREENVILLE" military="N" apt_ident="GRE" icao_ident="KGRE" alnum="5503">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="GREENWOOD/WONDER LAKE" volume="EC-3">
+      <airport_name ID="GALT FLD" military="N" apt_ident="10C" icao_ident="" alnum="6106">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="HARRISBURG" volume="EC-3">
+      <airport_name ID="HARRISBURG-RALEIGH" military="N" apt_ident="HSB" icao_ident="KHSB" alnum="5198">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="JACKSONVILLE" volume="EC-3">
+      <airport_name ID="JACKSONVILLE MUNI" military="N" apt_ident="IJX" icao_ident="KIJX" alnum="5686">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="KANKAKEE" volume="EC-3">
+      <airport_name ID="GREATER KANKAKEE" military="N" apt_ident="IKK" icao_ident="KIKK" alnum="5278">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="KEWANEE" volume="EC-3">
+      <airport_name ID="KEWANEE MUNI" military="N" apt_ident="EZI" icao_ident="KEZI" alnum="6300">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="LACON" volume="EC-3">
+      <airport_name ID="MARSHALL COUNTY" military="N" apt_ident="C75" icao_ident="" alnum="6240">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="LAWRENCEVILLE" volume="EC-3">
+      <airport_name ID="LAWRENCEVILLE-VINCENNES INTL" military="N" apt_ident="LWV" icao_ident="KLWV" alnum="229">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="LINCOLN" volume="EC-3">
+      <airport_name ID="LOGAN COUNTY" military="N" apt_ident="AAA" icao_ident="KAAA" alnum="5697">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="LITCHFIELD" volume="EC-3">
+      <airport_name ID="LITCHFIELD MUNI" military="N" apt_ident="3LF" icao_ident="" alnum="6318">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MACOMB" volume="EC-3">
+      <airport_name ID="MACOMB MUNI" military="N" apt_ident="MQB" icao_ident="KMQB" alnum="5629">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MARION" volume="EC-3">
+      <airport_name ID="VETERANS AIRPORT OF SOUTHERN ILLINOIS" military="N" apt_ident="MWA" icao_ident="KMWA" alnum="5215">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MATTOON/CHARLESTON" volume="EC-3">
+      <airport_name ID="COLES COUNTY MEML" military="N" apt_ident="MTO" icao_ident="KMTO" alnum="5180">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MOLINE" volume="EC-3">
+      <airport_name ID="QUAD CITIES INTL" military="N" apt_ident="MLI" icao_ident="KMLI" alnum="269">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MONEE" volume="EC-3">
+      <airport_name ID="BULT FLD" military="N" apt_ident="C56" icao_ident="" alnum="6218">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MONMOUTH" volume="EC-3">
+      <airport_name ID="MONMOUTH MUNI" military="N" apt_ident="C66" icao_ident="" alnum="6036">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MORRIS" volume="EC-3">
+      <airport_name ID="MORRIS MUNI/JAMES R WASHBURN FLD" military="N" apt_ident="C09" icao_ident="" alnum="5004">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MOUNT CARMEL" volume="EC-3">
+      <airport_name ID="MOUNT CARMEL MUNI" military="N" apt_ident="AJG" icao_ident="KAJG" alnum="6159">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MOUNT STERLING" volume="EC-3">
+      <airport_name ID="MOUNT STERLING MUNI" military="N" apt_ident="I63" icao_ident="" alnum="9120">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MOUNT VERNON" volume="EC-3">
+      <airport_name ID="MOUNT VERNON" military="N" apt_ident="MVN" icao_ident="KMVN" alnum="5317">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="OLNEY-NOBLE" volume="EC-3">
+      <airport_name ID="OLNEY-NOBLE" military="N" apt_ident="OLY" icao_ident="KOLY" alnum="5428">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PARIS" volume="EC-3">
+      <airport_name ID="EDGAR COUNTY" military="N" apt_ident="PRG" icao_ident="KPRG" alnum="6298">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PAXTON" volume="EC-3">
+      <airport_name ID="PAXTON" military="N" apt_ident="1C1" icao_ident="" alnum="6857">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PEKIN" volume="EC-3">
+      <airport_name ID="PEKIN MUNI" military="N" apt_ident="C15" icao_ident="" alnum="5812">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PEORIA" volume="EC-3">
+      <airport_name ID="GENERAL DOWNING - PEORIA INTL" military="N" apt_ident="PIA" icao_ident="KPIA" alnum="597">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+      <airport_name ID="MOUNT HAWLEY AUXILIARY" military="N" apt_ident="3MY" icao_ident="" alnum="6351">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PERU" volume="EC-3">
+      <airport_name ID="ILLINOIS VALLEY RGNL-WALTER A DUNCAN FLD" military="N" apt_ident="VYS" icao_ident="KVYS" alnum="6866">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PINCKNEYVILLE" volume="EC-3">
+      <airport_name ID="PINCKNEYVILLE/DU QUOIN" military="N" apt_ident="PJY" icao_ident="KPJY" alnum="6850">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PITTSFIELD" volume="EC-3">
+      <airport_name ID="PITTSFIELD PENSTONE MUNI" military="N" apt_ident="PPQ" icao_ident="KPPQ" alnum="6310">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PONTIAC" volume="EC-3">
+      <airport_name ID="PONTIAC MUNI" military="N" apt_ident="PNT" icao_ident="KPNT" alnum="9119">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="POPLAR GROVE" volume="EC-3">
+      <airport_name ID="POPLAR GROVE" military="N" apt_ident="C77" icao_ident="" alnum="6413">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="QUINCY" volume="EC-3">
+      <airport_name ID="QUINCY RGNL-BALDWIN FLD" military="N" apt_ident="UIN" icao_ident="KUIN" alnum="862">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="RANTOUL" volume="EC-3">
+      <airport_name ID="RANTOUL NTL AVN CNTR-FRANK ELLIOTT FLD" military="N" apt_ident="TIP" icao_ident="KTIP" alnum="9195">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="ROBINSON" volume="EC-3">
+      <airport_name ID="CRAWFORD COUNTY" military="N" apt_ident="RSV" icao_ident="KRSV" alnum="5308">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="ROCHELLE" volume="EC-3">
+      <airport_name ID="ROCHELLE MUNI/KORITZ FLD" military="N" apt_ident="RPJ" icao_ident="KRPJ" alnum="5990">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="SALEM" volume="EC-3">
+      <airport_name ID="SALEM-LECKRONE" military="N" apt_ident="SLO" icao_ident="KSLO" alnum="5364">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="SAVANNA" volume="EC-3">
+      <airport_name ID="TRI-TOWNSHIP" military="N" apt_ident="SFY" icao_ident="KSFY" alnum="9152">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="SHELBYVILLE" volume="EC-3">
+      <airport_name ID="SHELBY COUNTY" military="N" apt_ident="2H0" icao_ident="" alnum="6317">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="SPARTA" volume="EC-3">
+      <airport_name ID="SPARTA COMMUNITY-HUNTER FLD" military="N" apt_ident="SAR" icao_ident="KSAR" alnum="5821">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="SPRINGFIELD" volume="EC-3">
+      <airport_name ID="ABRAHAM LINCOLN CAPITAL" military="N" apt_ident="SPI" icao_ident="KSPI" alnum="518">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="STERLING/ROCKFALLS" volume="EC-3">
+      <airport_name ID="WHITESIDE COUNTY/JOS H BITTORF FLD" military="N" apt_ident="SQI" icao_ident="KSQI" alnum="5388">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="TAYLORVILLE" volume="EC-3">
+      <airport_name ID="TAYLORVILLE MUNI" military="N" apt_ident="TAZ" icao_ident="KTAZ" alnum="6536">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="VANDALIA" volume="EC-3">
+      <airport_name ID="VANDALIA MUNI" military="N" apt_ident="VLA" icao_ident="KVLA" alnum="743">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+  </state_code>
+  <state_code ID="WI" state_fullname="WISCONSIN">
+    <city_name ID="AMERY" volume="EC-3">
+      <airport_name ID="AMERY MUNI" military="N" apt_ident="AHH" icao_ident="KAHH" alnum="6711">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="ANTIGO" volume="EC-3">
+      <airport_name ID="LANGLADE COUNTY" military="N" apt_ident="AIG" icao_ident="KAIG" alnum="6215">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="APPLETON" volume="EC-3">
+      <airport_name ID="APPLETON INTL" military="N" apt_ident="ATW" icao_ident="KATW" alnum="5216">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="ASHLAND" volume="EC-3">
+      <airport_name ID="JOHN F KENNEDY MEML" military="N" apt_ident="ASX" icao_ident="KASX" alnum="5383">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="BARABOO" volume="EC-3">
+      <airport_name ID="BARABOO/WISCONSIN DELLS RGNL" military="N" apt_ident="DLL" icao_ident="KDLL" alnum="5319">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="BELOIT" volume="EC-3">
+      <airport_name ID="BELOIT" military="N" apt_ident="44C" icao_ident="" alnum="6180">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="BLACK RIVER FALLS" volume="EC-3">
+      <airport_name ID="BLACK RIVER FALLS AREA" military="N" apt_ident="BCK" icao_ident="KBCK" alnum="6256">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="BOSCOBEL" volume="EC-3">
+      <airport_name ID="BOSCOBEL" military="N" apt_ident="OVS" icao_ident="KOVS" alnum="6361">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="BOYCEVILLE" volume="EC-3">
+      <airport_name ID="BOYCEVILLE MUNI" military="N" apt_ident="3T3" icao_ident="" alnum="10056">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="BURLINGTON" volume="EC-3">
+      <airport_name ID="BURLINGTON MUNI" military="N" apt_ident="BUU" icao_ident="KBUU" alnum="5901">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CABLE" volume="EC-3">
+      <airport_name ID="CABLE UNION" military="N" apt_ident="3CU" icao_ident="" alnum="5410">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CAMP DOUGLAS" volume="EC-3">
+      <airport_name ID="VOLK FLD" military="M" apt_ident="VOK" icao_ident="KVOK" alnum="714">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CHETEK" volume="EC-3">
+      <airport_name ID="CHETEK MUNI/SOUTHWORTH" military="N" apt_ident="Y23" icao_ident="" alnum="6935">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CLINTONVILLE" volume="EC-3">
+      <airport_name ID="CLINTONVILLE MUNI" military="N" apt_ident="CLI" icao_ident="KCLI" alnum="5280">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CRANDON" volume="EC-3">
+      <airport_name ID="CRANDON/STEVE CONWAY MUNI" military="N" apt_ident="Y55" icao_ident="" alnum="10442">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="CUMBERLAND" volume="EC-3">
+      <airport_name ID="CUMBERLAND MUNI" military="N" apt_ident="UBE" icao_ident="KUBE" alnum="6874">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="EAGLE RIVER" volume="EC-3">
+      <airport_name ID="EAGLE RIVER UNION" military="N" apt_ident="EGV" icao_ident="KEGV" alnum="5884">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="EAST TROY" volume="EC-3">
+      <airport_name ID="EAST TROY MUNI" military="N" apt_ident="57C" icao_ident="" alnum="9098">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="EAU CLAIRE" volume="EC-3">
+      <airport_name ID="CHIPPEWA VALLEY RGNL" military="N" apt_ident="EAU" icao_ident="KEAU" alnum="937">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="EPHRAIM" volume="EC-3">
+      <airport_name ID="EPHRAIM/GIBRALTAR" military="N" apt_ident="3D2" icao_ident="" alnum="9004">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="FOND DU LAC" volume="EC-3">
+      <airport_name ID="FOND DU LAC COUNTY" military="N" apt_ident="FLD" icao_ident="KFLD" alnum="5231">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="FORT ATKINSON" volume="EC-3">
+      <airport_name ID="FORT ATKINSON MUNI" military="N" apt_ident="61C" icao_ident="" alnum="9037">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="FRIENDSHIP (ADAMS)" volume="EC-3">
+      <airport_name ID="ADAMS COUNTY LEGION FLD" military="N" apt_ident="63C" icao_ident="" alnum="9285">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="GRANTSBURG" volume="EC-3">
+      <airport_name ID="GRANTSBURG MUNI" military="N" apt_ident="GTG" icao_ident="KGTG" alnum="6605">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="GREEN BAY" volume="EC-3">
+      <airport_name ID="GREEN BAY/AUSTIN STRAUBEL INTL" military="N" apt_ident="GRB" icao_ident="KGRB" alnum="873">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="HARTFORD" volume="EC-3">
+      <airport_name ID="HARTFORD MUNI" military="N" apt_ident="HXF" icao_ident="KHXF" alnum="6088">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="HAYWARD" volume="EC-3">
+      <airport_name ID="SAWYER COUNTY" military="N" apt_ident="HYR" icao_ident="KHYR" alnum="5411">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="JANESVILLE" volume="EC-3">
+      <airport_name ID="SOUTHERN WISCONSIN RGNL" military="N" apt_ident="JVL" icao_ident="KJVL" alnum="938">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="JUNEAU" volume="EC-3">
+      <airport_name ID="DODGE COUNTY" military="N" apt_ident="UNU" icao_ident="KUNU" alnum="5452">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="KENOSHA" volume="EC-3">
+      <airport_name ID="KENOSHA RGNL" military="N" apt_ident="ENW" icao_ident="KENW" alnum="5449">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="LA CROSSE" volume="EC-3">
+      <airport_name ID="LA CROSSE RGNL" military="N" apt_ident="LSE" icao_ident="KLSE" alnum="219">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="LA POINTE" volume="EC-3">
+      <airport_name ID="MAJOR GILBERT FLD" military="N" apt_ident="4R5" icao_ident="" alnum="9398">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="LADYSMITH" volume="EC-3">
+      <airport_name ID="RUSK COUNTY" military="N" apt_ident="RCX" icao_ident="KRCX" alnum="6704">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="LAND O' LAKES" volume="EC-3">
+      <airport_name ID="KINGS LAND O' LAKES" military="N" apt_ident="LNL" icao_ident="KLNL" alnum="5315">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="LONE ROCK" volume="EC-3">
+      <airport_name ID="TRI-COUNTY RGNL" military="N" apt_ident="LNR" icao_ident="KLNR" alnum="235">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MADISON" volume="EC-3">
+      <airport_name ID="BLACKHAWK AIRFIELD" military="N" apt_ident="87Y" icao_ident="" alnum="9015">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+      <airport_name ID="DANE COUNTY RGNL/TRUAX FLD" military="N" apt_ident="MSN" icao_ident="KMSN" alnum="245">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MANITOWISH WATERS" volume="EC-3">
+      <airport_name ID="MANITOWISH WATERS" military="N" apt_ident="D25" icao_ident="" alnum="9005">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MANITOWOC" volume="EC-3">
+      <airport_name ID="MANITOWOC COUNTY" military="N" apt_ident="MTW" icao_ident="KMTW" alnum="5281">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction>C</useraction>
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MARSHFIELD" volume="EC-3">
+      <airport_name ID="MARSHFIELD MUNI" military="N" apt_ident="MFI" icao_ident="KMFI" alnum="5368">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MEDFORD" volume="EC-3">
+      <airport_name ID="TAYLOR COUNTY" military="N" apt_ident="MDZ" icao_ident="KMDZ" alnum="6200">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MENOMONIE" volume="EC-3">
+      <airport_name ID="MENOMONIE MUNI/SCORE FLD" military="N" apt_ident="LUM" icao_ident="KLUM" alnum="9006">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MERRILL" volume="EC-3">
+      <airport_name ID="MERRILL MUNI" military="N" apt_ident="RRL" icao_ident="KRRL" alnum="5718">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MIDDLETON" volume="EC-3">
+      <airport_name ID="MIDDLETON MUNI/MOREY FLD" military="N" apt_ident="C29" icao_ident="" alnum="6171">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MILWAUKEE" volume="EC-3">
+      <airport_name ID="GENERAL MITCHELL INTL" military="N" apt_ident="MKE" icao_ident="KMKE" alnum="262">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+      <airport_name ID="LAWRENCE J TIMMERMAN" military="N" apt_ident="MWC" icao_ident="KMWC" alnum="5077">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MINERAL POINT" volume="EC-3">
+      <airport_name ID="IOWA COUNTY" military="N" apt_ident="MRJ" icao_ident="KMRJ" alnum="6389">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MINOCQUA-WOODRUFF" volume="EC-3">
+      <airport_name ID="LAKELAND/NOBLE F LEE MEML FLD" military="N" apt_ident="ARV" icao_ident="KARV" alnum="5692">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MONROE" volume="EC-3">
+      <airport_name ID="MONROE MUNI" military="N" apt_ident="EFT" icao_ident="KEFT" alnum="6003">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="MOSINEE" volume="EC-3">
+      <airport_name ID="CENTRAL WISCONSIN" military="N" apt_ident="CWA" icao_ident="KCWA" alnum="5674">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="NECEDAH" volume="EC-3">
+      <airport_name ID="NECEDAH" military="N" apt_ident="DAF" icao_ident="KDAF" alnum="9007">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="NEILLSVILLE" volume="EC-3">
+      <airport_name ID="NEILLSVILLE MUNI" military="N" apt_ident="VIQ" icao_ident="KVIQ" alnum="6508">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="NEW HOLSTEIN" volume="EC-3">
+      <airport_name ID="NEW HOLSTEIN MUNI" military="N" apt_ident="8D1" icao_ident="" alnum="6665">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="NEW LISBON" volume="EC-3">
+      <airport_name ID="MAUSTON/NEW LISBON UNION" military="N" apt_ident="82C" icao_ident="" alnum="9008">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="NEW RICHMOND" volume="EC-3">
+      <airport_name ID="NEW RICHMOND RGNL" military="N" apt_ident="RNH" icao_ident="KRNH" alnum="6578">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="OCONTO" volume="EC-3">
+      <airport_name ID="OCONTO/J DOUGLAS BAKE MUNI" military="N" apt_ident="OCQ" icao_ident="KOCQ" alnum="6337">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="OSCEOLA" volume="EC-3">
+      <airport_name ID="L O SIMENSTAD MUNI" military="N" apt_ident="OEO" icao_ident="KOEO" alnum="5526">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="OSHKOSH" volume="EC-3">
+      <airport_name ID="WITTMAN RGNL" military="N" apt_ident="OSH" icao_ident="KOSH" alnum="730">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PARK FALLS" volume="EC-3">
+      <airport_name ID="PARK FALLS MUNI" military="N" apt_ident="PKF" icao_ident="KPKF" alnum="9387">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PHILLIPS" volume="EC-3">
+      <airport_name ID="PRICE COUNTY" military="N" apt_ident="PBH" icao_ident="KPBH" alnum="6663">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PLATTEVILLE" volume="EC-3">
+      <airport_name ID="PLATTEVILLE MUNI" military="N" apt_ident="PVB" icao_ident="KPVB" alnum="5875">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PORTAGE" volume="EC-3">
+      <airport_name ID="PORTAGE MUNI" military="N" apt_ident="C47" icao_ident="" alnum="6364">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PRAIRIE DU CHIEN" volume="EC-3">
+      <airport_name ID="PRAIRIE DU CHIEN MUNI" military="N" apt_ident="PDC" icao_ident="KPDC" alnum="6037">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="PRAIRIE DU SAC" volume="EC-3">
+      <airport_name ID="SAUK/PRAIRIE" military="N" apt_ident="91C" icao_ident="" alnum="10335">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="RACINE" volume="EC-3">
+      <airport_name ID="BATTEN INTL" military="N" apt_ident="RAC" icao_ident="KRAC" alnum="5121">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="REEDSBURG" volume="EC-3">
+      <airport_name ID="REEDSBURG MUNI" military="N" apt_ident="C35" icao_ident="" alnum="6176">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="RHINELANDER" volume="EC-3">
+      <airport_name ID="RHINELANDER/ONEIDA COUNTY" military="N" apt_ident="RHI" icao_ident="KRHI" alnum="5085">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="RICE LAKE" volume="EC-3">
+      <airport_name ID="RICE LAKE RGNL/CARL'S FLD" military="N" apt_ident="RPD" icao_ident="KRPD" alnum="9210">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="RICHLAND CENTER" volume="EC-3">
+      <airport_name ID="RICHLAND" military="N" apt_ident="93C" icao_ident="" alnum="6365">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="SHAWANO" volume="EC-3">
+      <airport_name ID="SHAWANO MUNI" military="N" apt_ident="EZS" icao_ident="KEZS" alnum="9009">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="SHEBOYGAN" volume="EC-3">
+      <airport_name ID="SHEBOYGAN COUNTY MEML INTL" military="N" apt_ident="SBM" icao_ident="KSBM" alnum="5379">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="SHELL LAKE" volume="EC-3">
+      <airport_name ID="SHELL LAKE MUNI" military="N" apt_ident="SSQ" icao_ident="KSSQ" alnum="6541">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="SIREN" volume="EC-3">
+      <airport_name ID="BURNETT COUNTY" military="N" apt_ident="RZN" icao_ident="KRZN" alnum="6889">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="SOLON SPRINGS" volume="EC-3">
+      <airport_name ID="SOLON SPRINGS MUNI" military="N" apt_ident="OLG" icao_ident="KOLG" alnum="6886">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="SPARTA" volume="EC-3">
+      <airport_name ID="SPARTA/FORT MC COY" military="N" apt_ident="CMY" icao_ident="KCMY" alnum="6902">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="STEVENS POINT" volume="EC-3">
+      <airport_name ID="STEVENS POINT MUNI" military="N" apt_ident="STE" icao_ident="KSTE" alnum="5050">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="STURGEON BAY" volume="EC-3">
+      <airport_name ID="DOOR COUNTY CHERRYLAND" military="N" apt_ident="SUE" icao_ident="KSUE" alnum="5409">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="SUPERIOR" volume="EC-3">
+      <airport_name ID="RICHARD I BONG" military="N" apt_ident="SUW" icao_ident="KSUW" alnum="6083">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="TOMAH" volume="EC-3">
+      <airport_name ID="BLOYER FLD" military="N" apt_ident="Y72" icao_ident="" alnum="10763">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="TOMAHAWK" volume="EC-3">
+      <airport_name ID="TOMAHAWK RGNL" military="N" apt_ident="TKV" icao_ident="KTKV" alnum="9242">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="VIROQUA" volume="EC-3">
+      <airport_name ID="VIROQUA MUNI" military="N" apt_ident="Y51" icao_ident="" alnum="10182">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="WASHINGTON ISLAND" volume="EC-3">
+      <airport_name ID="WASHINGTON ISLAND" military="N" apt_ident="2P2" icao_ident="" alnum="9765">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="WATERTOWN" volume="EC-3">
+      <airport_name ID="WATERTOWN MUNI" military="N" apt_ident="RYV" icao_ident="KRYV" alnum="6179">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="WAUKESHA" volume="EC-3">
+      <airport_name ID="WAUKESHA COUNTY" military="N" apt_ident="UES" icao_ident="KUES" alnum="5078">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction>C</useraction>
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="WAUPACA" volume="EC-3">
+      <airport_name ID="WAUPACA MUNI" military="N" apt_ident="PCZ" icao_ident="KPCZ" alnum="6330">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="WAUSAU" volume="EC-3">
+      <airport_name ID="WAUSAU DOWNTOWN" military="N" apt_ident="AUW" icao_ident="KAUW" alnum="874">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="WAUTOMA" volume="EC-3">
+      <airport_name ID="WAUTOMA MUNI" military="N" apt_ident="Y50" icao_ident="" alnum="9011">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="WEST BEND" volume="EC-3">
+      <airport_name ID="WEST BEND MUNI" military="N" apt_ident="ETB" icao_ident="KETB" alnum="5649">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+    <city_name ID="WISCONSIN RAPIDS" volume="EC-3">
+      <airport_name ID="ALEXANDER FLD SOUTH WOOD COUNTY" military="N" apt_ident="ISW" icao_ident="KISW" alnum="5430">
+        <record>
+          <chartseq>10100</chartseq>
+          <chart_code>MIN</chart_code>
+          <chart_name>TAKEOFF MINIMUMS</chart_name>
+          <useraction />
+          <pdf_name>EC3TO.PDF</pdf_name>
+          <cn_flg>N</cn_flg>
+          <cnsection />
+          <cnpage />
+          <bvsection>L</bvsection>
+          <bvpage />
+          <procuid />
+          <two_colored>N</two_colored>
+          <civil />
+          <faanfd18 />
+          <copter />
+          <amdtnum />
+          <amdtdate />
+        </record>
+        </airport_name>
+    </city_name>
+  </state_code>
+  </digital_tpp>

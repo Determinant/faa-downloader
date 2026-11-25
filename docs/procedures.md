@@ -108,6 +108,39 @@ page targets. Some military-only products have no combined-volume fields; those 
 their individual FAA PDF URL and have a null volume target. Any advertised target that
 cannot be resolved makes the build fail.
 
+### Inconsistent bound sections
+
+When an available book cannot resolve a shared textual section, the builder can
+use that edition's individual PDF named by the validated FAA XML. This follows
+FAA's [d-TPP product description](https://www.faa.gov/air_traffic/flight_info/aeronav/digital_products/dtpp/):
+textual minima are independently supplied as multi-page PDFs, and d-TPP editions
+incorporate intervening changes. The [metafile definitions](https://aeronav.faa.gov/dtpp/Metafile_XML_Definitions.pdf)
+distinguish individual filenames from bound-page and section targets. These sources
+establish product identity; the verification and fallback policy below is ours.
+
+Recovery is limited to XML-listed shared MIN/HOT/LAH sections with an airport
+destination and no printed-page target. Every page must carry agreeing regional
+side identifiers and a valid interval covering the catalog edition. The existing
+section/airport resolver must locate every affected entry. Unknown products,
+incorrect regions/dates, missing airports and unresolved ordinary printed pages
+still fail the build. No alternate filename, airport, page number or text is guessed.
+
+Online builds conditionally revalidate those individual PDFs under
+`sources/<effective-date>/tpp/individual/<PDF_NAME>`. Offline `--source-xml` builds
+use only files already present at that path. Supplemental document IDs beginning
+with `DTPP` resolve through the existing `catalog.volumes` contract; original XML
+fields, individual URLs and raw PDF bytes remain intact. The publication remains
+atomic, failed recovery keeps the preceding manifest, and unchanged verified
+results retain their catalog timestamp. Repaired bound books take precedence on
+the next build. Supplemental inputs are revalidated even when the XML and base
+book hashes have not changed.
+
+The October 29, 2026 EC3 capture exercises 165 unresolved entries from a misplaced
+NE4 section and their recovery from the corrected EC3 individual PDF. Generic
+region/date/content failures, source corrections, offline recovery and publication
+retention are covered by `test/procedure-sections.test.ts`; this captured success
+does not claim that every nationwide source volume is currently valid.
+
 The builder copies each selected source into an independent snapshot before hashing
 and indexing it, using a filesystem reflink when available. Publication uses a
 hash-named PDF; an existing file must match that identity. The original PDF bytes
