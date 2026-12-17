@@ -80,7 +80,7 @@ const SHELL_LAYOUT_CSS = `    :root { color-scheme: light; --far-ink: #172033; -
     }
     @media (prefers-reduced-motion: reduce) { #sidebar, #sidebarBackdrop { transition: none; } }`;
 
-function buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescription, itemHtml }) {
+function buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescription, itemHtml, supplementalParts }) {
     return `
       <div id="mobilebar">
         <div class="mobilebar-title">Federal Aviation Regulations</div>
@@ -93,6 +93,7 @@ function buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescrip
             <div><strong>Title ${escapeHtml(title)}</strong>, Chapter ${escapeHtml(chapter)}</div>
             <div>Source: ${escapeHtml(sourceDescription)}</div>
             <div>Scope: ${escapeHtml(scopeDescription)}</div>
+${supplementalParts.map(part => `            <div><strong>${escapeHtml(part.label)}</strong>: ${escapeHtml(part.sourceDescription)}</div>`).join('\n')}
           </div>
           <button id="sidebarClose" class="sidebar-close" type="button" aria-label="Close table of contents">×</button>
         </div>
@@ -372,7 +373,8 @@ ${LOCAL_SEARCH_CLIENT_CORE_JS}
 
 function buildSidebarItemsHtml(parts) {
     return parts.map(part => {
-        const titleText = part.heading ? `${part.ear} — ${part.heading}` : part.ear;
+        const label = part.label || part.ear;
+        const titleText = part.heading ? `${label} — ${part.heading}` : label;
         const topSectionItems = part.topSections.map(sec => `              ${renderNavSectionLink(part.href, sec)}`).join('\n');
         const topSubjectGroupItems = (part.topSubjectGroups || []).map(group => {
             const groupSections = group.sections.map(sec => `                  ${renderNavSectionLink(part.href, sec, 'toc-subjgrp-section')}`).join('\n');
@@ -409,6 +411,7 @@ function buildSidebarItemsHtml(parts) {
 
 function buildSplitIndexHtml({ title, chapter, sourceDescription, scopeDescription, parts, defaultSrc, searchEntries = [], searchVendorJs = '' }) {
     const itemHtml = buildSidebarItemsHtml(parts);
+    const supplementalParts = parts.filter(part => part.cfrTitle && part.cfrTitle !== String(title));
     const payloadJson = JSON.stringify({ search: searchEntries }).replace(/<\/script/gi, '<\\/script');
 
     return `<!doctype html>
@@ -423,7 +426,7 @@ ${SHELL_LAYOUT_CSS}
 </head>
 <body>
   <div id="layout">
-${buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescription, itemHtml })}
+${buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescription, itemHtml, supplementalParts })}
     <main id="main">
       <iframe name="partView" src="${escapeHtml(defaultSrc)}" loading="eager"></iframe>
     </main>

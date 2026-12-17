@@ -29,6 +29,7 @@ import {
 } from './lib/xml-transform.ts';
 import { generateSplitPartSite } from './lib/site-generator.ts';
 import { isStrictChildPath, writeFileAtomic } from './lib/fs-utils.ts';
+import { loadFarSupplements, mergeFarSupplements, selectFarSupplements } from './lib/far-supplements.ts';
 
 async function main() {
     const args = parseCliArgs(process.argv.slice(2));
@@ -39,9 +40,12 @@ async function main() {
         console.log('       [--vols=1,2,3] [--title=14] [--chapter=I]');
         console.log('       [--source-xml=chapter.xml] [--combined=dist/far/combined-ecfr.xml] [--far=dist/far/far-ecfr.xml] [--html=dist/far/index.html] [--xsl=cfr-ecfr.xsl]');
         console.log('       [--parts-dir=dist/far/far-parts]');
+        console.log('       [--ntsb-xml=ntsb-830.xml] [--tsa-xml=tsa-1552.xml] [--no-supplements]');
         console.log('Outputs: dist/far/combined XML, filtered FAR XML, and modern HTML site.');
         console.log('Build mode: split shell + part pages with offline PWA caching.');
         console.log('Source mode: --source=ecfr (default) or --source=annual (--year required for fetch).');
+        console.log('Default FAA builds also include 49 CFR Part 830 (NTSB) and Part 1552 (TSA).');
+        console.log('Local --source-xml builds require both supplemental XML files or --no-supplements.');
         return;
     }
 
@@ -57,6 +61,7 @@ async function main() {
     const sourceXmlPath = args['--source-xml'];
     const partsDirArg = args['--parts-dir'];
     const explicitDate = parseDate(args['--date']);
+    const supplementalSources = selectFarSupplements(args, title, chapter);
 
     if (partsDirArg) {
         const outputDir = path.dirname(path.resolve(htmlPath));
@@ -122,12 +127,22 @@ async function main() {
         console.log(`📅 Annual CFR date: ${date}`);
     }
 
+    const supplements = await loadFarSupplements(supplementalSources, { sourceType, explicitDate, year });
+    farXml = mergeFarSupplements(farXml, supplements);
+
     const sourceDescription = sourceType === 'annual'
         ? `Annual CFR${year ? ` ${year}` : ''}${date && date !== 'unknown' ? `, dated ${date}` : ', edition date not specified'}`
         : date && date !== 'local source'
             ? `eCFR snapshot dated ${date}`
             : 'eCFR source XML (snapshot date not specified)';
     const scopeDescription = `Volumes ${Array.from(volumeSet).join(', ')}`;
+
+    for (const supplement of supplements) {
+        const sourcePath = path.join(path.dirname(htmlPath), 'sources', supplement.filename);
+        await fs.mkdir(path.dirname(sourcePath), { recursive: true });
+        await writeFileAtomic(sourcePath, supplement.sourceXml, 'utf8');
+        console.log(`✅ ${sourcePath} written`);
+    }
 
     await writeFileAtomic(combinedPath, combinedXml, 'utf8');
     console.log(`✅ ${combinedPath} written`);

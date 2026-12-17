@@ -119,7 +119,8 @@ async function generateSplitPartSite({ farXml, htmlPath, xslPath, title, chapter
             ...part,
             href: hrefByIndex.get(part.index) || `${generationHref}/${part.basename}.html?v=${buildNonce}`
         }));
-        const renderedScopeDescription = `${scopeDescription}; parts ${publicParts.map(part => part.partNumber).join(', ')}`;
+        const primaryParts = publicParts.filter(part => !part.cfrTitle || part.cfrTitle === String(title));
+        const renderedScopeDescription = `${scopeDescription}; parts ${primaryParts.map(part => part.partNumber).join(', ')}`;
         const searchEntries = extractSearchEntries(farDoc).flatMap(entry => {
             const part = publicParts[entry.partIndex];
             if (!part) return [];

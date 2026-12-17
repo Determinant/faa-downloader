@@ -53,13 +53,13 @@ function filterByVolumes(xml, volumeSet) {
     return serializeXml(doc);
 }
 
-function filterByKeepParts(xml) {
+function filterByKeepParts(xml, keepParts = KEEP_PART_NUMBERS) {
     const doc = parseXml(xml);
     const parts = xpath.select('//DIV5[@TYPE="PART"]', doc);
 
     for (const part of parts) {
         const partNumber = (part.getAttribute('N') || '').trim();
-        if (!shouldKeepPartNumber(partNumber)) {
+        if (!shouldKeepPartNumber(partNumber, keepParts)) {
             part.parentNode.removeChild(part);
         }
     }
@@ -88,9 +88,9 @@ function getPartNumberFromHeading(headingText) {
     return match ? match[1].replace(/\s+/g, '') : '';
 }
 
-function shouldKeepPartNumber(value) {
+function shouldKeepPartNumber(value, keepParts = KEEP_PART_NUMBERS) {
     const partNumber = normalizePartNumber(value);
-    return partNumber ? KEEP_PART_NUMBERS.has(partNumber) : false;
+    return partNumber ? keepParts.has(partNumber) : false;
 }
 
 function appendTextElement(doc, parent, name, text, attrs = null) {
@@ -460,7 +460,7 @@ function pruneFarDocContainers(doc) {
     }
 }
 
-function filterFarXmlByKeepParts(farXml) {
+function filterFarXmlByKeepParts(farXml, keepParts = KEEP_PART_NUMBERS) {
     const doc = parseXml(farXml);
     const partNodes = xpath.select('//PART', doc);
 
@@ -469,7 +469,7 @@ function filterFarXmlByKeepParts(farXml) {
         const ear = normalizeWhitespace(xpath.select1('string(./EAR)', partNode));
         const heading = normalizeWhitespace(xpath.select1('string(./HD)', partNode));
         const candidate = attrPart || ear || heading;
-        if (!shouldKeepPartNumber(candidate)) {
+        if (!shouldKeepPartNumber(candidate, keepParts)) {
             partNode.parentNode.removeChild(partNode);
         }
     }
@@ -504,7 +504,10 @@ function buildSinglePartFarXmlByIndex(farXml, partIndex) {
         }
     }
     pruneFarDocContainers(doc);
-    return serializeXml(doc);
+    // Supplemental parts retain their own title/chapter/date metadata when
+    // rendered separately, instead of inheriting the primary FAA metadata.
+    const sourceRoot = selectedPart && xpath.select1('ancestor::SUPPLEMENT/*[1]', selectedPart);
+    return serializeXml(sourceRoot || doc);
 }
 
 export {

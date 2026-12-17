@@ -1,0 +1,907 @@
+{
+  "baselineCommit": "604195318bcac5d1fbbba01f577be103c92d91b8",
+  "sourceDate": "2026-12-14",
+  "sections": [
+    {
+      "section": "seqnum121.309",
+      "nodes": [
+        {
+          "name": "(a)General:Nopersonmayoperateanairplaneunlessitisequippedwiththeemergencyequipmentlistedinthissectionandin§121.310.",
+          "marker": "(a)",
+          "children": []
+        },
+        {
+          "name": "(b)Eachitemofemergencyandflotationequipmentlistedinthissectionandin§§121.310,121.339,and121.340—",
+          "marker": "(b)",
+          "children": [
+            {
+              "name": "(1)Mustbeinspectedregularlyinaccordancewithinspectionperiodsestablishedintheoperationsspecificationstoensureitsconditionforcontinuedserviceabilityandimmediatereadinesstoperformitsintendedemergencypurposes;",
+              "marker": "(1)",
+              "children": []
+            },
+            {
+              "name": "(2)Mustbereadilyaccessibletothecrewand,withregardtoequipmentlocatedinthepassengercompartment,topassengers;",
+              "marker": "(2)",
+              "children": []
+            },
+            {
+              "name": "(3)Mustbeclearlyidentifiedandclearlymarkedtoindicateitsmethodofoperation;and",
+              "marker": "(3)",
+              "children": []
+            },
+            {
+              "name": "(4)Whencarriedinacompartmentorcontainer,mustbecarriedinacompartmentorcontainermarkedastocontentsandthecompartmentorcontainer,ortheitemitself,mustbemarkedastodateoflastinspection.",
+              "marker": "(4)",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "(c)Handfireextinguishersforcrew,passenger,cargo,andgalleycompartments.Handfireextinguishersofanapprovedtypemustbeprovidedforuseincrew,passenger,cargo,andgalleycompartmentsinaccordancewiththefollowing:",
+          "marker": "(c)",
+          "children": [
+            {
+              "name": "(1)Thetypeandquantityofextinguishingagentmustbesuitableforthekindsoffireslikelytooccurinthecompartmentwheretheextinguisherisintendedtobeusedand,forpassengercompartments,mustbedesignedtominimizethehazardoftoxicgasconcentrations.",
+              "marker": "(1)",
+              "children": []
+            },
+            {
+              "name": "(2)Cargocompartments.AtleastonehandfireextinguishermustbeconvenientlylocatedforuseineachclassEcargocompartmentthatisaccessibletocrewmembersduringflight.",
+              "marker": "(2)",
+              "children": []
+            },
+            {
+              "name": "(3)Galleycompartments.Atleastonehandfireextinguishermustbeconvenientlylocatedforuseineachgalleylocatedinacompartmentotherthanapassenger,cargo,orcrewcompartment.",
+              "marker": "(3)",
+              "children": []
+            },
+            {
+              "name": "(4)Flightcrewcompartment.Atleastonehandfireextinguishermustbeconvenientlylocatedontheflightdeckforusebytheflightcrew.",
+              "marker": "(4)",
+              "children": []
+            },
+            {
+              "name": "(5)Passengercompartments.Handfireextinguishersforuseinpassengercompartmentsmustbeconvenientlylocatedand,whentwoormorearerequired,uniformlydistributedthroughouteachcompartment.Handfireextinguishersshallbeprovidedinpassengercompartmentsasfollows:",
+              "marker": "(5)",
+              "children": [
+                {
+                  "name": "(i)Forairplaneshavingpassengerseatsaccommodatingmorethan6butfewerthan31passengers,atleastone.",
+                  "marker": "(i)",
+                  "children": []
+                },
+                {
+                  "name": "(ii)Forairplaneshavingpassengerseatsaccommodatingmorethan30butfewerthan61passengers,atleasttwo.",
+                  "marker": "(ii)",
+                  "children": []
+                },
+                {
+                  "name": "(iii)Forairplaneshavingpassengerseatsaccommodatingmorethan60passengers,theremustbeatleastthefollowingnumberofhandfireextinguishers:",
+                  "marker": "(iii)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(6)Notwithstandingtherequirementforuniformdistributionofhandfireextinguishersasprescribedinparagraph(c)(5)ofthissection,forthosecaseswhereagalleyislocatedinapassengercompartment,atleastonehandfireextinguishermustbeconvenientlylocatedandeasilyaccessibleforuseinthegalley.",
+              "marker": "(6)",
+              "children": []
+            },
+            {
+              "name": "(7)Atleasttwooftherequiredhandfireextinguisherinstalledinpassenger-carryingairplanesmustcontainHalon1211(bromochlorofluoromethane)orequivalentastheextinguishingagent.AtleastonehandfireextinguisherinthepassengercompartmentmustcontainHalon1211orequivalent.",
+              "marker": "(7)",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "(d)[Reserved]",
+          "marker": "(d)",
+          "children": []
+        },
+        {
+          "name": "(e)Crashax.ExceptfornontransportcategoryairplanestypecertificatedafterDecember31,1964,eachairplanemustbeequippedwithacrashax.",
+          "marker": "(e)",
+          "children": []
+        },
+        {
+          "name": "(f)Megaphones.Eachpassenger-carryingairplanemusthaveaportablebattery-poweredmegaphoneormegaphonesreadilyaccessibletothecrewmembersassignedtodirectemergencyevacuation,installedasfollows:",
+          "marker": "(f)",
+          "children": [
+            {
+              "name": "(1)Onemegaphoneoneachairplanewithaseatingcapacityofmorethan60andlessthan100passengers,atthemostrearwardlocationinthepassengercabinwhereitwouldbereadilyaccessibletoanormalflightattendantseat.However,theAdministratormaygrantadeviationfromtherequirementsofthissubparagraphifhefindsthatadifferentlocationwouldbemoreusefulforevacuationofpersonsduringanemergency.",
+              "marker": "(1)",
+              "children": []
+            },
+            {
+              "name": "(2)Twomegaphonesinthepassengercabinoneachairplanewithaseatingcapacityofmorethan99passengers,oneinstalledattheforwardendandtheotheratthemostrearwardlocationwhereitwouldbereadilyaccessibletoanormalflightattendantseat.",
+              "marker": "(2)",
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "seqnum135.177",
+      "nodes": [
+        {
+          "name": "(a)Nopersonmayoperateanaircrafthavingapassengerseatingconfiguration,excludinganypilotseat,ofmorethan19seatsunlessitisequippedwiththefollowingemergencyequipment:",
+          "marker": "(a)",
+          "children": [
+            {
+              "name": "(1)Atleastoneapprovedfirst-aidkitfortreatmentofinjurieslikelytooccurinflightorinaminoraccidentthatmust:",
+              "marker": "(1)",
+              "children": [
+                {
+                  "name": "(i)Bereadilyaccessibletocrewmembers.",
+                  "marker": "(i)",
+                  "children": []
+                },
+                {
+                  "name": "(ii)Bestoredsecurelyandkeptfreefromdust,moisture,anddamagingtemperatures.",
+                  "marker": "(ii)",
+                  "children": []
+                },
+                {
+                  "name": "(iii)Containatleastthefollowingappropriatelymaintainedcontentsinthespecifiedquantities:",
+                  "marker": "(iii)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(2)Acrashaxecarriedsoastobeaccessibletothecrewbutinaccessibletopassengersduringnormaloperations.",
+              "marker": "(2)",
+              "children": []
+            },
+            {
+              "name": "(3)Signsthatarevisibletoalloccupantstonotifythemwhensmokingisprohibitedandwhensafetybeltsmustbefastened.Thesignsmustbeconstructedsothattheycanbeturnedonduringanymovementoftheaircraftonthesurface,foreachtakeofforlanding,andatothertimesconsiderednecessarybythepilotincommand.“Nosmoking”signsshallbeturnedonwhenrequiredby§135.127.",
+              "marker": "(3)",
+              "children": []
+            },
+            {
+              "name": "(4)[Reserved]",
+              "marker": "(4)",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "(b)Eachitemofequipmentmustbeinspectedregularlyunderinspectionperiodsestablishedintheoperationsspecificationstoensureitsconditionforcontinuedserviceabilityandimmediatereadinesstoperformitsintendedemergencypurposes.",
+          "marker": "(b)",
+          "children": []
+        }
+      ]
+    },
+    {
+      "section": "seqnum21.4",
+      "nodes": [
+        {
+          "name": "(a)EarlyETOPS:reporting,tracking,andresolvingproblems.Theholderofatypecertificateforanairplane-enginecombinationapprovedusingtheEarlyETOPSmethodspecifiedinpart25,AppendixK,ofthischaptermustuseasystemforreporting,tracking,andresolvingeachproblemresultinginoneoftheoccurrencesspecifiedinparagraph(a)(6)ofthissection.",
+          "marker": "(a)",
+          "children": [
+            {
+              "name": "(1)Thesystemmustidentifyhowthetypecertificateholderwillpromptlyidentifyproblems,reportthemtotheresponsibleAircraftCertificationServiceoffice,andproposeasolutiontotheFAAtoresolveeachproblem.Aproposedsolutionmustconsistof—",
+              "marker": "(1)",
+              "children": [
+                {
+                  "name": "(i)Achangeintheairplaneorenginetypedesign;",
+                  "marker": "(i)",
+                  "children": []
+                },
+                {
+                  "name": "(ii)Achangeinamanufacturingprocess;",
+                  "marker": "(ii)",
+                  "children": []
+                },
+                {
+                  "name": "(iii)Achangeinanoperatingormaintenanceprocedure;or",
+                  "marker": "(iii)",
+                  "children": []
+                },
+                {
+                  "name": "(iv)AnyothersolutionacceptabletotheFAA.",
+                  "marker": "(iv)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(2)Foranairplanewithmorethantwoengines,thesystemmustbeinplaceforthefirst250,000worldfleetengine-hoursfortheapprovedairplane-enginecombination.",
+              "marker": "(2)",
+              "children": []
+            },
+            {
+              "name": "(3)Fortwo-engineairplanes,thesystemmustbeinplaceforthefirst250,000worldfleetengine-hoursfortheapprovedairplane-enginecombinationandafterthatuntil—",
+              "marker": "(3)",
+              "children": [
+                {
+                  "name": "(i)Theworldfleet12-monthrollingaverageIFSDrateisatorbelowtheraterequiredbyparagraph(b)(2)ofthissection;and",
+                  "marker": "(i)",
+                  "children": []
+                },
+                {
+                  "name": "(ii)TheFAAdeterminesthattherateisstable.",
+                  "marker": "(ii)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(4)Foranairplane-enginecombinationthatisaderivativeofanairplane-enginecombinationpreviouslyapprovedforETOPS,thesystemneedonlyaddressthoseproblemsspecifiedinthefollowingtable,providedthetypecertificateholderobtainspriorauthorizationfromtheFAA:",
+              "marker": "(4)",
+              "children": []
+            },
+            {
+              "name": "(5)Thetypecertificateholdermustidentifythesourcesandcontentofdatathatitwilluseforitssystem.Thedatamustbeadequatetoevaluatethespecificcauseofanyin-serviceproblemreportableunderthissectionor§21.3(c)thatcouldaffectthesafetyofETOPS.",
+              "marker": "(5)",
+              "children": []
+            },
+            {
+              "name": "(6)Inimplementingthissystem,thetypecertificateholdermustreportthefollowingoccurrences:",
+              "marker": "(6)",
+              "children": [
+                {
+                  "name": "(i)IFSDs,exceptplannedIFSDsperformedforflighttraining.",
+                  "marker": "(i)",
+                  "children": []
+                },
+                {
+                  "name": "(ii)Fortwo-engineairplanes,IFSDrates.",
+                  "marker": "(ii)",
+                  "children": []
+                },
+                {
+                  "name": "(iii)Inabilitytocontrolanengineorobtaindesiredthrustorpower.",
+                  "marker": "(iii)",
+                  "children": []
+                },
+                {
+                  "name": "(iv)Precautionarythrustorpowerreductions.",
+                  "marker": "(iv)",
+                  "children": []
+                },
+                {
+                  "name": "(v)Degradedabilitytostartanengineinflight.",
+                  "marker": "(v)",
+                  "children": []
+                },
+                {
+                  "name": "(vi)Inadvertentfuellossorunavailability,oruncorrectablefuelimbalanceinflight.",
+                  "marker": "(vi)",
+                  "children": []
+                },
+                {
+                  "name": "(vii)Turnbacksordiversionsforfailures,malfunctions,ordefectsassociatedwithanETOPSgroup1significantsystem.",
+                  "marker": "(vii)",
+                  "children": []
+                },
+                {
+                  "name": "(viii)LossofanypowersourceforanETOPSgroup1significantsystem,includinganypowersourcedesignedtoprovidebackuppowerforthatsystem.",
+                  "marker": "(viii)",
+                  "children": []
+                },
+                {
+                  "name": "(ix)AnyeventthatwouldjeopardizethesafeflightandlandingoftheairplaneonanETOPSflight.",
+                  "marker": "(ix)",
+                  "children": []
+                },
+                {
+                  "name": "(x)Anyunscheduledengineremovalforaconditionthatcouldresultinoneofthereportableoccurrenceslistedinthisparagraph.",
+                  "marker": "(x)",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "(b)Reliabilityoftwo-engineairplanes—",
+          "marker": "(b)",
+          "children": [
+            {
+              "name": "(1)Reportingoftwo-engineairplanein-servicereliability.TheholderofatypecertificateforanairplaneapprovedforETOPSandtheholderofatypecertificateforanengineinstalledonanairplaneapprovedforETOPSmustreportmonthlytotheirrespectiveAircraftCertificationServiceofficeonthereliabilityoftheworldfleetofthoseairplanesandengines.Thereportprovidedbyboththeairplaneandenginetypecertificateholdersmustaddresseachairplane-enginecombinationapprovedforETOPS.TheFAAmayapprovequarterlyreportingiftheairplane-enginecombinationdemonstratesanIFSDrateatorbelowthosespecifiedinparagraph(b)(2)ofthissectionforaperiodacceptabletotheFAA.Thisreportingmaybecombinedwiththereportingrequiredby§21.3.TheresponsibletypecertificateholdermustinvestigateanycauseofanIFSDresultingfromanoccurrenceattributabletothedesignofitsproductandreporttheresultsofthatinvestigationtoitsresponsibleAircraftCertificationServiceoffice.Reportingmustinclude:",
+              "marker": "(1)",
+              "children": [
+                {
+                  "name": "(i)EngineIFSDs,exceptplannedIFSDsperformedforflighttraining.",
+                  "marker": "(i)",
+                  "children": []
+                },
+                {
+                  "name": "(ii)Theworldfleet12-monthrollingaverageIFSDratesforallcauses,exceptplannedIFSDsperformedforflighttraining.",
+                  "marker": "(ii)",
+                  "children": []
+                },
+                {
+                  "name": "(iii)ETOPSfleetutilization,includingalistofoperators,theirETOPSdiversiontimeauthority,flighthours,andcycles.",
+                  "marker": "(iii)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(2)WorldfleetIFSDratefortwo-engineairplanes.TheholderofatypecertificateforanairplaneapprovedforETOPSandtheholderofatypecertificateforanengineinstalledonanairplaneapprovedforETOPSmustissueserviceinformationtotheoperatorsofthoseairplanesandengines,asappropriate,tomaintaintheworldfleet12-monthrollingaverageIFSDrateatorbelowthefollowinglevels:",
+              "marker": "(2)",
+              "children": [
+                {
+                  "name": "(i)Arateof0.05per1,000world-fleetengine-hoursforanairplane-enginecombinationapprovedforuptoandincluding120-minuteETOPS.WhenallETOPSoperatorshavecompliedwiththecorrectiveactionsrequiredintheconfiguration,maintenanceandprocedures(CMP)documentasaconditionforETOPSapproval,theratetobemaintainedisatorbelow0.02per1,000world-fleetengine-hours.",
+                  "marker": "(i)",
+                  "children": []
+                },
+                {
+                  "name": "(ii)Arateof0.02per1,000world-fleetengine-hoursforanairplane-enginecombinationapprovedforuptoandincluding180-minuteETOPS,includingairplane-enginecombinationsapprovedfor207-minuteETOPSintheNorthPacificoperatingareaunderappendixP,sectionI,paragraph(h),ofpart121ofthischapter.",
+                  "marker": "(ii)",
+                  "children": []
+                },
+                {
+                  "name": "(iii)Arateof0.01per1,000world-fleetengine-hoursforanairplane-enginecombinationapprovedforETOPSbeyond180minutes,excludingairplane-enginecombinationsapprovedfor207-minuteETOPSintheNorthPacificoperatingareaunderappendixP,sectionI,paragraph(h),ofpart121ofthischapter.",
+                  "marker": "(iii)",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "seqnum67.105",
+      "nodes": [
+        {
+          "name": "Ear,nose,throat,andequilibriumstandardsforafirst-classairmanmedicalcertificateare:",
+          "marker": "",
+          "children": [
+            {
+              "name": "(a)Thepersonshalldemonstrateacceptablehearingbyatleastoneofthefollowingtests:",
+              "marker": "(a)",
+              "children": [
+                {
+                  "name": "(1)Demonstrateanabilitytohearanaverageconversationalvoiceinaquietroom,usingbothears,atadistanceof6feetfromtheexaminer,withthebackturnedtotheexaminer.",
+                  "marker": "(1)",
+                  "children": []
+                },
+                {
+                  "name": "(2)Demonstrateanacceptableunderstandingofspeechasdeterminedbyaudiometricspeechdiscriminationtestingtoascoreofatleast70percentobtainedinoneearorinasoundfieldenvironment.",
+                  "marker": "(2)",
+                  "children": []
+                },
+                {
+                  "name": "(3)Provideacceptableresultsofpuretoneaudiometrictestingofunaidedhearingacuityaccordingtothefollowingtableofworstacceptablethresholds,usingthecalibrationstandardsoftheAmericanNationalStandardsInstitute,1969(11West42dStreet,NewYork,NY10036):",
+                  "marker": "(3)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(b)Nodiseaseorconditionofthemiddleorinternalear,nose,oralcavity,pharynx,orlarynxthat—",
+              "marker": "(b)",
+              "children": [
+                {
+                  "name": "(1)Interfereswith,orisaggravatedby,flyingormayreasonablybeexpectedtodoso;or",
+                  "marker": "(1)",
+                  "children": []
+                },
+                {
+                  "name": "(2)Interfereswith,ormayreasonablybeexpectedtointerferewith,clearandeffectivespeechcommunication.",
+                  "marker": "(2)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(c)Nodiseaseorconditionmanifestedby,orthatmayreasonablybeexpectedtobemanifestedby,vertigooradisturbanceofequilibrium.",
+              "marker": "(c)",
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "seqnum67.205",
+      "nodes": [
+        {
+          "name": "Ear,nose,throat,andequilibriumstandardsforasecond-classairmanmedicalcertificateare:",
+          "marker": "",
+          "children": [
+            {
+              "name": "(a)Thepersonshalldemonstrateacceptablehearingbyatleastoneofthefollowingtests:",
+              "marker": "(a)",
+              "children": [
+                {
+                  "name": "(1)Demonstrateanabilitytohearanaverageconversationalvoiceinaquietroom,usingbothears,atadistanceof6feetfromtheexaminer,withthebackturnedtotheexaminer.",
+                  "marker": "(1)",
+                  "children": []
+                },
+                {
+                  "name": "(2)Demonstrateanacceptableunderstandingofspeechasdeterminedbyaudiometricspeechdiscriminationtestingtoascoreofatleast70percentobtainedinoneearorinasoundfieldenvironment.",
+                  "marker": "(2)",
+                  "children": []
+                },
+                {
+                  "name": "(3)Provideacceptableresultsofpuretoneaudiometrictestingofunaidedhearingacuityaccordingtothefollowingtableofworstacceptablethresholds,usingthecalibrationstandardsoftheAmericanNationalStandardsInstitute,1969:",
+                  "marker": "(3)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(b)Nodiseaseorconditionofthemiddleorinternalear,nose,oralcavity,pharynx,orlarynxthat—",
+              "marker": "(b)",
+              "children": [
+                {
+                  "name": "(1)Interfereswith,orisaggravatedby,flyingormayreasonablybeexpectedtodoso;or",
+                  "marker": "(1)",
+                  "children": []
+                },
+                {
+                  "name": "(2)Interfereswith,ormayreasonablybeexpectedtointerferewith,clearandeffectivespeechcommunication.",
+                  "marker": "(2)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(c)Nodiseaseorconditionmanifestedby,orthatmayreasonablybeexpectedtobemanifestedby,vertigooradisturbanceofequilibrium.",
+              "marker": "(c)",
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "seqnum67.305",
+      "nodes": [
+        {
+          "name": "Ear,nose,throat,andequilibriumstandardsforathird-classairmanmedicalcertificateare:",
+          "marker": "",
+          "children": [
+            {
+              "name": "(a)Thepersonshalldemonstrateacceptablehearingbyatleastoneofthefollowingtests:",
+              "marker": "(a)",
+              "children": [
+                {
+                  "name": "(1)Demonstrateanabilitytohearanaverageconversationalvoiceinaquietroom,usingbothears,atadistanceof6feetfromtheexaminer,withthebackturnedtotheexaminer.",
+                  "marker": "(1)",
+                  "children": []
+                },
+                {
+                  "name": "(2)Demonstrateanacceptableunderstandingofspeechasdeterminedbyaudiometricspeechdiscriminationtestingtoascoreofatleast70percentobtainedinoneearorinasoundfieldenvironment.",
+                  "marker": "(2)",
+                  "children": []
+                },
+                {
+                  "name": "(3)Provideacceptableresultsofpuretoneaudiometrictestingofunaidedhearingacuityaccordingtothefollowingtableofworstacceptablethresholds,usingthecalibrationstandardsoftheAmericanNationalStandardsInstitute,1969:",
+                  "marker": "(3)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(b)Nodiseaseorconditionofthemiddleorinternalear,nose,oralcavity,pharynx,orlarynxthat—",
+              "marker": "(b)",
+              "children": [
+                {
+                  "name": "(1)Interfereswith,orisaggravatedby,flyingormayreasonablybeexpectedtodoso;or",
+                  "marker": "(1)",
+                  "children": []
+                },
+                {
+                  "name": "(2)Interfereswithclearandeffectivespeechcommunication.",
+                  "marker": "(2)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(c)Nodiseaseorconditionmanifestedby,orthatmayreasonablybeexpectedtobemanifestedby,vertigooradisturbanceofequilibrium.",
+              "marker": "(c)",
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "seqnum91.175",
+      "nodes": [
+        {
+          "name": "(a)Instrumentapproachestocivilairports.UnlessotherwiseauthorizedbytheFAA,whenitisnecessarytouseaninstrumentapproachtoacivilairport,eachpersonoperatinganaircraftmustuseastandardinstrumentapproachprocedureprescribedinpart97ofthischapterforthatairport.ThisparagraphdoesnotapplytoUnitedStatesmilitaryaircraft.",
+          "marker": "(a)",
+          "children": []
+        },
+        {
+          "name": "(b)AuthorizedDA/DHorMDA.Forthepurposeofthissection,whentheapproachprocedurebeingusedprovidesforandrequirestheuseofaDA/DHorMDA,theauthorizedDA/DHorMDAisthehighestofthefollowing:",
+          "marker": "(b)",
+          "children": [
+            {
+              "name": "(1)TheDA/DHorMDAprescribedbytheapproachprocedure.",
+              "marker": "(1)",
+              "children": []
+            },
+            {
+              "name": "(2)TheDA/DHorMDAprescribedforthepilotincommand.",
+              "marker": "(2)",
+              "children": []
+            },
+            {
+              "name": "(3)TheDA/DHorMDAappropriatefortheaircraftequipmentavailableandusedduringtheapproach.",
+              "marker": "(3)",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "(c)OperationbelowDA/DHorMDA.Exceptasprovidedin§91.176ofthischapter,whereaDA/DHorMDAisapplicable,nopilotmayoperateanaircraft,exceptamilitaryaircraftoftheUnitedStates,belowtheauthorizedMDAorcontinueanapproachbelowtheauthorizedDA/DHunless—",
+          "marker": "(c)",
+          "children": [
+            {
+              "name": "(1)Theaircraftiscontinuouslyinapositionfromwhichadescenttoalandingontheintendedrunwaycanbemadeatanormalrateofdescentusingnormalmaneuvers,andforoperationsconductedunderpart121orpart135unlessthatdescentratewillallowtouchdowntooccurwithinthetouchdownzoneoftherunwayofintendedlanding;",
+              "marker": "(1)",
+              "children": []
+            },
+            {
+              "name": "(2)Theflightvisibilityisnotlessthanthevisibilityprescribedinthestandardinstrumentapproachbeingused;and",
+              "marker": "(2)",
+              "children": []
+            },
+            {
+              "name": "(3)ExceptforaCategoryIIorCategoryIIIapproachwhereanynecessaryvisualreferencerequirementsarespecifiedbytheAdministrator,atleastoneofthefollowingvisualreferencesfortheintendedrunwayisdistinctlyvisibleandidentifiabletothepilot:",
+              "marker": "(3)",
+              "children": [
+                {
+                  "name": "(i)Theapproachlightsystem,exceptthatthepilotmaynotdescendbelow100feetabovethetouchdownzoneelevationusingtheapproachlightsasareferenceunlesstheredterminatingbarsortheredsiderowbarsarealsodistinctlyvisibleandidentifiable.",
+                  "marker": "(i)",
+                  "children": []
+                },
+                {
+                  "name": "(ii)Thethreshold.",
+                  "marker": "(ii)",
+                  "children": []
+                },
+                {
+                  "name": "(iii)Thethresholdmarkings.",
+                  "marker": "(iii)",
+                  "children": []
+                },
+                {
+                  "name": "(iv)Thethresholdlights.",
+                  "marker": "(iv)",
+                  "children": []
+                },
+                {
+                  "name": "(v)Therunwayendidentifierlights.",
+                  "marker": "(v)",
+                  "children": []
+                },
+                {
+                  "name": "(vi)Thevisualglideslopeindicator.",
+                  "marker": "(vi)",
+                  "children": []
+                },
+                {
+                  "name": "(vii)Thetouchdownzoneortouchdownzonemarkings.",
+                  "marker": "(vii)",
+                  "children": []
+                },
+                {
+                  "name": "(viii)Thetouchdownzonelights.",
+                  "marker": "(viii)",
+                  "children": []
+                },
+                {
+                  "name": "(ix)Therunwayorrunwaymarkings.",
+                  "marker": "(ix)",
+                  "children": []
+                },
+                {
+                  "name": "(x)Therunwaylights.",
+                  "marker": "(x)",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "(d)Landing.Nopilotoperatinganaircraft,exceptamilitaryaircraftoftheUnitedStates,maylandthataircraftwhen—",
+          "marker": "(d)",
+          "children": [
+            {
+              "name": "(1)Foroperationsconductedunder§91.176ofthispart,therequirementsofparagraphs(a)(3)(iii)or(b)(3)(iii),asapplicable,ofthatsectionarenotmet;or",
+              "marker": "(1)",
+              "children": []
+            },
+            {
+              "name": "(2)Forallotheroperationsunderthispartandparts121,125,129,and135,theflightvisibilityislessthanthevisibilityprescribedinthestandardinstrumentapproachprocedurebeingused.",
+              "marker": "(2)",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "(e)Missedapproachprocedures.Eachpilotoperatinganaircraft,exceptamilitaryaircraftoftheUnitedStates,shallimmediatelyexecuteanappropriatemissedapproachprocedurewheneitherofthefollowingconditionsexist:",
+          "marker": "(e)",
+          "children": [
+            {
+              "name": "(1)Wheneveroperatinganaircraftpursuanttoparagraph(c)ofthissectionor§91.176ofthispart,andtherequirementsofthatparagraphorsectionarenotmetateitherofthefollowingtimes:",
+              "marker": "(1)",
+              "children": [
+                {
+                  "name": "(i)WhentheaircraftisbeingoperatedbelowMDA;or",
+                  "marker": "(i)",
+                  "children": []
+                },
+                {
+                  "name": "(ii)Uponarrivalatthemissedapproachpoint,includingaDA/DHwhereaDA/DHisspecifiedanditsuseisrequired,andatanytimeafterthatuntiltouchdown.",
+                  "marker": "(ii)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(2)WheneveranidentifiablepartoftheairportisnotdistinctlyvisibletothepilotduringacirclingmaneuveratoraboveMDA,unlesstheinabilitytoseeanidentifiablepartoftheairportresultsonlyfromanormalbankoftheaircraftduringthecirclingapproach.",
+              "marker": "(2)",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "(f)Civilairporttakeoffminimums.Thisparagraphappliestopersonsoperatinganaircraftunderpart121,125,129,or135ofthischapter.",
+          "marker": "(f)",
+          "children": [
+            {
+              "name": "(1)UnlessotherwiseauthorizedbytheFAA,nopilotmaytakeofffromacivilairportunderIFRunlesstheweatherconditionsattimeoftakeoffareatorabovetheweatherminimumsforIFRtakeoffprescribedforthatairportunderpart97ofthischapter.",
+              "marker": "(1)",
+              "children": []
+            },
+            {
+              "name": "(2)Iftakeoffweatherminimumsarenotprescribedunderpart97ofthischapterforaparticularairport,thefollowingweatherminimumsapplytotakeoffsunderIFR:",
+              "marker": "(2)",
+              "children": [
+                {
+                  "name": "(i)Foraircraft,otherthanhelicopters,havingtwoenginesorless—1statutemilevisibility.",
+                  "marker": "(i)",
+                  "children": []
+                },
+                {
+                  "name": "(ii)Foraircrafthavingmorethantwoengines—1/2statutemilevisibility.",
+                  "marker": "(ii)",
+                  "children": []
+                },
+                {
+                  "name": "(iii)Forhelicopters—1/2statutemilevisibility.",
+                  "marker": "(iii)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(3)Exceptasprovidedinparagraph(f)(4)ofthissection,nopilotmaytakeoffunderIFRfromacivilairporthavingpublishedobstacledepartureprocedures(ODPs)underpart97ofthischapterforthetakeoffrunwaytobeused,unlessthepilotusessuchODPsoranalternativeprocedureorrouteassignedbyairtrafficcontrol.",
+              "marker": "(3)",
+              "children": []
+            },
+            {
+              "name": "(4)Notwithstandingtherequirementsofparagraph(f)(3)ofthissection,nopilotmaytakeofffromanairportunderIFRunless:",
+              "marker": "(4)",
+              "children": [
+                {
+                  "name": "(i)Forpart121andpart135operators,thepilotusesatakeoffobstacleclearanceoravoidanceprocedurethatensurescompliancewiththeapplicableairplaneperformanceoperatinglimitationsrequirementsunderpart121,subpartIorpart135,subpartIfortakeoffatthatairport;or",
+                  "marker": "(i)",
+                  "children": []
+                },
+                {
+                  "name": "(ii)Forpart129operators,thepilotusesatakeoffobstacleclearanceoravoidanceprocedurethatensurescompliancewiththeairplaneperformanceoperatinglimitationsprescribedbytheStateoftheoperatorfortakeoffatthatairport.",
+                  "marker": "(ii)",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "(g)Militaryairports.UnlessotherwiseprescribedbytheAdministrator,eachpersonoperatingacivilaircraftunderIFRintooroutofamilitaryairportshallcomplywiththeinstrumentapproachproceduresandthetakeoffandlandingminimumprescribedbythemilitaryauthorityhavingjurisdictionofthatairport.",
+          "marker": "(g)",
+          "children": []
+        },
+        {
+          "name": "(h)ComparablevaluesofRVRandgroundvisibility.",
+          "marker": "(h)",
+          "children": [
+            {
+              "name": "(1)ExceptforCategoryIIorCategoryIIIminimums,ifRVRminimumsfortakeofforlandingareprescribedinaninstrumentapproachprocedure,butRVRisnotreportedfortherunwayofintendedoperation,theRVRminimumshallbeconvertedtogroundvisibilityinaccordancewiththetableinparagraph(h)(2)ofthissectionandshallbethevisibilityminimumfortakeofforlandingonthatrunway.",
+              "marker": "(1)",
+              "children": []
+            },
+            {
+              "name": "(2)",
+              "marker": "",
+              "children": [
+                {
+                  "name": "(i)Operationsonunpublishedroutesanduseofradarininstrumentapproachprocedures.WhenradarisapprovedatcertainlocationsforATCpurposes,itmaybeusednotonlyforsurveillanceandprecisionradarapproaches,asapplicable,butalsomaybeusedinconjunctionwithinstrumentapproachprocedurespredicatedonothertypesofradionavigationalaids.Radarvectorsmaybeauthorizedtoprovidecourseguidancethroughthesegmentsofanapproachtothefinalcourseorfix.Whenoperatingonanunpublishedrouteorwhilebeingradarvectored,thepilot,whenanapproachclearanceisreceived,shall,inadditiontocomplyingwith§91.177,maintainthelastaltitudeassignedtothatpilotuntiltheaircraftisestablishedonasegmentofapublishedrouteorinstrumentapproachprocedureunlessadifferentaltitudeisassignedbyATC.Aftertheaircraftissoestablished,publishedaltitudesapplytodescentwithineachsucceedingrouteorapproachsegmentunlessadifferentaltitudeisassignedbyATC.Uponreachingthefinalapproachcourseorfix,thepilotmayeithercompletetheinstrumentapproachinaccordancewithaprocedureapprovedforthefacilityorcontinueasurveillanceorprecisionradarapproachtoalanding.",
+                  "marker": "(i)",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "name": "(j)Limitationonprocedureturns.Inthecaseofaradarvectortoafinalapproachcourseorfix,atimedapproachfromaholdingfix,oranapproachforwhichtheprocedurespecifies“NoPT,”nopilotmaymakeaprocedureturnunlessclearedtodosobyATC.",
+          "marker": "(j)",
+          "children": []
+        },
+        {
+          "name": "(k)ILScomponents.ThebasiccomponentsofanILSarethelocalizer,glideslope,andoutermarker,and,wheninstalledforusewithCategoryIIorCategoryIIIinstrumentapproachprocedures,aninnermarker.Thefollowingmeansmaybeusedtosubstitutefortheoutermarker:Compasslocator;precisionapproachradar(PAR)orairportsurveillanceradar(ASR);DME,VOR,ornondirectionalbeaconfixesauthorizedinthestandardinstrumentapproachprocedure;orasuitableRNAVsysteminconjunctionwithafixidentifiedinthestandardinstrumentapproachprocedure.Applicabilityof,andsubstitutionfor,theinnermarkerforaCategoryIIorIIIapproachisdeterminedbytheappropriate14CFRpart97approachprocedure,letterofauthorization,oroperationsspecificationsissuedtoanoperator.",
+          "marker": "(k)",
+          "children": []
+        }
+      ]
+    },
+    {
+      "section": "seqnum91.607",
+      "nodes": [
+        {
+          "name": "(a)Notwithstandinganyotherprovisionofthischapter,nopersonmayoperatealargeairplane(typecertificatedundertheCivilAirRegulationseffectivebeforeApril9,1957)inpassenger-carryingoperationsforhire,withmorethanthenumberofoccupants—",
+          "marker": "(a)",
+          "children": [
+            {
+              "name": "(1)AllowedunderCivilAirRegulations§4b.362(a),(b),and(c)asineffectonDecember20,1951;or",
+              "marker": "(1)",
+              "children": []
+            },
+            {
+              "name": "(2)ApprovedunderSpecialCivilAirRegulationsSR-387,SR-389,SR-389A,orSR-389B,orunderthissectionasineffect.",
+              "marker": "(2)",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "However,anairplanetypelistedinthefollowingtablemaybeoperatedwithuptothelistednumberofoccupants(includingcrewmembers)andthecorrespondingnumberofexits(includingemergencyexitsanddoors)approvedfortheemergencyexitofpassengersorwithanoccupant-exitconfigurationapprovedunderparagraph(b)or(c)ofthissection.",
+          "marker": "",
+          "children": [
+            {
+              "name": "(b)Occupantsinadditiontothoseauthorizedunderparagraph(a)ofthissectionmaybecarriedasfollows:",
+              "marker": "(b)",
+              "children": [
+                {
+                  "name": "(1)Foreachadditionalfloor-levelexitatleast24incheswideby48incheshigh,withanunobstructed20-inch-wideaccessaislewaybetweentheexitandthemainpassengeraisle,12additionaloccupants.",
+                  "marker": "(1)",
+                  "children": []
+                },
+                {
+                  "name": "(2)Foreachadditionalwindowexitlocatedoverawingthatmeetstherequirementsoftheairworthinessstandardsunderwhichtheairplanewastypecertificatedorthatislargeenoughtoinscribeanellipse19×26inches,eightadditionaloccupants.",
+                  "marker": "(2)",
+                  "children": []
+                },
+                {
+                  "name": "(3)Foreachadditionalwindowexitthatisnotlocatedoverawingbutthatotherwisecomplieswithparagraph(b)(2)ofthissection,fiveadditionaloccupants.",
+                  "marker": "(3)",
+                  "children": []
+                },
+                {
+                  "name": "(4)Foreachairplanehavingaratio(ascomputedfromthetableinparagraph(a)ofthissection)ofmaximumnumberofoccupantstonumberofexitsgreaterthan14:1,andforeachairplanethatdoesnothaveatleastonefull-size,door-typeexitinthesideofthefuselageintherearpartofthecabin,thefirstadditionalexitmustbeafloor-levelexitthatcomplieswithparagraph(b)(1)ofthissectionandmustbelocatedintherearpartofthecabinontheoppositesideofthefuselagefromthemainentrancedoor.However,nopersonmayoperateanairplaneunderthissectioncarryingmorethan115occupantsunlessthereissuchanexitoneachsideofthefuselageintherearpartofthecabin.",
+                  "marker": "(4)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(c)Nopersonmayeliminateanyapprovedexitexceptinaccordancewiththefollowing:",
+              "marker": "(c)",
+              "children": [
+                {
+                  "name": "(1)Thepreviouslyauthorizedmaximumnumberofoccupantsmustbereducedbythesamenumberofadditionaloccupantsauthorizedforthatexitunderthissection.",
+                  "marker": "(1)",
+                  "children": []
+                },
+                {
+                  "name": "(2)Exitsmustbeeliminatedinaccordancewiththefollowingpriorityschedule:First,non-over-wingwindowexits;second,over-wingwindowexits;third,floor-levelexitslocatedintheforwardpartofthecabin;andfourth,floor-levelexitslocatedintherearofthecabin.",
+                  "marker": "(2)",
+                  "children": []
+                },
+                {
+                  "name": "(3)Atleastoneexitmustberetainedoneachsideofthefuselageregardlessofthenumberofoccupants.",
+                  "marker": "(3)",
+                  "children": []
+                },
+                {
+                  "name": "(4)Nopersonmayremoveanyexitthatwouldresultinaratioofmaximumnumberofoccupantstoapprovedexitsgreaterthan14:1.",
+                  "marker": "(4)",
+                  "children": []
+                }
+              ]
+            },
+            {
+              "name": "(d)Thissectiondoesnotrelieveanypersonoperatingunderpart121ofthischapterfromcomplyingwith§121.291.",
+              "marker": "(d)",
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "seqnum93.81",
+      "nodes": [
+        {
+          "name": "TheValparaiso,FloridaTerminalAreaisdesignatedasfollows:",
+          "marker": "",
+          "children": [
+            {
+              "name": "(a)North-SouthCorridor.TheNorth-SouthCorridorincludestheairspaceextendingupwardfromthesurfaceupto,butnotincluding,18,000feetMSL,boundedbyalinebeginningat:",
+              "marker": "(a)",
+              "children": []
+            },
+            {
+              "name": "(b)East-WestCorridor.TheEast-WestCorridorisdividedintothreesectionstoaccommodatethedifferentaltitudesasportionsofthecorridorunderlierestrictedareasR-2915C,R-2919B,andR-2914B.",
+              "marker": "(b)",
+              "children": [
+                {
+                  "name": "(1)Thewestsectionincludesthatairspaceextendingupwardfromthesurfacetobutnotincluding8,500feetMSL,boundedbyalinebeginningat:Latitude30°22′47″N,Longitude86°51′30″W:thenalongtheshorelinetoLatitude30°23′46″N,Longitude86°38′15″W;toLatitude30°20′47″N,Longitude-86°38′51″W”;then3NMfromandparalleltotheshorelinetoLatitude30°19′45″N,Longitude86°51′30″W”;tothebeginning.",
+                  "marker": "(1)",
+                  "children": []
+                },
+                {
+                  "name": "(2)Thecentersectionwouldincludethatairspaceextendingupwardfromthesurfacetobutnotincluding18,000feetMSL,boundedbyalinebeginningat:Latitude30°25′01″N,Longitude86°38′12″W;toLatitude30°25′01″N,Longitude86°25′00″W;toLatitude30°25′01″N,Longitude86°22′26″W;toLatitude30°19′41″N,Longitude86°23′46″W;then3NMfromandparalleltotheshorelinetoLatitude30°20′47″N,Longitude86°38′51″W;toLatitude30°23′46″N,Longitude86°38′15″W;tothebeginning.",
+                  "marker": "(2)",
+                  "children": []
+                },
+                {
+                  "name": "(3)Theeastsectionincludesthatairspaceextendingupwardfromthesurfacetobutnotincluding8,500feetMSL,boundedbyalinebeginningat:Latitude30°25′01″N,Longitude86°22′26″W;toLatitude30°22′01″N,Longitude86°08′00″W;toLatitude30°19′16″N,Longitude85°56′00″W;toLatitude30°11′08″N,Longitude85°56′00″W;then3NMfromandparalleltotheshorelinetoLatitude30°19′41″N,Longitude86°23′46″W;tothebeginning.",
+                  "marker": "(3)",
+                  "children": []
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "seqnum95.13",
+      "nodes": [
+        {
+          "name": "Allofthefollowingareaexcludingthoseportionsspecifiedintheexceptions.",
+          "marker": "",
+          "children": [
+            {
+              "name": "(a)Area.",
+              "marker": "(a)",
+              "children": []
+            },
+            {
+              "name": "(b)Exceptions.Theareaboundedbythefollowingcoordinates:",
+              "marker": "(b)",
+              "children": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "section": "seqnum95.15",
+      "nodes": [
+        {
+          "name": "Allofthefollowingareaexcludingthatportionspecifiedintheexceptions:",
+          "marker": "",
+          "children": [
+            {
+              "name": "(a)Area.FromthePacificcoastlineoftheUnitedStates,eastwardalongtheCanadianandMexicanborders,tothefollowingcoordinates:",
+              "marker": "(a)",
+              "children": []
+            },
+            {
+              "name": "(b)Exceptions.",
+              "marker": "(b)",
+              "children": []
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

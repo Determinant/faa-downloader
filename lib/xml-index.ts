@@ -29,6 +29,9 @@ function extractPartEntries(farXml) {
         const partNumber = normalizePartNumber(ear) ||
             getPartNumberFromHeading(heading) ||
             String(index + 1);
+        const cfrTitle = partNode.getAttribute('CFR-TITLE') || '';
+        const agency = partNode.getAttribute('AGENCY') || '';
+        const label = agency ? `${agency} — ${cfrTitle} CFR Part ${partNumber}` : ear || `Pt. ${partNumber}`;
 
         let basename = `part-${sanitizeFileComponent(partNumber) || String(index + 1)}`;
         const seen = usedBasenames.get(basename) || 0;
@@ -40,6 +43,10 @@ function extractPartEntries(farXml) {
             ear: ear || `Pt. ${partNumber}`,
             heading,
             partNumber,
+            cfrTitle,
+            agency,
+            label,
+            sourceDescription: partNode.getAttribute('SOURCE-DESCRIPTION') || '',
             basename
         };
     });
@@ -111,9 +118,11 @@ function collectTextContent(node, chunks = []) {
 function extractSearchEntries(farXml) {
     const doc = asDocument(farXml);
     const partNodes = selectPartNodes(doc);
+    const entries = extractPartEntries(doc);
 
     return partNodes.flatMap((partNode, partIndex) => {
-        const partHeading = normalizeWhitespace(xpath.select1('string(./HD)', partNode));
+        const heading = normalizeWhitespace(xpath.select1('string(./HD)', partNode));
+        const partHeading = entries[partIndex].agency ? `${entries[partIndex].label} — ${heading}` : heading;
         return xpath.select('.//SECTION', partNode).map(sectionNode => {
             const sectno = normalizeWhitespace(xpath.select1('string(./SECTNO)', sectionNode));
             if (!sectno) return null;

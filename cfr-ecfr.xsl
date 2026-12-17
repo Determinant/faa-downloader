@@ -130,9 +130,9 @@
             function splitMarker(text) {
               var value = normalizeText(text);
               if (!value) return { marker: '', body: '' };
-              var match = value.match(/^(\([A-Za-z0-9]+\)|[A-Za-z0-9]+[\.\)])(?:\s+|[—-]\s*)(.*)$/);
+              var match = value.match(/^(\([A-Za-z0-9]+\)|[A-Za-z0-9]+[\.\)])(?=\s|[—-])/);
               if (!match) return { marker: '', body: value };
-              return { marker: match[1], body: normalizeText(match[2]) };
+              return { marker: match[1], body: normalizeText(value.slice(match[1].length)) };
             }
 
             function levelFromText(text) {
@@ -174,7 +174,7 @@
               return levelFromText(node ? node.textContent : '');
             }
 
-            function buildTreeData(paragraphNodes) {
+            function buildTreeData(paragraphNodes, definitionMode) {
               var roots = [];
               var stack = [];
               var usedNodes = [];
@@ -205,6 +205,14 @@
                   return;
                 }
 
+                var definitionTerm = pNode.getAttribute('data-definition-term');
+                if (definitionTerm) {
+                  // Keep an unnumbered introduction visible above the terms;
+                  // it must not collapse the entire definition list into one item.
+                  pendingLead = null;
+                  if (level === 1) leadLevelShiftBase = null;
+                }
+
                 if (pendingLead) {
                   var leadNode = {
                     name: pendingLead.text,
@@ -226,7 +234,7 @@
                   if (level &lt; leadLevelShiftBase) {
                     leadLevelShiftBase = null;
                   } else {
-                    level += 1;
+                    level += definitionMode ? 2 - leadLevelShiftBase : 1;
                   }
                 }
 
@@ -234,15 +242,13 @@
                   level -= 1;
                 }
 
-                var markerInfo = splitMarker(rawText);
-                var display = markerInfo.marker
-                  ? markerInfo.marker + ' ' + markerInfo.body
-                  : rawText;
-
+                var markerInfo = definitionTerm
+                  ? { marker: definitionTerm, body: normalizeText(rawText.slice(definitionTerm.length)) }
+                  : splitMarker(rawText);
                 var node = {
-                  name: display,
+                  name: rawText,
                   marker: markerInfo.marker,
-                  text: markerInfo.body || rawText,
+                  text: markerInfo.body,
                   level: level,
                   expanded: false,
                   children: []
@@ -268,16 +274,39 @@
               };
             }
 
-            function collectSectionParagraphs(section) {
+            function collectSectionParagraphGroups(section) {
+              // Definition lists need separate blocks around intervening prose.
+              // Preserve the existing numbered-tree grouping everywhere else:
+              // a table or note must not detach subsequent clauses from a parent.
+              if (!section.querySelector('[data-definition-term]')) {
+                return [Array.prototype.filter.call(section.children, function (child) {
+                  return child.classList.contains('p') || child.classList.contains('P');
+                })];
+              }
+              var groups = [];
               var nodes = [];
+              var lead = null;
+              function flush() {
+                if (nodes.length) groups.push(nodes);
+                nodes = [];
+              }
               Array.prototype.forEach.call(section.childNodes, function (child) {
                 if (child.nodeType !== 1) return;
-                if (!child.classList) return;
-                if (child.classList.contains('p') || child.classList.contains('P')) {
+                var paragraph = child.classList &amp;&amp; (child.classList.contains('p') || child.classList.contains('P'));
+                if (!paragraph) {
+                  flush();
+                  lead = null;
+                } else if (paragraphLevel(child) === null) {
+                  flush();
+                  lead = child;
+                } else {
+                  if (!nodes.length &amp;&amp; lead &amp;&amp; !child.hasAttribute('data-definition-term')) nodes.push(lead);
+                  lead = null;
                   nodes.push(child);
                 }
               });
-              return nodes;
+              flush();
+              return groups;
             }
 
             function sectionMeta(section) {
@@ -314,15 +343,15 @@
                 marker.textContent = item.marker;
                 textNode.appendChild(marker);
 
-                if (item.text) {
-                  textNode.appendChild(document.createTextNode(' ' + item.text));
+                var remainder = item.name.slice(item.marker.length);
+                if (remainder) {
+                  textNode.appendChild(document.createTextNode(remainder));
                 }
               });
             }
 
-            function renderTreeForSection(section, index) {
-              var allParagraphs = collectSectionParagraphs(section);
-              var treeBuilt = buildTreeData(allParagraphs);
+            function renderTreeForParagraphs(section, index, allParagraphs) {
+              var treeBuilt = buildTreeData(allParagraphs, !!section.querySelector('[data-definition-term]'));
               var treeData = treeBuilt.nodes;
               var usedNodes = treeBuilt.usedNodes;
               if (treeData.length === 0 || usedNodes.length === 0) return;
@@ -380,6 +409,13 @@
               });
               collapseBtn.addEventListener('click', function () {
                 tree.collapseAll();
+              });
+            }
+
+            function renderTreeForSection(section, index) {
+              var groups = collectSectionParagraphGroups(section);
+              groups.forEach(function (paragraphs, groupIndex) {
+                renderTreeForParagraphs(section, index + '-' + (groupIndex + 1), paragraphs);
               });
             }
 
@@ -491,12 +527,23 @@
   <xsl:template match="PART" mode="content">
     <article>
       <h1>
+        <xsl:choose>
+          <xsl:when test="@AGENCY">
+            <xsl:value-of select="@AGENCY"/>
+            <xsl:text> — </xsl:text>
+            <xsl:value-of select="@CFR-TITLE"/>
+            <xsl:text> CFR </xsl:text>
+          </xsl:when>
+        </xsl:choose>
         <xsl:value-of select="normalize-space(EAR)"/>
         <xsl:if test="normalize-space(HD)">
           <xsl:text> — </xsl:text>
           <xsl:value-of select="normalize-space(HD)"/>
         </xsl:if>
       </h1>
+      <xsl:if test="@SOURCE-DESCRIPTION">
+        <div class="authority"><xsl:value-of select="@SOURCE-DESCRIPTION"/></div>
+      </xsl:if>
 
       <xsl:apply-templates select="AUTH | SOURCE | EDNOTE | EFFDNOT | NOTE | APPRO" mode="content"/>
       <xsl:apply-templates select="SUBPART | SUBJGRP | SECTION | APPENDIX" mode="content"/>
@@ -555,6 +602,9 @@
 
   <xsl:template match="P | P2 | FP | FP-1 | FP-2 | FP-DASH | FP1-2 | PSPACE" mode="content">
     <p class="p">
+      <xsl:if test="@DEFINITION-TERM">
+        <xsl:attribute name="data-definition-term"><xsl:value-of select="@DEFINITION-TERM"/></xsl:attribute>
+      </xsl:if>
       <xsl:if test="@LEVEL">
         <xsl:attribute name="class">
           <xsl:text>p level-</xsl:text>

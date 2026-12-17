@@ -76,7 +76,7 @@ export function buildFarManifest(shellRef) {
     return {
         name: 'Federal Aviation Regulations',
         short_name: 'FAR',
-        description: 'Browsable Federal Aviation Regulations from Title 14 CFR.',
+        description: 'Searchable aviation regulations for pilots, with offline access.',
         id: FAR_PWA_ID,
         start_url: shellRef,
         scope: './',

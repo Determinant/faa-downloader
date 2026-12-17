@@ -10,6 +10,36 @@ function getParagraphNodes(sectionNode) {
         .filter(node => PARAGRAPH_NODE_NAMES.has(node.nodeName));
 }
 
+function definitionTerm(paragraph, definitionSection) {
+    if (!definitionSection) return '';
+    let first = paragraph.firstChild;
+    while (first && !normalizeWhitespace(first.textContent || '')) first = first.nextSibling;
+    const plainSymbol = first?.nodeType === 3 && /^[A-Z]$/.test(normalizeWhitespace(first.textContent))
+        && first.nextSibling?.nodeName === 'E' && ['52', '54'].includes(first.nextSibling.getAttribute('T'));
+    if (!first || (!plainSymbol && (first.nodeType !== 1 || !['I', 'em', 'E'].includes(first.nodeName)))) return '';
+    if (first.nodeName === 'E' && first.getAttribute('T') !== '03') return '';
+    const term = normalizeWhitespace(first.textContent).replace(/[,:.—-]$/, '').trim();
+    if (!term || /[!?;]$/.test(term) || /^notes?$/i.test(term)) return '';
+    const text = normalizeWhitespace(paragraph.textContent);
+    const tail = text.slice(term.length).trim();
+    const definingVerb = /\s+(?:means?|includes?|defines?|has (?:the )?(?:same )?meaning|refers to|is|are|specifies|indicates|consists of)\b/i;
+    const verb = definingVerb.exec(text.slice(term.length));
+    if (verb) {
+        const prefix = text.slice(0, term.length + verb.index);
+        if (prefix === term || prefix === term + ':') return term;
+        // Qualifiers belong to the definition body, e.g. "Approved, unless
+        // used with reference to another person, means ...".
+        const suffix = prefix.slice(term.length);
+        if (/^,?\s*(?:with respect to|unless|as (?:defined|used|it applies)|in\b)[\s\S]*,$/i.test(suffix)) return term;
+        // Some source terms are only partly italicized or contain separate
+        // subscript nodes, e.g. "Synthetic vision" + " system means ...".
+        if (prefix.startsWith(term)
+            && /^(?:\s+[A-Za-z][A-Za-z-]*|\s*\([A-Za-z0-9 /-]+\)|[A-Z0-9][A-Za-z0-9/]*)$/.test(suffix)) return prefix;
+    }
+    const definitionHeading = /^(?:[:—-]\s*$|\.\s+(?:an?|the)\b)/i.test(tail);
+    return definitionHeading ? term : '';
+}
+
 function classifyMarkerToken(token) {
     if (!token) return null;
 
@@ -233,27 +263,99 @@ function advanceParagraphMarker(marker, state) {
     return state.currentDepth;
 }
 
-function assignParagraphDepths(sectionOut) {
+function assignParagraphStructure(sectionOut) {
     const paragraphs = getParagraphNodes(sectionOut);
-    const state = { stack: [], currentDepth: 0, mode: null };
+    const subject = normalizeWhitespace(xpath.select1('string(./SUBJECT)', sectionOut));
+    let sectionDefinitionContext = /definitions?|terms used|abbreviations|symbols/i.test(subject);
+    const newState = () => ({ stack: [], currentDepth: 0, mode: null });
+    let state = newState();
+    let definition = null;
+    let definitionBlock = false;
+    let definitionBlockKind = null;
+    let previous = null;
 
-    for (const paragraph of paragraphs) {
+    for (const [index, paragraph] of paragraphs.entries()) {
         paragraph.removeAttribute('LEVEL');
-        const parsed = parseParagraphMarkerSequence(xpath.select1('string(.)', paragraph));
-        if (!parsed) continue;
+        paragraph.removeAttribute('DEFINITION-TERM');
+        const text = normalizeWhitespace(paragraph.textContent);
+        const parsed = parseParagraphMarkerSequence(text);
+
+        if (definition && parsed) {
+            const first = parsed.markers[0];
+            const parentKind = first.kind === 'ambig' ? 'lower' : first.kind;
+            const continuesChild = definition.children.stack.some(item => item.kind === parentKind
+                && (isNextLowerToken(item.token, first.token)
+                    || (parentKind === 'num' && Number(first.token) > Number(item.token))));
+            const resumesParent = !continuesChild
+                && definition.parent.stack.some(item => item.kind === parentKind
+                    && (isNextLowerToken(item.token, first.token)
+                        || (parentKind === 'num' && Number(first.token) > Number(item.token))));
+            // Check the saved outer sequence before interpreting i/v/x as
+            // Roman. A continued Roman list or an explicit list introduction
+            // still belongs to the term, even when the outer letter matches.
+            const next = parseParagraphMarkerSequence(paragraphs[index + 1]?.textContent || '')?.markers[0];
+            const continuesRoman = first.kind === 'ambig'
+                && (definition.children.stack.some(item => item.kind === 'roman' && isNextRomanToken(item.token, first.token))
+                    || /[:—-]$/.test(normalizeWhitespace(previous?.textContent || ''))
+                    || (next && next.kind === 'roman' && isNextRomanToken(first.token, next.token)));
+            if (resumesParent && !continuesRoman) {
+                first.kind = parentKind;
+                state = definition.parent;
+                definition = null;
+                definitionBlock = false;
+                // Mixed headings such as "Applicability and definitions" do
+                // not keep later operational paragraphs inside this list.
+                sectionDefinitionContext = false;
+            } else if (first.kind === 'ambig' && (!definition.children.currentDepth || continuesRoman)) {
+                first.kind = 'roman';
+            }
+        }
+
+        const first = parsed?.markers[0];
+        const blockKind = first?.kind === 'ambig'
+            ? resolveAmbiguousMarkerKind(first.token, state.stack, state.currentDepth) : first?.kind;
+        if (!definition && blockKind === definitionBlockKind) definitionBlock = false;
+        // Only a section heading or an explicit introduction establishes
+        // definition context; ordinary prose containing "includes" cannot.
+        const introduction = /^(?:\([A-Za-z0-9]+\)\s*)?(?:Definitions\b|For (?:the )?purposes? of (?:this|these)\b[\s\S]*[:—-]\s*$)/i.test(text);
+        if (introduction) {
+            definitionBlock = true;
+            definitionBlockKind = blockKind || null;
+        }
+        const term = definitionTerm(paragraph, sectionDefinitionContext || definitionBlock);
+        if (term) {
+            paragraph.setAttribute('DEFINITION-TERM', term);
+            if (!definition) {
+                // Definitions following a numbered introduction belong to it,
+                // e.g. the terms under § 61.1(b). Standalone lists start at 1.
+                const parentDepth = previous ? Number(previous.getAttribute('LEVEL') || 0) : 0;
+                definition = { level: parentDepth + 1, parent: state, children: newState() };
+            }
+            definition.children = newState();
+            paragraph.setAttribute('LEVEL', String(definition.level));
+            previous = paragraph;
+            continue;
+        }
+        if (!parsed) {
+            previous = paragraph;
+            continue;
+        }
 
         let depth = 1;
         for (const marker of parsed.markers) {
-            depth = advanceParagraphMarker(marker, state);
+            depth = advanceParagraphMarker(marker, definition ? definition.children : state);
         }
-        paragraph.setAttribute('LEVEL', String(depth));
+        paragraph.setAttribute('LEVEL', String(depth + (definition ? definition.level : 0)));
+        previous = paragraph;
     }
 }
 
 function splitInlineSubparagraph(pNode, outDoc) {
     const fullText = normalizeWhitespace(xpath.select1('string(.)', pNode));
-    if (!/^\([A-Za-z0-9]+\)/.test(fullText)) return false;
-    if (!parseParagraphMarkerSequence(fullText)) return false;
+    if (!pNode.hasAttribute('DEFINITION-TERM')) {
+        if (!/^\([A-Za-z0-9]+\)/.test(fullText)) return false;
+        if (!parseParagraphMarkerSequence(fullText)) return false;
+    }
 
     const children = [];
     let child = pNode.firstChild;
@@ -374,6 +476,7 @@ function splitInlineSubparagraph(pNode, outDoc) {
 
     const nextP = pNode.cloneNode(false);
     nextP.removeAttribute('LEVEL');
+    nextP.removeAttribute('DEFINITION-TERM');
     let node = splitNode;
     while (node) {
         const next = node.nextSibling;
@@ -391,6 +494,7 @@ function splitInlineSubparagraph(pNode, outDoc) {
 }
 
 export function normalizeSectionParagraphStructure(sectionOut, outDoc) {
+    assignParagraphStructure(sectionOut);
     // Keep scanning until no paragraph yields another split so newly inserted
     // sibling paragraphs are also normalized.
     let changed = true;
@@ -402,5 +506,5 @@ export function normalizeSectionParagraphStructure(sectionOut, outDoc) {
         }
     }
 
-    assignParagraphDepths(sectionOut);
+    assignParagraphStructure(sectionOut);
 }

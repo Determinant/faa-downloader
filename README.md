@@ -2,10 +2,10 @@
 
 FAA Downloader is a collection of build tools for creating local, offline-friendly copies of FAA reference material:
 
-- FAR: a responsive, searchable PWA generated from Title 14 CFR data.
+- FAR: a responsive, searchable PWA generated from Title 14 CFR plus NTSB and TSA pilot regulations in Title 49.
 - AIM: a local mirror of the FAA Aeronautical Information Manual HTML site.
 - Charts: a downloader and GDAL-based tiler for current FAA aeronautical charts,
-  plus NASR navigation data, daily obstacles, a d-TPP procedure catalog, and Chart Supplement page indexes.
+  plus NASR navigation data, airspace, daily obstacles, a d-TPP procedure catalog, and Chart Supplement page indexes.
 
 The generated data is intended for personal reference and offline use. It is not an official FAA publication and should not replace current FAA source material, notices, or operational requirements.
 
@@ -31,6 +31,9 @@ without downloading or rendering charts. Publish it after the dated files.
 Historical filed-route frequencies are packaged during the navigation stage.
 Daily obstacles are published separately at `charts/obstacles/manifest.json`, with
 their own source timestamp independent of the chart/NASR cycle.
+Published B/C/D and SUA airspace likewise has its own source identity at
+`charts/airspace/manifest.json`. Its separate `build:airspace` command checks for
+changes independently of chart builds; see [airspace preparation and delivery](docs/airspace.md).
 
 ## Data sources
 
@@ -95,6 +98,7 @@ Build a product:
 npm run build:far      # FAR PWA
 npm run build:aim      # AIM mirror
 npm run build:charts   # Charts, MBTiles, navigation, daily obstacles, procedures, and CS indexes
+npm run build:airspace # Independent FAA airspace check and preparation
 ~~~
 
 On NixOS, the external command-line prerequisites can be provided with:
@@ -113,6 +117,7 @@ Paths are relative to `dist/` (or the selected `--output` root).
 | --- | --- | --- |
 | npm run build:nav | Downloads current NASR groups and AQ history, or uses explicit local sources | Publishes the complete cycle's `charts/<cycle>/nav/` bundle: map points, airways, preferred routes, SID/STAR sequences, and route history |
 | npm run build:obstacles | Downloads the full FAA Daily DOF CSV ZIP, or uses `--source=FILE` | Publishes `charts/obstacles/manifest.json` and a compressed GeoJSON snapshot, independent of chart cycles |
+| npm run build:airspace | Acquires complete FAA Class B/C/D and SUA with verified source editions, or uses `--source=SNAPSHOT.json` | Publishes immutable compressed volumes and `charts/airspace/manifest.json`, independently of chart cycles ([contract](docs/airspace.md)) |
 | npm run build:terrain | Checks current USGS 3DEP GeoTIFF revisions and downloads changed files, or imports local GeoTIFFs | Publishes paired 2.45-arc-second maximum and interpolated-surface elevation packages plus source provenance at `charts/terrain/`; independent of chart cycles; run `--estimate` for uncompressed geometry ([details](docs/terrain.md)) |
 | npm run build:glide | Automatically acquires CONUS elevation, cover, vegetation and mapped/FAA hazards; optional `--bbox` or `--sources` | Experimental connected landing areas: green ≥2,000 × 200 ft; purple targets 1,500 × 100 ft, down to 600 × 60 ft. See the [strategy and limits](docs/glide.md#current-strategy), [shape simplification](docs/glide.md#fit-and-displayed-area) and [resume caveat](docs/glide.md#source-identity-on-restart). |
 | npm run build:glide-packages -- --input=dist/charts/glide/manifest.json --output=dist/glide-packaging-test | Repackages completed schema-8/9 polygons from any engine version; no source downloads or screening | Shared region archives, exact detail and numeric overview below 5 GB, staged separately for the future client integration; `--verify --output=ROOT` checks the completed release ([commands and format](docs/glide.md#repackage-a-completed-publication)) |
@@ -138,7 +143,13 @@ alias's create-only behavior is available through
 
 ## FAR PWA
 
-npm run build:far fetches the current eCFR XML for Title 14, filters it to the configured volumes and parts, and generates a split FAR site under dist/far/.
+npm run build:far fetches the current eCFR XML for Title 14, filters it to the configured volumes and parts, and generates a split FAR site under dist/far/. The default Title 14, Chapter I build also includes the two Title 49 additions in ASA's standard FAR/AIM: **NTSB Part 830** (accident/incident notification and reporting) and **TSA Part 1552** (flight-training security).
+
+These appear with their agency and Title 49 citation in navigation, page headings, and search results. They use the same full-text search and offline caching as FAA parts. Each supplemental source has its own displayed date; current eCFR builds resolve Title 49's latest available date separately from Title 14, while an explicit `--date` applies to both titles. Annual builds fetch the same `--year` for all sources and retain Title 49's October edition date. FAA `--vols` filtering does not exclude the Title 49 supplements.
+
+Within definition sections and explicitly introduced definition lists, the shared paragraph parser recognizes source-formatted terms as individual tree items with their numbered clauses underneath. It supports eCFR and annual CFR formatting. Other sections retain the original numbered-paragraph grouping, including across tables and notes. Regression fixtures compare those trees with the generator from before the supplements were added.
+
+Before publishing parser or renderer changes, follow the [FAR regression checks](docs/far-regression.md), including a comparison against the previous generator using the same source snapshot.
 
 The output includes:
 
@@ -147,6 +158,7 @@ The output includes:
 - vendor/, locally bundled TreeView assets
 - manifest.webmanifest, icons, and service-worker.js
 - normalized and combined XML build intermediates
+- sources/ntsb-830.xml and sources/tsa-1552.xml, retained for local rebuilds
 
 The interface is designed for desktop and narrow screens. On phones and small tablets, the table of contents and search are available from the right-side menu. Search is local: the generated corpus is embedded in the shell and indexed in the browser with MiniSearch, so no search server or CDN is required.
 
@@ -161,7 +173,8 @@ The npm script accepts the same options as build-far.ts through npm argument for
 ~~~bash
 npm run build:far -- --source=ecfr --vols=1,2,3
 npm run build:far -- --source=annual --year=2025
-npm run build:far -- --source-xml=combined-ecfr.xml --date=2026-04-30
+npm run build:far -- --source-xml=combined-ecfr.xml --ntsb-xml=ntsb-830.xml --tsa-xml=tsa-1552.xml --date=2026-04-30
+npm run build:far -- --source-xml=combined-ecfr.xml --no-supplements
 ~~~
 
 Useful options:
@@ -174,6 +187,9 @@ Useful options:
 --title=14
 --chapter=I
 --source-xml=FILE
+--ntsb-xml=FILE
+--tsa-xml=FILE
+--no-supplements
 --combined=FILE
 --far=FILE
 --html=FILE
@@ -184,7 +200,7 @@ Useful options:
 
 The default XSLT template is cfr-ecfr.xsl at the repository root. It is a source asset used during the build, not generated output.
 
-For a fully local FAR build, provide --source-xml and an explicit --date; no source download is then required.
+For a fully local FAR build, provide `--source-xml`, `--ntsb-xml`, and `--tsa-xml` in the selected source format (`ecfr` or `annual`). Add `--date` when the eCFR snapshot date is known. All three sources can be reused from a previous build: `dist/far/combined.xml`, `dist/far/sources/ntsb-830.xml`, and `dist/far/sources/tsa-1552.xml`. No network access is required. A local build without both supplements fails with an explanation; use `--no-supplements` for an intentional FAA-only build. Custom title/chapter builds omit these supplements automatically.
 
 ## AIM mirror
 
@@ -210,7 +226,7 @@ The --clean option used by the npm build replaces an existing mirror only after 
 
 ## FAA charts
 
-npm run build:charts discovers the latest available FAA editions, downloads PDFs and ZIP archives, extracts the required GeoTIFFs, creates trimmed per-sheet WebP MBTiles, stitches spatial/zoom delivery packages, and builds the current NASR, geographic magnetic model, historical filed routes, d-TPP, Chart Supplement metadata, and daily obstacles.
+npm run build:charts discovers the latest available FAA editions, downloads PDFs and ZIP archives, extracts the required GeoTIFFs, creates trimmed per-sheet WebP MBTiles, stitches spatial/zoom delivery packages, and builds the current NASR, geographic magnetic model, historical filed routes, d-TPP, Chart Supplement metadata, and daily obstacles. Airspace checking and preparation run separately with `npm run build:airspace`, so failures in either product do not block the other's build.
 
 The obstacle stage checks the FAA's daily snapshot on every normal chart build,
 reusing the downloaded ZIP only when its source ETag is unchanged. A daily run of
@@ -312,6 +328,9 @@ dist/
 │   ├── obstacles/
 │   │   ├── obstacles-<sha256>.geojson.gz
 │   │   └── manifest.json
+│   ├── airspace/
+│   │   ├── airspace-{class,sua}-<cell>.json.<sha256>.gz
+│   │   └── manifest.json
 │   ├── terrain/
 │   │   ├── <sha256>.dem
 │   │   ├── <sha256>.terrain
@@ -356,6 +375,7 @@ dist/
 │   └── <etag-sha256>.sqlite.zst
 ├── obstacles/                       # local daily FAA ZIP cache; do not upload
 │   └── <etag-sha256>.zip
+├── airspace-cache/                  # local FAA source snapshots/receipts; do not upload
 ├── terrain-cache/                   # local USGS sources and batch receipts; do not upload
 └── zips/                            # local source cache; do not upload
     └── YYYY-MM-DD/

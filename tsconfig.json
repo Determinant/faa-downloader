@@ -23,6 +23,7 @@
     "clean-generated.ts",
     "build-procedures.ts",
     "build-obstacles.ts",
+    "build-airspace.ts",
     "build-terrain.ts",
     "build-glide.ts",
     "build-glide-packages.ts",

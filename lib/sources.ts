@@ -23,8 +23,9 @@ function looksLikeAnnualCfrXml(payload) {
     return /<(?:CFRGRANULE|ROOT|PART|CHAPTER|SUBCHAP)\b/.test(payload);
 }
 
-async function fetchEcfrChapterXml({ date, title, chapter }) {
-    const url = `https://www.ecfr.gov/api/versioner/v1/full/${date}/title-${title}.xml?chapter=${chapter}`;
+async function fetchEcfrChapterXml({ date, title, chapter, part = '' }) {
+    const url = `https://www.ecfr.gov/api/versioner/v1/full/${date}/title-${title}.xml?chapter=${chapter}`
+        + (part ? `&part=${part}` : '');
     const res = await fetch(url);
     const body = await res.text();
     const contentType = (res.headers.get('content-type') || '').toLowerCase();
@@ -50,13 +51,14 @@ function stripGovInfoGranuleRoots(xml) {
         .replace(/<\/CFRGRANULE>\s*/g, '');
 }
 
-function buildAnnualCfrVolumeUrl({ year, title, chapter, volume }) {
+function buildAnnualCfrVolumeUrl({ year, title, chapter, volume, part = '' }) {
     const chapterCode = String(chapter || '').trim();
-    return `https://www.govinfo.gov/content/pkg/CFR-${year}-title${title}-vol${volume}/xml/CFR-${year}-title${title}-vol${volume}-chap${chapterCode}.xml`;
+    const granule = part ? `part${part}` : `chap${chapterCode}`;
+    return `https://www.govinfo.gov/content/pkg/CFR-${year}-title${title}-vol${volume}/xml/CFR-${year}-title${title}-vol${volume}-${granule}.xml`;
 }
 
-async function fetchAnnualCfrVolumeXml({ year, title, chapter, volume }) {
-    const url = buildAnnualCfrVolumeUrl({ year, title, chapter, volume });
+async function fetchAnnualCfrVolumeXml({ year, title, chapter, volume, part = '' }) {
+    const url = buildAnnualCfrVolumeUrl({ year, title, chapter, volume, part });
     const res = await fetch(url);
     const body = await res.text();
     const contentType = (res.headers.get('content-type') || '').toLowerCase();
@@ -81,20 +83,20 @@ async function fetchAnnualCfrVolumeXml({ year, title, chapter, volume }) {
     return body;
 }
 
-async function fetchAnnualCfrCombinedXml({ year, title, chapter, volumeSet }) {
+async function fetchAnnualCfrCombinedXml({ year, title, chapter, volumeSet, part = '' }) {
     const xmls = [];
     const volumes = Array.from(volumeSet).sort((a, b) => Number(a) - Number(b));
     for (const volume of volumes) {
         console.log(`📥 Fetching annual CFR vol ${volume}...`);
-        const xml = await fetchAnnualCfrVolumeXml({ year, title, chapter, volume });
+        const xml = await fetchAnnualCfrVolumeXml({ year, title, chapter, volume, part });
         xmls.push(xml);
     }
     return `<ROOT>\n${xmls.map(stripGovInfoGranuleRoots).join('\n')}\n</ROOT>`;
 }
 
-async function loadEcfrSourceXml({ sourceXmlPath, date, title, chapter }) {
+async function loadEcfrSourceXml({ sourceXmlPath, date, title, chapter, part = '' }) {
     if (!sourceXmlPath) {
-        return fetchEcfrChapterXml({ date, title, chapter });
+        return fetchEcfrChapterXml({ date, title, chapter, part });
     }
     const chapterXml = await fs.readFile(sourceXmlPath, 'utf8');
     if (!looksLikeEcfrXml(chapterXml)) {
@@ -104,7 +106,7 @@ async function loadEcfrSourceXml({ sourceXmlPath, date, title, chapter }) {
     return chapterXml;
 }
 
-async function loadAnnualSourceXml({ sourceXmlPath, year, title, chapter, volumeSet }) {
+async function loadAnnualSourceXml({ sourceXmlPath, year, title, chapter, volumeSet, part = '' }) {
     if (sourceXmlPath) {
         const annualXml = await fs.readFile(sourceXmlPath, 'utf8');
         if (!looksLikeAnnualCfrXml(annualXml)) {
@@ -116,7 +118,7 @@ async function loadAnnualSourceXml({ sourceXmlPath, year, title, chapter, volume
     if (!year) {
         throw new Error('--year is required with --source=annual unless --source-xml is provided.');
     }
-    return fetchAnnualCfrCombinedXml({ year, title, chapter, volumeSet });
+    return fetchAnnualCfrCombinedXml({ year, title, chapter, volumeSet, part });
 }
 
 export {

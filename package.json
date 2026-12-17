@@ -16,6 +16,7 @@
     "build:charts": "node --import=tsx download-charts.ts --output=dist",
     "build:nav": "node --import=tsx download-nasr.ts --output=dist",
     "build:obstacles": "node --import=tsx build-obstacles.ts --output=dist",
+    "build:airspace": "node --import=tsx build-airspace.ts --output=dist",
     "build:terrain": "node --import=tsx build-terrain.ts --output=dist",
     "build:glide": "node --import=tsx build-glide.ts --output=dist",
     "build:glide-packages": "node --import=tsx build-glide-packages.ts",
