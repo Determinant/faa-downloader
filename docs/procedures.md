@@ -118,20 +118,24 @@ incorporate intervening changes. The [metafile definitions](https://aeronav.faa.
 distinguish individual filenames from bound-page and section targets. These sources
 establish product identity; the verification and fallback policy below is ours.
 
-Recovery is limited to XML-listed shared MIN/HOT/LAH sections with an airport
-destination and no printed-page target. Every page must identify the expected
-region and cover the catalog edition. Regional date stamps must agree with the
-airport's volume. A conflicting takeoff heading rejects the page even if its
-date stamps name the expected region.
+The XML supplies the effective interval, filename, airport and section. For
+shared MIN/HOT/LAH records with no printed page, the builder checks the
+individual PDF's exact airport destination against the first matching entry
+in that section. Some PDFs omit destinations for one or all airports. For
+those entries the existing section and airport lookup supplies the page.
+A conflicting destination, missing airport or unresolved printed-page target
+stops publication. The builder never guesses another filename or airport.
 
-For takeoff minimums in section L, the FAA also prints the region in the
-takeoff heading with dates alone in the two margins. In that layout, PDF.js
-reads the regional heading first and the two dates last. Each page must have
-the matching heading and two identical date ranges matching the catalog cycle
-exactly. A date alone cannot establish the region. The existing
-section/airport resolver must locate every affected entry. Unknown products,
-incorrect regions/dates, missing airports and unresolved ordinary printed pages
-still fail the build. No alternate filename, airport, page number or text is guessed.
+For section L (takeoff minimums and diverse vector areas), every page needs
+a single L label, a takeoff heading and a footer identifying the airport's
+region. The builder checks embedded section labels against printed labels
+when both exist. It reads the two rotated margin stamps independently of
+PDF text order and compares the parsed dates and regions. Both stamps must
+agree. Date-only stamps must match the XML cycle exactly. Regional stamps
+and Alaska's date-only stamps can also cover the corresponding 56-day base
+edition. A conflicting footer always fails, even on a page with correct dates.
+Other shared sections still require regional stamps covering the edition.
+Only individual PDFs use the separate layout cache version.
 
 Online builds conditionally revalidate those individual PDFs under
 `sources/<effective-date>/tpp/individual/<PDF_NAME>`. Offline `--source-xml` builds
@@ -147,10 +151,10 @@ The October 29, 2026 EC3 capture exercises 165 unresolved entries from a misplac
 NE4 section and their recovery from the corrected EC3 individual PDF. The
 November 26 test reuses the identical airport targets and page bodies with
 the new margins, checking the full page index against the SHA-256 recorded
-from the FAA's cycle 2612 EC3TO.PDF. Generic
-region/date/content failures, source corrections, offline recovery and publication
-retention are covered by `test/procedure-sections.test.ts`; this captured success
-does not claim that every nationwide source volume is currently valid.
+from the FAA's cycle 2612 EC3TO.PDF. The same tests cover missing and
+conflicting metadata, source corrections, offline recovery and publication
+retention. These captures exercise two editions of one region. They do
+not establish nationwide coverage. See `test/procedure-sections.test.ts`.
 
 The builder copies each selected source into an independent snapshot before hashing
 and indexing it, using a filesystem reflink when available. Publication uses a

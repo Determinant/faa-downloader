@@ -18,7 +18,8 @@ import { cachedPdfIndex } from './lib/pdf-index-cache.ts';
 import { sha256File } from './lib/fs-utils.ts';
 import { InvalidDownloadError } from './lib/download-validation.ts';
 import { validatePdfFile } from './lib/pdf.ts';
-import { individualSectionId, resolveIndividualSection } from './lib/procedure-sections.ts';
+import { sectionLayout } from './lib/procedure-section-layout.ts';
+import { individualSectionId, resolveIndividualSection, type SectionPage } from './lib/procedure-sections.ts';
 import {
     FAA_DTPP_BASE_URL,
     pageIndexEntry,
@@ -195,10 +196,11 @@ async function recoverIndividualSections(outputRoot: string, catalogDirectory: s
         const id = individualSectionId(name);
         const snapshot = await publishPdfBook(outputRoot, { cycle: catalog.effectiveDate,
             name: `tpp-${id.toLowerCase()}.pdf`, file }, catalogDirectory);
-        const pages = await indexedPdfPages(outputRoot, { id, ...snapshot });
+        const pages = await indexedPdfPages(outputRoot, { id, ...snapshot }, true);
         if ((await fs.stat(snapshot.filePath)).size !== snapshot.byteLength ||
             await sha256File(snapshot.filePath) !== snapshot.sha256) throw new Error(`Procedure PDF changed while indexing: ${file}`);
-        const resolved = resolveIndividualSection(catalog, name, pages);
+        const resolved = resolveIndividualSection(catalog, name, pages, reason =>
+            console.warn(`Rejected ${name} for ${catalog.effectiveDate}: ${reason}`));
         // One complete source document supplies the whole affected group.
         if (resolved.length !== pending.filter(procedure => procedure.pdfName === name).length) continue;
         for (const { procedure, pageIndex } of resolved) procedure.volumeTarget = { ...procedure.volumeTarget!, volumeId: id, pageIndex };
@@ -297,7 +299,7 @@ async function findVolumeCandidates(
     return [...candidates.values()];
 }
 
-async function readPdfPages(filePath: string): Promise<IndexedPdfPage[]> {
+async function readPdfPages(filePath: string, individual: boolean): Promise<SectionPage[]> {
     const loadingTask = getDocument({
         url: filePath,
         verbosity: VerbosityLevel.ERRORS,
@@ -305,26 +307,44 @@ async function readPdfPages(filePath: string): Promise<IndexedPdfPage[]> {
     });
     try {
         const document = await loadingTask.promise;
-        const pages: IndexedPdfPage[] = [];
+        const labels = individual ? await document.getPageLabels() : null;
+        const pages: SectionPage[] = [];
         for (let pageNumber = 1; pageNumber <= document.numPages; pageNumber += 1) {
             const page = await document.getPage(pageNumber);
             const content = await page.getTextContent();
+            const [left, bottom, right, top] = page.view;
             const textItems = content.items.flatMap(item =>
                 'str' in item && item.str.trim() ? [{
                     text: item.str,
-                    x: item.transform[4],
-                    y: item.transform[5],
-                    width: item.width
+                    x: item.transform[4] - (individual ? left : 0),
+                    y: item.transform[5] - (individual ? bottom : 0),
+                    width: item.width,
+                    vertical: individual && Math.abs(item.transform[1]) > Math.abs(item.transform[0])
+                        ? Math.sign(item.transform[1]) : 0
                 }] : []
             );
-            const [left, bottom, right, top] = page.view;
-            pages.push(pageIndexEntry(
-                pageNumber - 1,
-                textItems,
-                right - left,
-                top - bottom
-            ));
+            const entry: SectionPage = pageIndexEntry(pageNumber - 1, textItems, right - left, top - bottom);
+            if (individual) {
+                entry.layout = sectionLayout(textItems, right - left, top - bottom);
+                const label = labels?.[entry.pageIndex]?.toUpperCase().replace(/\s+/g, '');
+                if (label && /^[A-Z]\d+$/.test(label) && !entry.pageLabels.includes(label)) {
+                    // Keep both on conflict so validation rejects an ambiguous page.
+                    entry.pageLabels.push(label);
+                }
+            }
+            pages.push(entry);
             page.cleanup();
+        }
+        if (individual) {
+            // Only exact FAA airport destinations participate. Some editions
+            // have none and others omit individual airports.
+            for (const [name, destination] of Object.entries(await document.getDestinations())) {
+                if (!/^\([A-Z0-9]+\)$/.test(name)) continue;
+                const ref = destination[0];
+                const index = Number.isInteger(ref) ? ref : await document.getPageIndex(ref);
+                if (!pages[index]) throw new Error(`Invalid PDF destination ${name} in ${filePath}`);
+                (pages[index].destinations ??= []).push(name);
+            }
         }
         return pages;
     } finally {
@@ -333,10 +353,11 @@ async function readPdfPages(filePath: string): Promise<IndexedPdfPage[]> {
 }
 
 /** Page discovery depends on book bytes and parser version, not catalog revision. */
-async function indexedPdfPages(outputRoot: string, volume: VolumeCandidate): Promise<IndexedPdfPage[]> {
-    return cachedPdfIndex(outputRoot, { file: volume.filePath, sha256: volume.sha256 }, 'tpp', PROCEDURE_PAGE_INDEX_VERSION, () => {
+async function indexedPdfPages(outputRoot: string, volume: VolumeCandidate, individual = false): Promise<SectionPage[]> {
+    const version = individual ? `${PROCEDURE_PAGE_INDEX_VERSION}:section-layout-1` : PROCEDURE_PAGE_INDEX_VERSION;
+    return cachedPdfIndex(outputRoot, { file: volume.filePath, sha256: volume.sha256 }, 'tpp', version, () => {
         console.log(`indexing procedure pages in "${volume.filePath}"`);
-        return readPdfPages(volume.filePath);
+        return readPdfPages(volume.filePath, individual);
     });
 }
 
