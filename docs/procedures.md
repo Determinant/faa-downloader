@@ -119,8 +119,16 @@ distinguish individual filenames from bound-page and section targets. These sour
 establish product identity; the verification and fallback policy below is ours.
 
 Recovery is limited to XML-listed shared MIN/HOT/LAH sections with an airport
-destination and no printed-page target. Every page must carry agreeing regional
-side identifiers and a valid interval covering the catalog edition. The existing
+destination and no printed-page target. Every page must identify the expected
+region and cover the catalog edition. Regional date stamps must agree with the
+airport's volume. A conflicting takeoff heading rejects the page even if its
+date stamps name the expected region.
+
+For takeoff minimums in section L, the FAA also prints the region in the
+takeoff heading with dates alone in the two margins. In that layout, PDF.js
+reads the regional heading first and the two dates last. Each page must have
+the matching heading and two identical date ranges matching the catalog cycle
+exactly. A date alone cannot establish the region. The existing
 section/airport resolver must locate every affected entry. Unknown products,
 incorrect regions/dates, missing airports and unresolved ordinary printed pages
 still fail the build. No alternate filename, airport, page number or text is guessed.
@@ -136,7 +144,10 @@ the next build. Supplemental inputs are revalidated even when the XML and base
 book hashes have not changed.
 
 The October 29, 2026 EC3 capture exercises 165 unresolved entries from a misplaced
-NE4 section and their recovery from the corrected EC3 individual PDF. Generic
+NE4 section and their recovery from the corrected EC3 individual PDF. The
+November 26 test reuses the identical airport targets and page bodies with
+the new margins, checking the full page index against the SHA-256 recorded
+from the FAA's cycle 2612 EC3TO.PDF. Generic
 region/date/content failures, source corrections, offline recovery and publication
 retention are covered by `test/procedure-sections.test.ts`; this captured success
 does not claim that every nationwide source volume is currently valid.

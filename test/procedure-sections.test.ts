@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
@@ -22,6 +23,41 @@ test('captured misplaced EC3 section recovers every XML target from the separate
     assert.equal(new Set(recovered.map(item => item.procedure.id)).size, 165);
     assert.ok(catalog.airports.every(airport => airport.procedures.every(p => p.volumeTarget.pageIndex === null)), 'proof planning does not mutate source metadata');
     assert.deepEqual(resolveIndividualSection(catalog, 'OTHER.PDF', individual), []);
+});
+
+test('November d-TPP separates the EC-3 takeoff heading from both date stamps on every page', async () => {
+    // The 2612 XML has the same 165 airport/section targets. Only the side
+    // stamps changed in the PDF.js index, so reuse the captured 2611 body.
+    const xml = (await fs.readFile(new URL('catalog.xml', fixture), 'utf8'))
+        .replace('cycle="2611"', 'cycle="2612"')
+        .replace('from_edate="0901Z  10/29/26"', 'from_edate="0901Z  11/26/26"')
+        .replace('to_edate="0901Z  11/26/26"', 'to_edate="0901Z  12/24/26"');
+    const catalog = parseProcedureCatalog(xml, 'captured', 'test');
+    const stamp = '26 NOV 2026 to 24 DEC 2026';
+    const pages = JSON.parse((await fs.readFile(new URL('ec3-takeoff-pages.json', fixture), 'utf8'))
+        .replaceAll('CORRECTED COPY: EC-3, 29 OCT 26 to 24 DEC 26', stamp));
+    // Independently computed from https://aeronav.faa.gov/d-tpp/2612/EC3TO.PDF
+    assert.equal(createHash('sha256').update(JSON.stringify(pages)).digest('hex'),
+        '180d3ce82b2f7b1f1c82617e11195daa962e5c381156783ba665ff74a28eb9d6');
+    const resolved = resolveIndividualSection(catalog, 'EC3TO.PDF', pages);
+    assert.equal(new Set(resolved.map(entry => entry.procedure.id)).size, 165);
+    assert.equal(resolved.find(entry => entry.procedure.namedDestination === '(ALN)')?.pageIndex, 0);
+
+    const last = pages.at(-1);
+    for (const text of [
+        last.text.replace('EC-3', 'NE-4'),
+        last.text.replace('EC-3', '') + ' EC-3',
+        last.text.replace('TAKEOFF MINS', 'ALTERNATE MINS'),
+        last.text.replace(stamp, ''),
+        last.text.replace(stamp, '29 OCT 2026 to 26 NOV 2026'),
+        last.text.replaceAll('26 NOV', '31 NOV'),
+        last.text.replaceAll('24 DEC', '23 DEC'),
+        last.text.replace(stamp, 'NE-4, ' + stamp),
+        last.text.replace('EC-3', 'NE-4').replaceAll(stamp, 'EC-3, ' + stamp),
+    ]) {
+        const invalid = [...pages.slice(0, -1), { ...last, text }];
+        assert.deepEqual(resolveIndividualSection(catalog, 'EC3TO.PDF', invalid), []);
+    }
 });
 
 test('section fallback generalizes across regions while rejecting wrong regions, dates, sections, airports and unsupported products', () => {

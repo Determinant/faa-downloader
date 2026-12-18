@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { resolveVolumePageIndexes, type IndexedPdfPage, type ProcedureCatalog, type ProcedureRecord } from './procedures.ts';
 
 /** Individual d-TPP textual sections are independent publications. Their FAA
- * XML filename, regional side identifier, dates and airport entry must agree;
+ * XML filename, regional identifier, dates and airport entry must agree;
  * a similarly numbered page in another region is never a replacement. */
 export function resolveIndividualSection(catalog: ProcedureCatalog, pdfName: string, pages: IndexedPdfPage[]):
     { procedure: ProcedureRecord; pageIndex: number }[] {
@@ -13,7 +13,9 @@ export function resolveIndividualSection(catalog: ProcedureCatalog, pdfName: str
         !procedure.namedDestination || !['MIN', 'HOT', 'LAH'].includes(procedure.source.chartCode) ||
         !procedure.volumeTarget?.section || procedure.volumeTarget.printedPage)) return [];
     const regions = new Set(selected.map(item => item.airport.volumeId));
-    if (regions.size !== 1 || !pages.length || pages.some(page => !sectionCoversEdition(page.text, [...regions][0], catalog))) return [];
+    const [region] = regions;
+    const takeoff = selected.every(({ procedure }) => procedure.kind === 'takeoff-minimums' && procedure.volumeTarget!.section === 'L');
+    if (regions.size !== 1 || !pages.length || pages.some(page => !sectionCoversEdition(page.text, region, catalog, takeoff))) return [];
     const ids = new Set(selected.map(item => item.procedure.id));
     const candidate = { ...catalog, airports: catalog.airports.map(airport => ({ ...airport,
         procedures: structuredClone(airport.procedures.filter(procedure => ids.has(procedure.id))) })) };
@@ -33,9 +35,22 @@ export function resolveIndividualSection(catalog: ProcedureCatalog, pdfName: str
 export const individualSectionId = (pdfName: string) =>
     'DTPP' + createHash('sha256').update(pdfName).digest('hex').slice(0, 16).toUpperCase();
 
-function sectionCoversEdition(text: string, region: string, catalog: ProcedureCatalog): boolean {
-    const matches = [...text.matchAll(/\b([A-Z]{2}(?:-?\d)?)\s*,\s*(\d{1,2})\s*([A-Z]{3})\s*(\d{4}|\d{2})\s*(?:to|-)\s*(\d{1,2})\s*([A-Z]{3})\s*(\d{4}|\d{2})\b/gi)];
-    return matches.length > 0 && matches.every(match => {
+function sectionCoversEdition(text: string, region: string, catalog: ProcedureCatalog, takeoff: boolean): boolean {
+    // PDF.js reads the takeoff footer before the two vertical margin stamps.
+    // The bound EC3 book has NE-4 headings even where the margins say EC-3.
+    const heading = /^TAKEOFF MINS ([A-Z]{2}-?\d) TAKEOFF MINS\b/i.exec(text);
+    if (heading && heading[1].replace('-', '').toUpperCase() !== region) return false;
+    const matches = [...text.matchAll(/\b(?:([A-Z]{2}(?:-?\d)?)\s*,\s*)?(\d{1,2})\s*([A-Z]{3})\s*(\d{4}|\d{2})\s*(?:to|-)\s*(\d{1,2})\s*([A-Z]{3})\s*(\d{4}|\d{2})\b/gi)];
+    if (!matches.length) return false;
+    // The regular d-TPP layout carries the region only in the heading.
+    // Require both identical date-only margins for this exact catalog cycle.
+    if (matches.some(match => !match[1])) {
+        if (!takeoff || !heading || matches.length !== 2 || matches[0][0] !== matches[1][0] ||
+            !text.endsWith(matches[0][0] + ' ' + matches[1][0])) return false;
+        const [, , d1, m1, y1, d2, m2, y2] = matches[0];
+        return date(d1, m1, y1) === catalog.effectiveDate && date(d2, m2, y2) === catalog.expirationDate;
+    }
+    return matches.every(match => {
         const start = date(match[2], match[3], match[4]), end = date(match[5], match[6], match[7]);
         return match[1].replace('-', '').toUpperCase() === region && start !== null && end !== null &&
             start <= catalog.effectiveDate && end >= catalog.expirationDate && start < end;
