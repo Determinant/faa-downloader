@@ -118,19 +118,17 @@ incorporate intervening changes. The [metafile definitions](https://aeronav.faa.
 distinguish individual filenames from bound-page and section targets. These sources
 establish product identity; the verification and fallback policy below is ours.
 
-The XML supplies the effective interval, filename, airport and section. For
-shared MIN/HOT/LAH records with no printed page, the builder checks the
-individual PDF's exact airport destination against the first matching entry
-in that section. Some PDFs omit destinations for one or all airports. For
-those entries the existing section and airport lookup supplies the page.
-A conflicting destination, missing airport or unresolved printed-page target
-stops publication. The builder never guesses another filename or airport.
+The XML supplies the effective interval, filename, airport and section.
+Recovery applies only to shared MIN/HOT/LAH records without a printed page.
+The same lookup used for bound books finds the first page with the printed
+section label and airport identifier. Embedded PDF labels and bookmarks
+play no role in that lookup. Every affected airport must resolve before
+the builder can publish the section.
 
 For section L (takeoff minimums and diverse vector areas), every page needs
-a single L label, a takeoff heading and a footer identifying the airport's
-region. The builder checks embedded section labels against printed labels
-when both exist. It reads the two rotated margin stamps independently of
-PDF text order and compares the parsed dates and regions. Both stamps must
+a single printed L label, a takeoff heading and a footer identifying the
+airport's region. The builder reads the two rotated margin stamps independently
+of PDF text order and compares the parsed dates and regions. Both stamps must
 agree. Date-only stamps must match the XML cycle exactly. Regional stamps
 and Alaska's date-only stamps can also cover the corresponding 56-day base
 edition. A conflicting footer always fails, even on a page with correct dates.

@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { findAirportSectionPage, type IndexedPdfPage, type ProcedureCatalog, type ProcedureRecord } from './procedures.ts';
 import type { SectionLayout } from './procedure-section-layout.ts';
 
-export type SectionPage = IndexedPdfPage & { layout?: SectionLayout; destinations?: string[] };
+export type SectionPage = IndexedPdfPage & { layout?: SectionLayout };
 type ResolvedPage = { procedure: ProcedureRecord; pageIndex: number };
 
 /** XML owns the edition, airport, section and filename. Only shared sections
@@ -20,27 +20,21 @@ export function resolveIndividualSection(catalog: ProcedureCatalog, pdfName: str
     const takeoff = selected.some(({ procedure }) => procedure.volumeTarget!.section === 'L');
     if (takeoff && selected.some(({ procedure }) => procedure.volumeTarget!.section !== 'L' ||
         !['takeoff-minimums', 'diverse-vector-area'].includes(procedure.kind))) return [];
-    const destinations = new Map<string, number>();
     for (const page of pages) {
         if (!sectionCoversEdition(page, region, catalog, takeoff)) {
             report?.(`Page ${page.pageIndex + 1} failed section, region or date checks for ${region}`);
             return [];
         }
-        for (const name of page.destinations ?? []) {
-            if (destinations.has(name)) return [];
-            destinations.set(name, page.pageIndex);
-        }
     }
 
     const resolved: ResolvedPage[] = [];
     for (const { airport, procedure } of selected) {
-        const bookmark = destinations.get(procedure.namedDestination!);
-        const first = findAirportSectionPage(pages, procedure.volumeTarget!.section, airport);
-        if (first === null || (bookmark !== undefined && bookmark !== first)) {
-            report?.(`Missing or conflicting page for ${airport.id}`);
+        const pageIndex = findAirportSectionPage(pages, procedure.volumeTarget!.section, airport);
+        if (pageIndex === null) {
+            report?.(`Missing section page for ${airport.id}`);
             return [];
         }
-        resolved.push({ procedure, pageIndex: bookmark ?? first });
+        resolved.push({ procedure, pageIndex });
     }
     return resolved;
 }

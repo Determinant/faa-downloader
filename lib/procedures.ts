@@ -3,7 +3,7 @@ import { DOMParser, type Element as XmlElement } from '@xmldom/xmldom';
 
 export const FAA_DTPP_BASE_URL = 'https://aeronav.faa.gov/d-tpp/';
 // Catalog resolution and raw PDF text indexing have independent cache versions.
-export const PROCEDURE_BUILDER_VERSION = 6;
+export const PROCEDURE_BUILDER_VERSION = 7;
 export const PROCEDURE_PAGE_INDEX_VERSION = 3;
 
 export type ProcedureKind =
