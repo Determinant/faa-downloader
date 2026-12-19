@@ -292,7 +292,7 @@ not enforce this limit on the published origin. Standalone builders and `clean:g
 the chart-cycle cleanup. Standalone `build:nav` applies the completed-edition rule
 to navigation and its source cache after its own successful publication.
 
-Commit changes before deploying to CT109. Deploy the recorded commit from a clean
+Commit changes before deploying the builder. Deploy the recorded commit from a clean
 checkout or a `git archive` of that commit, and verify the installed files against
 it. Do not deploy uncommitted working-tree changes.
 
@@ -555,8 +555,8 @@ and GeoTIFF stay unchanged; MBTiles are static display derivatives.
 The TypeScript tiler clips charts to reviewed neatlines, expands palette
 imagery when necessary, uses Lanczos reprojection and overview sampling, writes
 quality-92 WebP MBTiles, and builds every display zoom ahead of publication. Browsers
-only read and cache these static artifacts; the hosting server performs no chart
-rendering. Overview levels extend through factor 128 so high-density clients can retain
+read and cache these static artifacts. All rendering happens at build time.
+Overview levels extend through factor 128 so high-density clients can retain
 2× chart sampling at the widest supported map view.
 
 The 141 retained community cutlines are generated from the pinned N129BZ/chartmaker
