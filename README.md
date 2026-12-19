@@ -285,8 +285,8 @@ Terrain, daily obstacles, and route-history source snapshots have independent
 lifetimes and are unaffected by this cycle limit.
 
 Full chart builds serialize through a build-root lock. Run standalone builders,
-cleanup, and uploads separately from full builds; CT109's automation already uses
-an external publish lock. This retention applies to the local output on the builder.
+cleanup, and uploads separately from full builds. The scheduled jobs share
+an external publication lock. This retention applies to the local output on the builder.
 The separate operations uploader preserves older destination files, so it does
 not enforce this limit on the published origin. Standalone builders and `clean:generated` do not run
 the chart-cycle cleanup. Standalone `build:nav` applies the completed-edition rule
