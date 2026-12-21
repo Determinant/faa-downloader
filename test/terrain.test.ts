@@ -393,7 +393,8 @@ test('unchanged USGS files require only catalog requests; revisions rebuild affe
     assert.deepEqual(repaired.shards, revisedMetadata.shards);
     await readArchives(root, repaired);
     source.clear();
-    await buildTerrain(root, regions, { ...options, rebuild: true });
+    const parallel = await buildTerrain(root, regions, { ...options, rebuild: true, concurrency: 2 });
+    assert.deepEqual(parallel, repaired, 'parallel rebuild preserves both grids and index identity');
     assert.equal(source.downloads().length, 0, '--rebuild still uses verified source cache');
 });
 

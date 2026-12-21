@@ -7,9 +7,12 @@ import { TERRAIN_RESOLUTION_ARC_SECONDS } from './lib/terrain-grid.ts';
 async function main() {
     let output = 'dist', regions: string | URL = new URL('./data/terrain-regions.json', import.meta.url);
     let sourceDirectory: string | undefined, sourceProvenance: string | undefined;
+    let concurrency = 1, sourceConcurrency = 4;
     let rebuild = false, estimate = false, reuseCurrentSources = false;
     for (const arg of process.argv.slice(2)) {
         if (arg.startsWith('--output=')) output = arg.slice(9);
+        else if (arg.startsWith('--source-concurrency=')) sourceConcurrency = Number(arg.slice('--source-concurrency='.length));
+        else if (arg.startsWith('--concurrency=')) concurrency = Number(arg.slice(14));
         else if (arg.startsWith('--regions=')) regions = arg.slice(10);
         else if (arg.startsWith('--source-directory=')) sourceDirectory = arg.slice(19);
         else if (arg.startsWith('--source-provenance=')) sourceProvenance = arg.slice(20);
@@ -17,7 +20,7 @@ async function main() {
         else if (arg === '--rebuild') rebuild = true;
         else if (arg === '--estimate') estimate = true;
         else if (arg === '--help' || arg === '-h') {
-            console.log('Usage: npm run build:terrain -- [--output=dist] [--regions=regions.json] [--source-directory=DIR] [--source-provenance=FILE|--reuse-current-sources] [--rebuild] [--estimate]\n' +
+            console.log('Usage: npm run build:terrain -- [--output=dist] [--concurrency=1] [--source-concurrency=4] [--regions=regions.json] [--source-directory=DIR] [--source-provenance=FILE|--reuse-current-sources] [--rebuild] [--estimate]\n' +
                 `Build independent terrain packages from current USGS 3DEP 1-arc-second GeoTIFFs; ${TERRAIN_RESOLUTION_ARC_SECONDS}-arc-second geographic output with coarser overviews.\n` +
                 'Use --estimate before a large build. Regions: [{"id":"name","title":"Name","bounds":[[west,south,east,north]]}].\n' +
                 'Every online run checks USGS object versions; unchanged GeoTIFFs are not downloaded again.\n' +
@@ -42,7 +45,7 @@ async function main() {
         const current = JSON.parse(await fs.readFile(`${output}/charts/terrain/manifest.json`, 'utf8'));
         sourceProvenance = `${output}/charts/terrain/${current.provenance.file}`;
     }
-    const manifest = await buildTerrain(output, definitions, { sourceDirectory, sourceProvenance, rebuild });
+    const manifest = await buildTerrain(output, definitions, { sourceDirectory, sourceProvenance, rebuild, concurrency, sourceConcurrency });
     console.log(`Terrain ready: ${manifest.shards.length} spatial indices.`);
 }
 

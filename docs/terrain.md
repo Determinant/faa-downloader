@@ -75,6 +75,13 @@ unchanged GeoTIFF bodies are not fetched again. Published immutable outputs are
 compacted to the current manifest; downloaded source revisions remain in the local
 cache.
 
+Use `--source-concurrency=4` for concurrent online input checks and
+`--concurrency=1` for rendering. Both accept 1 to 16. These defaults limit
+memory and CPU use. Higher rendering concurrency isolates GDAL scratch files
+per batch, waits for all children at each level and preserves the same hashes.
+Each completed batch is checkpointed for restart. The source inventory includes
+separate XML and GeoTIFF ETags and lengths for lightweight update checks.
+
 `--rebuild` regenerates derived packages while still reusing verified, current
 GeoTIFFs. `--source-directory=DIR` imports local `.tif`/`.tiff` files with matching
 FGDC `.xml` sidecars and performs no network requests. Local imports require the

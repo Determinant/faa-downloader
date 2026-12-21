@@ -1,3 +1,5 @@
+import { Worker, parentPort, workerData } from 'node:worker_threads';
+import { mapWithConcurrency, parseConcurrency } from './concurrency.ts';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
@@ -74,9 +76,60 @@ async function verifyArchive(directory: string, archive: TerrainFile): Promise<b
     } catch (error) { if (error.code !== 'ENOENT') throw error; return false; }
 }
 
+type BatchJob = {
+    batch: ReturnType<typeof terrainBatches>[number]; files: string[];
+    children: (TerrainArchive | undefined)[]; directory: string; work: string;
+};
+
+async function generateBatch({ batch, files, children, directory, work }: BatchJob): Promise<TerrainArchive[]> {
+    const native = batch.zoom === TERRAIN_MAX_ZOOM;
+    let grids: Buffer[], surfaces: Buffer[];
+    if (native) {
+        grids = await renderTerrainBatch(batch, files, work);
+        surfaces = await renderTerrainBatch(batch, files, work, 'bilinear');
+    }
+    else {
+        grids = []; surfaces = [];
+        for (const child of children) {
+            grids.push(child ? reduceTerrainArchive(await fs.readFile(path.join(directory, child.file))) : missingTerrainGrid());
+            surfaces.push(child ? reduceTerrainArchive(await fs.readFile(path.join(directory, child.surface!.file)), 'average') : missingTerrainGrid());
+        }
+    }
+    const generated: TerrainArchive[] = [];
+    for (const [i, block] of batch.blocks.entries()) {
+        const bytes = encodeTerrainArchive(block.zoom, block.x, block.y, grids.slice(i * 4, i * 4 + 4));
+        const sha256 = digest(bytes), file = `${sha256}.dem`;
+        await writeFileAtomic(path.join(directory, file), bytes);
+        const surfaceBytes = encodeTerrainArchive(block.zoom, block.x, block.y, surfaces.slice(i * 4, i * 4 + 4));
+        const surfaceSha = digest(surfaceBytes), surfaceFile = `${surfaceSha}.dem`;
+        await writeFileAtomic(path.join(directory, surfaceFile), surfaceBytes);
+        generated.push({ ...block, file, sha256, byteLength: bytes.length,
+            surface: { file: surfaceFile, sha256: surfaceSha, byteLength: surfaceBytes.length } });
+    }
+    return generated;
+}
+
+if (workerData?.type === 'terrain-batch') {
+    parentPort!.postMessage(await generateBatch(workerData.job));
+}
+
+function runWorker(job: BatchJob): Promise<TerrainArchive[]> {
+    return new Promise((resolve, reject) => {
+        const worker = new Worker(new URL(import.meta.url), { workerData: { type: 'terrain-batch', job } });
+        let result: TerrainArchive[] | undefined;
+        worker.once('message', value => { result = value; });
+        worker.once('error', reject);
+        worker.once('exit', code => {
+            if (code === 0 && result) resolve(result);
+            else reject(new Error(`Terrain worker exited (${code})`));
+        });
+    });
+}
+
 export async function buildTerrain(output: string, regions: OfflineRegionDefinition[], options: {
-    sourceDirectory?: string; sourceProvenance?: string; rebuild?: boolean; fetch?: typeof globalThis.fetch; logger?: Pick<Console, 'log' | 'warn'>;
+    concurrency?: number; sourceConcurrency?: number; sourceDirectory?: string; sourceProvenance?: string; rebuild?: boolean; fetch?: typeof globalThis.fetch; logger?: Pick<Console, 'log' | 'warn'>;
 } = {}): Promise<TerrainManifest> {
+    const concurrency = parseConcurrency(options.concurrency ?? 1);
     const blocks = terrainBlocks(regions);
     if (!blocks.length) throw new Error('Terrain regions are empty');
     const directory = path.resolve(output, 'charts/terrain'), cache = path.resolve(output, 'terrain-cache');
@@ -94,7 +147,7 @@ export async function buildTerrain(output: string, regions: OfflineRegionDefinit
         const available = new Map<string, TerrainArchive>();
         logger.log(`Terrain: ${batches.length} batches; building ${TERRAIN_RESOLUTION_ARC_SECONDS}-arc-second grids first, then maximum-elevation overviews`);
         let rebuilt = 0;
-        for (const [index, batch] of batches.entries()) {
+        const processBatch = async (batch: typeof batches[number], index: number, scratch: string) => {
             // Include a two-cell halo for source dependency tracking.
             const bounds = terrainBatchBounds(batch, 2);
             const native = batch.zoom === TERRAIN_MAX_ZOOM;
@@ -122,31 +175,11 @@ export async function buildTerrain(output: string, regions: OfflineRegionDefinit
                 const started = Date.now();
                 const progress = setInterval(() => logger.log(`${label}: still processing (${Math.round((Date.now() - started) / 1000)}s)`), 30_000);
                 progress.unref();
-                let grids: Buffer[], surfaces: Buffer[];
+                let generated: TerrainArchive[];
                 try {
-                    if (native) {
-                        grids = await renderTerrainBatch(batch, sources.map(source => source.file), work);
-                        surfaces = await renderTerrainBatch(batch, sources.map(source => source.file), work, 'bilinear');
-                    }
-                    else {
-                        grids = []; surfaces = [];
-                        for (const child of children) {
-                            grids.push(child ? reduceTerrainArchive(await fs.readFile(path.join(directory, child.file))) : missingTerrainGrid());
-                            surfaces.push(child ? reduceTerrainArchive(await fs.readFile(path.join(directory, child.surface!.file)), 'average') : missingTerrainGrid());
-                        }
-                    }
+                    const job = { batch, files: sources.map(source => source.file), children, directory, work: scratch };
+                    generated = concurrency === 1 ? await generateBatch(job) : await runWorker(job);
                 } finally { clearInterval(progress); }
-                const generated: TerrainArchive[] = [];
-                for (const [i, block] of batch.blocks.entries()) {
-                    const bytes = encodeTerrainArchive(block.zoom, block.x, block.y, grids.slice(i * 4, i * 4 + 4));
-                    const sha256 = digest(bytes), file = `${sha256}.dem`;
-                    await writeFileAtomic(path.join(directory, file), bytes);
-                    const surfaceBytes = encodeTerrainArchive(block.zoom, block.x, block.y, surfaces.slice(i * 4, i * 4 + 4));
-                    const surfaceSha = digest(surfaceBytes), surfaceFile = `${surfaceSha}.dem`;
-                    await writeFileAtomic(path.join(directory, surfaceFile), surfaceBytes);
-                    generated.push({ ...block, file, sha256, byteLength: bytes.length,
-                        surface: { file: surfaceFile, sha256: surfaceSha, byteLength: surfaceBytes.length } });
-                }
                 // Checkpoint completed batches before starting the next one; publication is separate.
                 await writeCachedJson(record, receipt, inputSha256, generated);
                 completed = generated; rebuilt++;
@@ -157,6 +190,17 @@ export async function buildTerrain(output: string, regions: OfflineRegionDefinit
             if (reusable && ((index + 1) % 100 === 0 || index + 1 === batches.length)) {
                 logger.log(`Terrain: ${index + 1}/${batches.length} batches checked`);
             }
+        };
+        // A parent can use only completed children. Drain every active worker on
+        // failure before releasing the build lock or removing its scratch files.
+        for (let zoom = TERRAIN_MAX_ZOOM; zoom >= 1; zoom--) {
+            const level = [...batches.entries()].filter(([, batch]) => batch.zoom === zoom);
+            await mapWithConcurrency(level, concurrency, async ([index, batch]) => {
+                const scratch = path.join(work!, String(index));
+                await fs.mkdir(scratch);
+                try { await processBatch(batch, index, scratch); }
+                finally { await fs.rm(scratch, { recursive: true, force: true }); }
+            });
         }
         const groups = new Map<string, TerrainArchive[]>();
         archives.sort((a, b) => a.zoom - b.zoom || a.x - b.x || a.y - b.y);

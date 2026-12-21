@@ -3,7 +3,7 @@ import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { DOMParser, type Element } from '@xmldom/xmldom';
 import { buildFingerprint, readCachedJson, writeCachedJson } from './build-cache.ts';
-import { mapWithConcurrency } from './concurrency.ts';
+import { mapWithConcurrency, parseConcurrency } from './concurrency.ts';
 import { sha256File } from './fs-utils.ts';
 import { downloadFile } from './http-download.ts';
 import type { OfflineRegionDefinition } from './offline-regions.ts';
@@ -22,7 +22,7 @@ export type TerrainProduct = TerrainObject & { id: string; bounds: TerrainBounds
 export type TerrainInput = {
     id: string; url: string; sha256: string; byteLength: number; bounds: TerrainBounds;
     etag?: string; lastModified?: string;
-    metadata: { url: string; sha256: string; verticalDatum: string; units: 'metres' };
+    metadata: { url: string; etag?: string; byteLength?: number; sha256: string; verticalDatum: string; units: 'metres' };
     file: string;
 };
 
@@ -184,7 +184,7 @@ async function cachedObject(object: TerrainObject, cache: string, extension: str
 }
 
 export async function loadTerrainInputs(regions: OfflineRegionDefinition[], cache: string, options: {
-    sourceDirectory?: string; sourceProvenance?: string; fetch?: typeof globalThis.fetch; logger?: Logger;
+    sourceConcurrency?: number; sourceDirectory?: string; sourceProvenance?: string; fetch?: typeof globalThis.fetch; logger?: Logger;
 } = {}): Promise<TerrainInput[]> {
     const logger = options.logger ?? console;
     if (options.sourceDirectory && options.sourceProvenance) {
@@ -192,7 +192,7 @@ export async function loadTerrainInputs(regions: OfflineRegionDefinition[], cach
     }
     if (options.sourceProvenance) return loadCachedTerrainSources(options.sourceProvenance, cache, logger);
     if (options.sourceDirectory) return loadLocalTerrainSources(options.sourceDirectory, cache);
-    return loadRemoteTerrainSources(regions, cache, options.fetch ?? globalThis.fetch, logger);
+    return loadRemoteTerrainSources(regions, cache, options.fetch ?? globalThis.fetch, logger, parseConcurrency(options.sourceConcurrency ?? 4));
 }
 
 async function loadCachedTerrainSources(provenance: string, cache: string, logger: Logger): Promise<TerrainInput[]> {
@@ -248,12 +248,12 @@ async function loadLocalTerrainSources(sourceDirectory: string, cache: string): 
 }
 
 async function loadRemoteTerrainSources(regions: OfflineRegionDefinition[], cache: string, fetcher: typeof fetch,
-    logger: Logger): Promise<TerrainInput[]> {
+    logger: Logger, concurrency: number): Promise<TerrainInput[]> {
     const products = await discoverTerrainProducts(regions, fetcher);
     logger.log(`USGS terrain: checking ${products.length} current 1-arc-second GeoTIFFs against the local cache ` +
         `(${(products.reduce((total, p) => total + p.byteLength, 0) / 1024 ** 3).toFixed(1)} GiB of source files)`);
     let reused = 0, checked = 0;
-    const inputs = await mapWithConcurrency(products, 4, async product => {
+    const inputs = await mapWithConcurrency(products, concurrency, async product => {
         if (product.metadata.byteLength > 4 * 1024 * 1024) throw new Error('USGS terrain metadata exceeds size bound');
         const metadata = await cachedObject(product.metadata, cache, 'xml', async file => {
             const xml = await fs.readFile(file, 'utf8');
@@ -279,7 +279,8 @@ async function loadRemoteTerrainSources(regions: OfflineRegionDefinition[], cach
         }
         return { id: product.id, url: product.url, etag: product.etag, lastModified: product.lastModified,
             byteLength: product.byteLength, bounds, file: raster.file, sha256: raster.sha256,
-            metadata: { url: product.metadata.url, sha256: metadata.sha256, ...datum } };
+            metadata: { url: product.metadata.url, etag: product.metadata.etag,
+                byteLength: product.metadata.byteLength, sha256: metadata.sha256, ...datum } };
     });
     logger.log(`USGS terrain: ${reused} GeoTIFFs unchanged; ${products.length - reused} downloaded`);
     return inputs;
