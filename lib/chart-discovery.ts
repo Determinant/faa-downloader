@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { JSDOM } from 'jsdom';
-import { faaEffectiveDate } from './faa-effective-date.ts';
+import { SUPPLEMENT_REGIONS } from './chart-supplements.ts';
+import { airacCycleForDate, faaEffectiveDate, majorCycleEffectiveDate } from './faa-effective-date.ts';
 
 const CS_URL = 'https://aeronav.faa.gov/upload_313-d/supplements/';
 const TPP_URL = 'https://aeronav.faa.gov/upload_313-d/terminal/';
@@ -8,8 +9,7 @@ const IFR_ENROUTE_URL = 'https://aeronav.faa.gov/enroute/';
 const VFR_URL = 'https://aeronav.faa.gov/visual/';
 const REQUEST_TIMEOUT_MS = 120_000;
 
-const CS_REGIONS = ['AK', 'EC', 'NC', 'NE', 'NW', 'PAC', 'SC', 'SE', 'SW'] as const;
-const TPP_REGIONS = [
+export const TPP_REGIONS = [
     'AK',
     'EC1', 'EC2', 'EC3',
     'NC1', 'NC2', 'NC3',
@@ -315,7 +315,7 @@ async function fetchDom(url: string, context: DiscoveryContext): Promise<JSDOM> 
 }
 
 async function discoverChartSupplements(context: DiscoveryContext): Promise<RegionMap> {
-    const files = createRegionMap(CS_REGIONS);
+    const files = createRegionMap(SUPPLEMENT_REGIONS);
     for (const anchor of anchors(await fetchDom(CS_URL, context))) {
         const href = anchorHref(anchor);
         const filename = anchorFilename(anchor);
@@ -340,7 +340,9 @@ async function discoverTerminalProcedures(context: DiscoveryContext): Promise<Re
         parseDateKey,
         context.today
     );
+    const base = majorCycleEffectiveDate(context.today);
     for (const directory of directories) {
+        if (directory.date < base) break;
         for (const anchor of anchors(await fetchDom(directory.url, context))) {
             const href = anchorHref(anchor);
             const filename = anchorFilename(anchor);
@@ -350,7 +352,7 @@ async function discoverTerminalProcedures(context: DiscoveryContext): Promise<Re
             // The mid-cycle publication contains CN.pdf instead of regional
             // books. Keep the current notice and find the preceding base books.
             if (region === 'CN') {
-                if (directory !== directories[0]) continue;
+                if (directory !== directories[0] || directory.date === base) continue;
                 files.CN ??= {};
             }
             addCandidate(files, region, {
@@ -469,19 +471,19 @@ export async function discoverCharts(options: {
         { prefix: 'vfr-sectional', files: vfr.sectional },
         { prefix: 'vfr-terminal', files: vfr.terminal }
     ];
-    const missing = requiredRasterGroups.flatMap(group =>
-        Object.entries(group.files).flatMap(([region, listing]) =>
-            listing.current ? [] : [`${group.prefix}/${region}`]
-        )
-    );
-    if (missing.length > 0) {
-        throw new Error(
-            `FAA listings are missing required current charts: ${missing.join(', ')}`
-        );
-    }
-    return [
+    const { effectiveDate } = airacCycleForDate(today);
+    const base = majorCycleEffectiveDate(today);
+    const groups = [
         { prefix: 'cs', files: supplements },
         { prefix: 'tpp', files: terminalProcedures },
         ...requiredRasterGroups
     ];
+    if (effectiveDate !== base) terminalProcedures.CN ??= {};
+    const missing = groups.flatMap(({ prefix, files }) =>
+        Object.entries(files).flatMap(([region, listing]) => {
+            const expected = prefix === 'tpp' && region === 'CN' ? effectiveDate : base;
+            return listing.current?.date === expected ? [] : [`${prefix}/${region} (expected ${expected})`];
+        }));
+    if (missing.length) throw new Error(`FAA listings are missing required current charts: ${missing.join(', ')}`);
+    return groups;
 }

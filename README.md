@@ -11,17 +11,28 @@ The generated data is intended for personal reference and offline use. It is not
 
 ## What it builds
 
+See [Update cycles and manual maintenance](docs/update-cycles.md) for the daily
+checks, edition rules, source dates and products that need a separate release.
+
 | Command | Product | Output |
 | --- | --- | --- |
 | npm run build:far | FAR PWA from the current eCFR snapshot | dist/far/ |
 | npm run build:aim | Offline-capable AIM mirror | dist/aim/ |
 | npm run build:charts | Charts, MBTiles, navigation, daily obstacles, historical filed routes, procedures, and Chart Supplement indexes | dist/charts/ |
+| npm run build:history | Independent AQ history preparation and same-cycle navigation refresh | dist/route-history/ and matching nav directory |
+| npm run build:obstacles | Independent daily DOF check | dist/charts/obstacles/ |
+| npm run check:updates | Check sources for manual releases | dist/checks/ |
+| npm run build:airspace | Independent Class B/C/D and special-use airspace check | dist/charts/airspace/ |
+| npm run build:terrain | USGS elevation packages | dist/charts/terrain/ |
+| npm run build:glide | Experimental landing areas and separately staged shared packages | dist/charts/glide/ and dist/glide-packages/charts/glide/ |
 
 Run only the product you need, or build them into the shared dist/ directory.
 `build:far` builds FAR only. `build:charts` includes the chart metadata and packaging
 stages automatically; no follow-up build commands are needed.
 It also writes `dist/charts/cycles.json` beside the dated directories, containing
 `schemaVersion`, `generatedAt`, and a `cycles` array of ISO dates, newest first.
+Only dates with a product pointer are listed. The `navCycles`, `tppCycles` and
+`supplementCycles` arrays identify navigation, procedure and supplement dates.
 The `rasterCycles` array lists the subset with raster manifests, so consumers can
 skip raster requests for navigation/TPP-only change notices. It is derived from
 published manifest files and refreshes when those files appear or disappear,
@@ -230,11 +241,17 @@ For example:
 npm run build:aim -- --concurrency=8
 ~~~
 
-The --clean option used by the npm build replaces an existing mirror only after a successful staged download. A previous mirror is retained temporarily as a hidden sibling during the replacement process.
+The `--clean` option replaces an existing mirror only after a successful staged
+download. Each replacement leaves a hidden sibling backup for manual recovery.
+The builder does not expire those backups.
 
 ## FAA charts
 
 npm run build:charts discovers the latest available FAA editions, downloads PDFs and ZIP archives, extracts the required GeoTIFFs, creates trimmed per-sheet WebP MBTiles, stitches spatial/zoom delivery packages, and builds the current NASR, geographic magnetic model, historical filed routes, d-TPP, Chart Supplement metadata, and daily obstacles. Airspace checking and preparation run separately with `npm run build:airspace`, so failures in either product do not block the other's build.
+
+Scheduled builds use `npm run build:charts -- --independent-feeds` with
+separate daily `build:history` and `build:obstacles` jobs. The national build
+checks the expected edition, all sheets and books and every book page target.
 
 The obstacle stage checks the FAA's daily snapshot on every normal chart build,
 reusing the downloaded ZIP only when its source ETag is unchanged. A daily run of

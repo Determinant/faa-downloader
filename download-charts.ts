@@ -2,6 +2,7 @@
 
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
 import { faaEffectiveDate } from './lib/faa-effective-date.ts';
 import { pdfBookFolder } from './lib/pdf-layout.ts';
@@ -14,7 +15,7 @@ import { buildNasrData } from './download-nasr.ts';
 import { buildObstacles } from './build-obstacles.ts';
 import { buildChartCycles } from './build-chart-cycles.ts';
 import {
-    discoverCharts,
+    configuredRasterFilenames, discoverCharts,
     type ChartCandidate,
     type ChartExtraction,
     type ChartGroup
@@ -49,6 +50,7 @@ type Options = {
     help: boolean;
     tile?: string;
     force: boolean;
+    independentFeeds?: boolean;
     concurrency: number;
     tileConcurrency: number;
     regions?: string;
@@ -80,6 +82,8 @@ function parseArgs(argv: string[]): Options {
             options.regions = arg.slice('--regions='.length);
         } else if (arg.startsWith('--retain-cycles=')) {
             options.retainCycles = parseRetainChartCycles(arg.slice('--retain-cycles='.length));
+        } else if (arg === '--independent-feeds') {
+            options.independentFeeds = true;
         } else if (arg === '--force') {
             options.force = true;
         } else if (arg.startsWith('--concurrency=')) {
@@ -114,6 +118,7 @@ Downloads current FAA charts, produces spatial/zoom WebP MBTiles, and builds nav
 including the NOAA WMM geographic magnetic variation model and FAA daily obstacles.
 
 Options:
+  --independent-feeds   Use prepared AQ history and leave DOF to its own job
   --output=DIR          Build root (default: dist)
   --tile=FILE           Convert one TIFF into the chart build cache
   --force               Rebuild MBTiles, packages, and Chart Supplement indexes
@@ -274,7 +279,7 @@ async function buildChartsLocked(options: Options): Promise<void> {
     const downloadRoot = path.join(outputRoot, 'zips');
 
     // Pin and validate the XML before downloads/tiling can span an FAA rollover.
-    const preparedProcedures = await prepareProcedureCatalog({ output: outputRoot, today });
+    const preparedProcedures = await prepareProcedureCatalog({ output: outputRoot, today, requireComplete: true });
 
     await fs.mkdir(chartRoot, { recursive: true });
     await fs.mkdir(downloadRoot, { recursive: true });
@@ -288,12 +293,21 @@ async function buildChartsLocked(options: Options): Promise<void> {
     await downloadChartFiles(groups, outputRoot, options.concurrency);
 
     await tileCharts(chartRoot, options.force, options.tileConcurrency, rasterWindow);
+    for (const date of new Set(rasterEditions)) {
+        const file = path.join(chartCyclePaths(outputRoot, date).cacheDirectory, 'chart-manifest.json');
+        const manifest = await readJson(file);
+        const expected = configuredRasterFilenames().map(name => name.replace(/\.tif$/, '.mbtiles'));
+        if (!isRecord(manifest) || manifest.effectiveDate !== date || !Array.isArray(manifest.charts) ||
+            !isDeepStrictEqual(manifest.charts.map(chart => chart.file).sort(), expected.sort())) {
+            throw new Error(`Incomplete national raster coverage for ${date}`);
+        }
+    }
     await buildChartPackages(options.output, options.regions, options.force, rasterWindow);
     await buildNasrData({ output: options.output, concurrency: options.concurrency, today,
-        retainCycles: options.retainCycles, prune: false });
+        retainCycles: options.retainCycles, prune: false, preparedHistory: options.independentFeeds });
     const procedures = await preparedProcedures.build();
-    await buildChartSupplements({ output: options.output, effectiveDate: procedures.effectiveDate, force: options.force });
-    await buildObstacles({ output: options.output });
+    await buildChartSupplements({ output: options.output, effectiveDate: procedures.effectiveDate, force: options.force, requireComplete: true });
+    if (!options.independentFeeds) await buildObstacles({ output: options.output });
     await pruneChartCycles(outputRoot, options.retainCycles, procedures.effectiveDate);
     await buildChartCycles(options.output);
     console.log(`Charts are ready under ${chartRoot}`);

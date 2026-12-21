@@ -7,6 +7,7 @@ import test, { type TestContext } from 'node:test';
 import sharp from 'sharp';
 import { downloadChartFiles } from '../download-charts.ts';
 import { buildNasrData } from '../download-nasr.ts';
+import { buildHistory } from '../build-history.ts';
 import { buildProcedureCatalog } from '../build-procedures.ts';
 import { buildChartPackages } from '../build-chart-packages.ts';
 import { buildChartCycles } from '../build-chart-cycles.ts';
@@ -76,6 +77,8 @@ test('warm PDF builds avoid snapshots and notice revisions reuse the base book p
     const book = { date: base, url: `${TPP_ROOT}${base}/SW2.pdf` };
     await downloadChartFiles([{ prefix: 'tpp', files: { SW2: { current: book } } }], f.output, 1);
     const original = await buildProcedureCatalog({ output: f.output, today: base });
+    await assert.rejects(buildProcedureCatalog({ output: f.output, today: base, requireComplete: true }),
+        /Incomplete national d-TPP/);
     const copy = t.mock.method(fs, 'copyFile', async () => { assert.fail('An unchanged published book must not be copied'); });
     try { assert.deepEqual(await buildProcedureCatalog({ output: f.output, today: base }), original); }
     finally { copy.mock.restore(); }
@@ -166,4 +169,35 @@ test('expired broken raster packages are excluded from build work and deleted on
     assert.equal(await fs.readFile(oldArchive, 'utf8'), 'damaged expired archive');
     await pruneChartCycles(root, 2, next);
     await assert.rejects(fs.access(oldArchive), { code: 'ENOENT' });
+});
+
+test('independent AQ waits for matching navigation, reuses only same-cycle data and preserves FAA products', async t => {
+    const f = await fixture(t);
+    const origin = path.join(f.root, 'origin');
+    const history = { output: f.output, today: notice, sourceFile: f.feed.history, origin };
+    const nav = { output: f.output, today: notice, preparedHistory: true };
+    assert.equal(await buildHistory(history), '');
+    await buildNasrData(nav);
+    await buildChartCycles(f.output);
+    const file = f.file('charts', notice, 'nav/manifest.json');
+    const previous = await json(file);
+    assert.ok(previous.products.some(product => product.id === 'route-history'));
+    await fs.cp(f.file('charts'), origin, { recursive: true });
+    const db = new DatabaseSync(f.feed.history);
+    db.exec('UPDATE sfdps_routes_by_type SET use_count=use_count+1 WHERE use_count>0');
+    db.close();
+    const live = path.join(origin, notice, 'nav/manifest.json');
+    await fs.writeFile(live, JSON.stringify({ ...previous, sourceArchives: [] }));
+    assert.equal(await buildHistory(history), '');
+    assert.deepEqual(await json(file), previous);
+    await fs.writeFile(live, JSON.stringify(previous));
+    assert.equal(await buildHistory(history), notice);
+    const refreshed = await json(file);
+    assert.deepEqual(refreshed.products.slice(0, -1), previous.products.slice(0, -1));
+    assert.notEqual(refreshed.products.at(-1).sha256, previous.products.at(-1).sha256);
+    await fs.writeFile(f.file('sources', notice, 'nav/route-history.result.json'), 'damaged');
+    await buildNasrData(nav);
+    assert.deepEqual(await json(file), refreshed);
+    await buildNasrData({ ...nav, today: next });
+    assert.ok(!(await json(f.file('charts', next, 'nav/manifest.json'))).products.some(p => p.id === 'route-history'));
 });

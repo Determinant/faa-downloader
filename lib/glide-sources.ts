@@ -220,7 +220,7 @@ export async function prepareGlideRasterRole(assets: ResolvedAsset[], role: Rast
 }
 
 export function glideProvenance(regions: GlideSourceRegion[]) {
-    return { schemaVersion: 1, regions: regions.map(region => ({ id: region.id,
+    return { schemaVersion: 1, sourceInventoryAvailable: true, regions: regions.map(region => ({ id: region.id,
         bounds: region.bounds, coverageBounds: region.coverageBounds,
         ...('screenedOut' in region ? { screenedOut: region.screenedOut } : {}),
         sources: Object.fromEntries(Object.entries(region.sources).map(([role, assets]) => [role,

@@ -223,6 +223,14 @@ async function writeChartManifestsWithReceipts(
     for (const cycle of [...cycles].sort()) {
         if (window && !includesCycle(window, cycle)) continue;
         const { sourceDirectory, cacheDirectory, deliveryDirectory } = chartLayoutForCycleDirectory(path.join(chartRoot, cycle));
+        // Navigation and PDF source caches also create date directories.
+        if (!await fileExists(cacheDirectory) && !await fileExists(deliveryDirectory)) {
+            const legacy = await fs.readdir(path.dirname(deliveryDirectory)).catch(error => {
+                if (hasErrorCode(error, 'ENOENT')) return [];
+                throw error;
+            });
+            if (!legacy.some(name => name === 'chart-manifest.json' || name.endsWith('.mbtiles'))) continue;
+        }
         await fs.mkdir(deliveryDirectory, { recursive: true });
         const release = await acquireChartBuildLock(path.join(deliveryDirectory, 'packages'));
         try {

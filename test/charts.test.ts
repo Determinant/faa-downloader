@@ -524,10 +524,23 @@ test('chart discovery covers all selected PDF volumes and rasters in representat
     });
     for (const region of PROCEDURE_REGIONS) assert.deepEqual(notice.files[region], procedures.files[region]);
     assert.ok(!requested.some(url => url.includes('2026-08-06/')));
+    const terminalRoot = 'https://aeronav.faa.gov/upload_313-d/terminal/';
+    const supplementsRoot = 'https://aeronav.faa.gov/upload_313-d/supplements/';
+    pages[terminalRoot + '2026-10-01/'] = '';
+    pages[terminalRoot + '2026-09-03/'] = pages[terminalRoot + '2026-09-03/'].replaceAll('SW2.pdf', 'absent.pdf');
+    pages[supplementsRoot] = pages[supplementsRoot].replaceAll('CS_SW_20260903', 'missing');
+    await assert.rejects(discoverCharts({ fetch, today: '2026-10-01' }), /cs\/SW.*tpp\/SW2.*tpp\/CN/);
+    pages[terminalRoot + '2026-09-03/'] = pages[terminalRoot + '2026-09-03/'].replaceAll('absent.pdf', 'SW2.pdf');
+    pages[terminalRoot + '2026-10-01/'] = '<a href="CN.pdf">CN.pdf</a>';
     // A subsequent full edition must not carry forward an old change notice.
     pages['https://aeronav.faa.gov/upload_313-d/terminal/'] += '<a href="2026-10-29/">2026-10-29</a>';
     pages['https://aeronav.faa.gov/upload_313-d/terminal/2026-10-29/'] =
         pages['https://aeronav.faa.gov/upload_313-d/terminal/2026-09-03/'];
+    await assert.rejects(discoverCharts({ fetch, today: '2026-10-29' }), /ifr-enroute-low.*expected 2026-10-29/);
+    for (const [url, page] of Object.entries(pages)) {
+        if (url.includes('09-03-2026')) pages[url.replace('09-03-2026', '10-29-2026')] = page;
+        else if (page.includes('09-03-2026')) pages[url] += '<a href="10-29-2026/">10-29-2026</a>';
+    }
     const next = (await discoverCharts({ fetch, today: '2026-10-29' })).find(group => group.prefix === 'tpp');
     assert.equal(next.files.CN, undefined);
     assert.ok(Object.values(next.files).every(listing => listing.current?.date === '2026-10-29'));

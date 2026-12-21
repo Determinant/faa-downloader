@@ -88,3 +88,13 @@ export async function recordCachedJson(file: string, receiptFile: string, inputS
         schemaVersion: 1, inputSha256, outputSha256: await sha256File(file)
     })}\n`);
 }
+
+/** A separately scheduled producer has already selected the input version.
+ * Verify its output without treating that version as a new upstream check. */
+export async function readRecordedJson<T>(file: string, receiptFile: string) {
+    const receipt = await readJson(receiptFile);
+    if (!isRecord(receipt) || typeof receipt.inputSha256 !== 'string' ||
+        !/^[a-f0-9]{64}$/.test(receipt.inputSha256)) return;
+    const value = await readCachedJson<T>(file, receiptFile, receipt.inputSha256);
+    if (value) return { value, inputSha256: receipt.inputSha256 };
+}

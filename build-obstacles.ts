@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { acquireChartBuildLock } from './lib/chart-build-lock.ts';
-import { sha256File } from './lib/fs-utils.ts';
+import { sha256File, writeFileAtomic } from './lib/fs-utils.ts';
 import { buildFingerprint, matchesFile, readCachedJson, writeCachedJson } from './lib/build-cache.ts';
 import { InvalidDownloadError } from './lib/download-validation.ts';
 import { downloadFile } from './lib/http-download.ts';
@@ -91,12 +91,17 @@ export async function buildObstacles(options: BuildOptions) {
         const manifestFile = path.join(published, 'manifest.json');
         const receipt = path.join(cache, 'manifest.build.json');
         const inputSha256 = buildFingerprint({ builder: OBSTACLE_BUILDER_VERSION, source });
+        const recordCheck = async () => {
+            if (!options.sourceFile) await writeFileAtomic(path.join(cache, 'last-check.json'),
+                JSON.stringify({ checkedAt: new Date().toISOString(), source }));
+        };
         const cached = await readCachedJson<ObstacleManifest>(manifestFile, receipt, inputSha256);
         if (cached && path.basename(cached.dataset.path) === cached.dataset.path &&
             await matchesFile(path.join(published, cached.dataset.path), cached.dataset) && cached.index &&
             path.basename(cached.index.path) === cached.index.path && await matchesFile(path.join(published, cached.index.path), cached.index)) {
             console.log('Daily obstacles are already current');
             await options.onSnapshot?.(cached, path.join(published, cached.dataset.path));
+            await recordCheck();
             return cached;
         }
         if (options.sourceFile) await validate(archive);
@@ -147,6 +152,7 @@ export async function buildObstacles(options: BuildOptions) {
         console.log(`Daily obstacles: ${stats.count} records (${stats.unverifiedCount} unverified), `
             + `${(bytes / 1_000_000).toFixed(1)} MB gzip; source ${source.lastModified ?? 'local ZIP (date unknown)'}`);
         await options.onSnapshot?.(manifest, destination);
+        await recordCheck();
         return manifest;
     } finally {
         try { if (work) await fs.rm(work, { recursive: true, force: true }); }

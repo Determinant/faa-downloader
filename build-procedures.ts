@@ -4,7 +4,8 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { airacCycleForDate, faaEffectiveDate } from './lib/faa-effective-date.ts';
+import { TPP_REGIONS } from './lib/chart-discovery.ts';
+import { airacCycleForDate, faaEffectiveDate, majorCycleEffectiveDate } from './lib/faa-effective-date.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { acquireChartBuildLock } from './lib/chart-build-lock.ts';
@@ -43,6 +44,7 @@ type Options = {
 
 type BuildOptions = Omit<Options, 'help'> & {
     today?: string;
+    requireComplete?: boolean;
 };
 
 type VolumeCandidate = {
@@ -68,11 +70,22 @@ export async function prepareProcedureCatalog(options: BuildOptions): Promise<{
     const catalog = await loadCatalog(options);
     return {
         effectiveDate: catalog.effectiveDate,
-        build: () => publishCatalog(outputRoot, structuredClone(catalog), options.sourceXml === undefined)
+        build: () => publishCatalog(outputRoot, structuredClone(catalog), options.sourceXml === undefined, options.requireComplete)
     };
 }
 
-async function publishCatalog(outputRoot: string, catalog: ProcedureCatalog, online: boolean): Promise<ProcedureCatalog> {
+function assertNationalCatalog(catalog: ProcedureCatalog) {
+    const required: string[] = [...TPP_REGIONS.map(id => id === 'AK' ? 'AK1' : id), 'PC1'];
+    if (majorCycleEffectiveDate(catalog.effectiveDate) !== catalog.effectiveDate) required.push('CN');
+    const missing = required.filter(id => !catalog.volumes.some(volume => volume.id === id));
+    const { unindexedTargetCount, unresolvedTargetCount } = createManifest(catalog);
+    if (missing.length || unindexedTargetCount || unresolvedTargetCount) {
+        throw new Error(`Incomplete national d-TPP: missing [${missing.join(', ')}], ` +
+            `${unindexedTargetCount} unindexed, ${unresolvedTargetCount} unresolved`);
+    }
+}
+
+async function publishCatalog(outputRoot: string, catalog: ProcedureCatalog, online: boolean, requireComplete = false): Promise<ProcedureCatalog> {
     catalog.generatedAt = new Date().toISOString();
     const catalogDirectory = path.join(
         outputRoot,
@@ -101,6 +114,7 @@ async function publishCatalog(outputRoot: string, catalog: ProcedureCatalog, onl
         if (reuse && volumeCandidates.every(volume =>
             existing.volumes.find(current => current.id === volume.id)?.url === volume.url) &&
             isDeepStrictEqual(existing.associations, catalog.associations)) {
+            if (requireComplete) assertNationalCatalog(existing);
             await pruneGeneration(catalogDirectory, [existingFile], name => pdfBookFolder(name) === 'tpp');
             console.log(`d-TPP catalog for ${catalog.effectiveDate} is already current`);
             return existing;
@@ -147,6 +161,7 @@ async function publishCatalog(outputRoot: string, catalog: ProcedureCatalog, onl
             });
         }
         catalog.volumes.sort((left, right) => left.id.localeCompare(right.id));
+        if (requireComplete) assertNationalCatalog(catalog);
 
         // Supplemental sources are revalidated on every build. Preserve the
         // publication and its timestamp when the verified result is unchanged.

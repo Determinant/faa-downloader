@@ -1,12 +1,19 @@
 # Historical filed-route frequencies
 
 `npm run build:nav` publishes NASR navigation products and historical filed routes
-together; `npm run build:charts` runs that same stage. It reads the public Aeronautic AQ snapshot at
+together. A default `npm run build:charts` runs that same stage. For independent
+scheduling run `npm run build:history -- --origin=/read-only/charts` before
+`npm run build:charts -- --independent-feeds`. The history job prepares a
+cycle-bound export under `sources/<date>/nav`. It can refresh the matching
+navigation manifest if its FAA products agree with the origin. Publish only
+the indicated nav directory when `route-history/last-check.json` says
+`ready: true`. See [cycle rules](update-cycles.md) for fallback behavior.
+The source is the public Aeronautic AQ snapshot at
 <https://aeronautiql.s3.amazonaws.com/databases/routes.sqlite.zst>.
 The provider's database listing is <https://aq.aeronautic.ai/api/databases/versions>.
 
 The downloaded zstd file is cached in `dist/route-history/`, keyed by the upstream
-ETag. Every online build checks for a new version. Downloads use `If-Match`, including
+ETag. Each online AQ check looks for a new version. Downloads use `If-Match`, including
 resumed transfers, to avoid combining versions. Completed source snapshots are
 retained: a newer upstream version can contain less history than its predecessor.
 A successful export removes only obsolete partial downloads; interrupted downloads

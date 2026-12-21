@@ -8,7 +8,7 @@ import { pipeline } from 'node:stream/promises';
 import { createGzip, createZstdDecompress } from 'node:zlib';
 import { acquireChartBuildLock } from './chart-build-lock.ts';
 import { copyFileAtomic, sha256File } from './fs-utils.ts';
-import { buildFingerprint, matchesFile, readCachedJson, writeCachedJson } from './build-cache.ts';
+import { buildFingerprint, matchesFile, readCachedJson, readRecordedJson, writeCachedJson } from './build-cache.ts';
 import { InvalidDownloadError } from './download-validation.ts';
 import { downloadFile } from './http-download.ts';
 
@@ -94,7 +94,24 @@ export function readRouteHistory(file: string) {
     }
 }
 
+type CachedHistory = { effectiveDate: string; version: number; artifact: { sha256: string; bytes: number }; result: {
+    count: number; routeCount: number; bytes: number; jsonSha256: string; uncompressedBytes: number;
+    source: Record<string, string>; observationRange: { firstSeen: string; lastSeen: string }
+} };
+
+async function readPreparedHistory(options: BuildOptions) {
+    const cache = path.join(options.outputRoot, 'sources', options.effectiveDate, 'nav');
+    const file = path.join(cache, 'route-history.result.json');
+    const previous = (await readRecordedJson<CachedHistory>(file, file + '.build.json'))?.value;
+    const gzip = path.join(cache, 'route-history.json.gz');
+    if (!previous || previous.effectiveDate !== options.effectiveDate || previous.version !== HISTORY_BUILDER_VERSION ||
+        !await matchesFile(gzip, previous.artifact)) return;
+    await copyFileAtomic(gzip, options.destination);
+    return previous.result;
+}
+
 type BuildOptions = {
+    preparedOnly?: boolean;
     outputRoot: string;
     effectiveDate: string;
     destination: string;
@@ -104,6 +121,7 @@ type BuildOptions = {
 };
 
 export async function buildRouteHistory(options: BuildOptions) {
+    if (options.preparedOnly) return readPreparedHistory(options);
     if (options.offline && !options.sourceFile) {
         console.log('Historical filed routes skipped: local NASR build without --route-history-source');
         return undefined;
@@ -168,12 +186,9 @@ export async function buildRouteHistory(options: BuildOptions) {
         const resultFile = path.join(cache, 'route-history.result.json');
         const receipt = `${resultFile}.build.json`;
         const exportFile = path.join(cache, 'route-history.json.gz');
-        type CachedHistory = { artifact: { sha256: string; bytes: number }; result: {
-            count: number; routeCount: number; bytes: number; jsonSha256: string; uncompressedBytes: number;
-            source: Record<string, string>; observationRange: { firstSeen: string; lastSeen: string }
-        } };
         const cached = await readCachedJson<CachedHistory>(resultFile, receipt, inputSha256);
-        if (cached && await matchesFile(exportFile, cached.artifact)) {
+        if (cached && cached.effectiveDate === options.effectiveDate && cached.version === HISTORY_BUILDER_VERSION &&
+            await matchesFile(exportFile, cached.artifact)) {
             await copyFileAtomic(exportFile, options.destination);
             console.log('Historical filed routes are already current');
             return cached.result;
@@ -213,6 +228,7 @@ export async function buildRouteHistory(options: BuildOptions) {
             observationRange: history.observationRange };
         await copyFileAtomic(compressed, exportFile);
         await writeCachedJson(resultFile, receipt, inputSha256, {
+            effectiveDate: options.effectiveDate, version: HISTORY_BUILDER_VERSION,
             artifact: { bytes, sha256: await sha256File(compressed) }, result
         });
         await copyFileAtomic(compressed, options.destination);

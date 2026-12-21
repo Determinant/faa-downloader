@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { faaEffectiveDate } from './lib/faa-effective-date.ts';
+import { faaEffectiveDate, majorCycleEffectiveDate } from './lib/faa-effective-date.ts';
 import { downloadFile } from './lib/http-download.ts';
 import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { cachedPdfIndex } from './lib/pdf-index-cache.ts';
@@ -18,7 +18,7 @@ import {
     SUPPLEMENT_BUILDER_VERSION, SUPPLEMENT_REGIONS, type SupplementCatalog, type SupplementVolume,
 } from './lib/chart-supplements.ts';
 
-type Options = { output: string; effectiveDate?: string; sourceXml?: string; force?: boolean };
+type Options = { output: string; effectiveDate?: string; sourceXml?: string; force?: boolean; requireComplete?: boolean };
 
 /** Index the original regional books; no PDF splitting, rewriting, or browser scanning. */
 export async function buildChartSupplements(options: Options): Promise<SupplementCatalog> {
@@ -40,6 +40,9 @@ export async function buildChartSupplements(options: Options): Promise<Supplemen
         const volumes: Array<Omit<SupplementVolume, 'pageCount'> & { file: string }> = [];
         for (const region of SUPPLEMENT_REGIONS) {
             const source = sources.find(source => source.name.toLowerCase() === `cs-${region.toLowerCase()}.pdf`);
+            if (options.requireComplete && source?.cycle !== majorCycleEffectiveDate(revision)) {
+                throw new Error(`Missing current national Chart Supplement: ${region} for ${revision}`);
+            }
             if (!source) continue; // A partial regional build is valid.
             const { filePath, ...identity } = await publishPdfBook(options.output, source, directory);
             volumes.push({ id: region, file: filePath, ...identity });
@@ -51,6 +54,9 @@ export async function buildChartSupplements(options: Options): Promise<Supplemen
             const book = await cachedPdfIndex(options.output, { file, sha256: volume.sha256 }, 'cs',
                 SUPPLEMENT_BUILDER_VERSION, () => indexSupplementBook(file, region), options.force);
             const { interval } = book;
+            if (options.requireComplete && interval.effectiveDate !== majorCycleEffectiveDate(revision)) {
+                throw new Error(`${region}: unexpected Chart Supplement edition for ${revision}`);
+            }
             if (revision < interval.effectiveDate || revision >= interval.expirationDate) {
                 throw new Error(`${region}: Chart Supplement does not cover ${revision}`);
             }

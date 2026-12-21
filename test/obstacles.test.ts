@@ -183,6 +183,9 @@ test('online builds check freshness, reuse the current ZIP, recover corrupt cach
     assert.equal(gets, 1);
 
     const cache = path.join(options.output, 'obstacles');
+    const check = JSON.parse(await fs.readFile(path.join(cache, 'last-check.json'), 'utf8'));
+    assert.ok(Number.isFinite(Date.parse(check.checkedAt)));
+    assert.equal(check.source.etag, etag);
     const cached = (await fs.readdir(cache)).find(name => name.endsWith('.zip'))!;
     await fs.writeFile(path.join(cache, cached), 'damaged ZIP');
     assert.deepEqual((await build()).dataset, first.dataset);
@@ -199,7 +202,7 @@ test('online builds check freshness, reuse the current ZIP, recover corrupt cach
     await assert.rejects(fs.access(path.join(options.output, 'charts', 'obstacles', first.dataset.path)),
         { code: 'ENOENT' });
     const current = `${createHash('sha256').update(etag).digest('hex')}.zip`;
-    assert.deepEqual(await fs.readdir(cache), [current, `${current}.http.json`, 'manifest.build.json']);
+    assert.deepEqual(await fs.readdir(cache), [current, `${current}.http.json`, 'last-check.json', 'manifest.build.json']);
     const data = await readExport(path.join(options.output, 'charts', 'obstacles', second.dataset.path));
     assert.deepEqual(data.features.map(feature => feature.id), ['06-000002']);
     assert.equal(data.features[0].properties.heightAglFt, 125);
@@ -296,7 +299,7 @@ test('resumed ZIP requests stay pinned to the source ETag', async t => {
                 'content-length': String(body.length - offset) } });
     };
     assert.equal((await buildObstacles({ output: options.output, fetch: fetcher })).dataset.count, 1);
-    assert.deepEqual(await fs.readdir(cache), [`${key}.zip`, `${key}.zip.http.json`, 'manifest.build.json']);
+    assert.deepEqual(await fs.readdir(cache), [`${key}.zip`, `${key}.zip.http.json`, 'last-check.json', 'manifest.build.json']);
 });
 
 test('online and local builds cannot replace an active builder’s snapshot or cache', { timeout: 5000 }, async t => {

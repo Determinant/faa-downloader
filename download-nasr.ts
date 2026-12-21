@@ -13,12 +13,12 @@ import {
     parseConcurrency
 } from './lib/concurrency.ts';
 import { copyFileAtomic, sha256File, writeFileAtomic } from './lib/fs-utils.ts';
-import { pruneGeneration, publishGeneration, stageArtifact, stageJson } from './lib/publication.ts';
+import { pruneGeneration, publishGeneration, stageJson } from './lib/publication.ts';
 import { migrateNavSources, navSourceDirectory } from './lib/nav-source-layout.ts';
 import { downloadFile } from './lib/http-download.ts';
 import { buildNasrProducts, type NasrInput } from './lib/nasr.ts';
 import { nasrGroupEffectiveDate } from './lib/nasr-cycle.ts';
-import { buildRouteHistory } from './lib/route-history.ts';
+import { stageHistory } from './build-history.ts';
 import { buildMagneticModel } from './lib/magnetic-model.ts';
 import type { TerminalProcedureInput } from './lib/terminal-procedures.ts';
 import { buildTerminalBundle } from './lib/terminal-bundle.ts';
@@ -53,6 +53,7 @@ type Options = {
     concurrency: number;
     sourceDir?: string;
     routeHistorySource?: string;
+    preparedHistory?: boolean;
     cycle?: string;
     today?: string;
     prune?: boolean;
@@ -361,7 +362,7 @@ export async function pruneNasrCycles(
     }
 }
 
-type NasrBuildOptions = Pick<Options, 'output' | 'sourceDir' | 'cycle' | 'routeHistorySource' | 'today' | 'prune'> & {
+type NasrBuildOptions = Pick<Options, 'output' | 'sourceDir' | 'cycle' | 'routeHistorySource' | 'preparedHistory' | 'today' | 'prune'> & {
     retainCycles?: number;
     concurrency?: number;
 };
@@ -461,18 +462,16 @@ async function buildNavigationCycle(buildOptions: Options, outputRoot: string, c
             console.log(`NASR navigation products for ${acquired.cycle} are already current`);
         }
 
-        const history = await buildRouteHistory({
-            outputRoot,
-            effectiveDate: acquired.cycle,
-            destination: path.join(stagingDirectory, 'route-history.json.gz'),
-            sourceFile: buildOptions.routeHistorySource,
-            offline: Boolean(buildOptions.sourceDir)
+        let history: Product | undefined = await stageHistory(stagingDirectory, {
+            outputRoot, effectiveDate: acquired.cycle, sourceFile: buildOptions.routeHistorySource,
+            offline: Boolean(buildOptions.sourceDir), preparedOnly: buildOptions.preparedHistory
         });
-        let historyArtifact;
-        if (history) {
-            const file = path.join(stagingDirectory, 'route-history.json.gz');
-            historyArtifact = await stageArtifact(stagingDirectory, 'route-history.json.gz', await fs.readFile(file));
-            await fs.rm(file);
+        if (!history && buildOptions.preparedHistory) {
+            // Preserve previously published history for this edition when the independent
+            // producer was interrupted. A new cycle can ship without the optional feed.
+            const retained = previous?.products.find(product => product.id === 'route-history');
+            if (retained && await matchesArtifacts(navigationDirectory, [retained])) history = retained;
+            console.warn(`No prepared AQ for ${acquired.cycle}: ${history ? 'retaining verified history' : 'omitting optional history'}`);
         }
 
         const manifest: Manifest = {
@@ -483,7 +482,7 @@ async function buildNavigationCycle(buildOptions: Options, outputRoot: string, c
             sourceArchives,
             products: [
                 ...artifacts,
-                ...(history ? [{ id: 'route-history', compression: 'gzip', ...history, ...historyArtifact }] : [])
+                ...(history ? [history] : [])
             ]
         };
         const unchanged = previous && isDeepStrictEqual({ ...previous, generatedAt: '' }, { ...manifest, generatedAt: '' }) &&

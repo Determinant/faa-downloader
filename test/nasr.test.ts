@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
+import { pruneChartCycles } from '../lib/chart-retention.ts';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { gunzipSync } from 'node:zlib';
@@ -106,6 +107,33 @@ test('navigation CLI rejects an online cycle override before starting a build', 
     ]), /--cycle requires --source-dir/);
 });
 
+async function writeNavigation(directory: string, cycle: string) {
+    const products = [];
+    for (const id of ['airports', 'fixes', 'navaids', 'airways', 'preferred-routes', 'terminal-procedures', 'magnetic-model']) {
+        const file = id + '.json';
+        await fs.writeFile(path.join(directory, file), id);
+        products.push({ id, file, bytes: id.length, sha256: createHash('sha256').update(id).digest('hex') });
+    }
+    await fs.writeFile(path.join(directory, 'manifest.json'), JSON.stringify({ schemaVersion: 3, effectiveDate: cycle, products }));
+}
+
+test('damaged retained navigation stops both cleanup paths before deletion', async t => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'retained-nav-'));
+    t.after(() => fs.rm(root, { recursive: true, force: true }));
+    const charts = path.join(root, 'charts'), current = '2026-09-03';
+    for (const cycle of ['2026-07-09', '2026-08-06', current]) {
+        const directory = path.join(charts, cycle, 'nav');
+        await fs.mkdir(directory, { recursive: true });
+        await writeNavigation(directory, cycle);
+    }
+    for (const file of ['airports.json', 'manifest.json']) {
+        await fs.writeFile(path.join(charts, current, 'nav', file), 'corrupt!');
+        await assert.rejects(pruneNasrCycles(charts, 2, current), /Invalid retained navigation/);
+        await assert.rejects(pruneChartCycles(root, 2, current), /Invalid retained navigation/);
+        await fs.access(path.join(charts, '2026-07-09/nav/manifest.json'));
+    }
+});
+
 test('NASR retention removes only stale nested data from chart cycle directories', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'faa-nasr-retention-'));
     const charts = path.join(root, 'charts');
@@ -113,7 +141,7 @@ test('NASR retention removes only stale nested data from chart cycle directories
         for (const cycle of ['2026-07-09', '2026-08-06', '2026-09-03']) {
             await fs.mkdir(path.join(charts, cycle, 'nav'), { recursive: true });
             await fs.mkdir(path.join(root, 'sources', cycle, 'nav'), { recursive: true });
-            await fs.writeFile(path.join(charts, cycle, 'nav', 'manifest.json'), cycle);
+            await writeNavigation(path.join(charts, cycle, 'nav'), cycle);
             await fs.writeFile(path.join(root, 'sources', cycle, 'nav', 'APT_CSV.zip'), cycle);
         }
         await fs.writeFile(path.join(charts, '2026-07-09', 'tpp-sw1.pdf'), '%PDF-test');
@@ -155,7 +183,7 @@ test('future or unfinished NASR sources cannot displace the previous completed c
     for (const cycle of ['2026-09-03', '2026-10-01']) {
         const directory = path.join(root, 'charts', cycle, 'nav');
         await fs.mkdir(directory, { recursive: true });
-        await fs.writeFile(path.join(directory, 'manifest.json'), JSON.stringify({ effectiveDate: cycle }));
+        await writeNavigation(directory, cycle);
     }
     await fs.mkdir(path.join(root, 'sources/2026-10-29/nav'), { recursive: true });
     await pruneNasrCycles(path.join(root, 'charts'), 2, '2026-10-01');

@@ -33,3 +33,14 @@ export function airacCycleForDate(value: string): {
         expirationDate: new Date(start + AIRAC_PERIOD_MS).toISOString().slice(0, 10)
     };
 }
+
+const DAY_MS = 86_400_000;
+const MAJOR_CYCLE_EPOCH = Date.UTC(2026, 8, 3);
+
+/** Base books and enroute data advance on alternate 28-day AIRAC dates. */
+export function majorCycleEffectiveDate(value: string): string {
+    const date = Date.parse(airacCycleForDate(value).effectiveDate);
+    const period = 56 * DAY_MS;
+    const major = MAJOR_CYCLE_EPOCH + Math.floor((date - MAJOR_CYCLE_EPOCH) / period) * period;
+    return new Date(major).toISOString().slice(0, 10);
+}

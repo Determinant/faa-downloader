@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { isRecord, matchesArtifacts, readJson } from './build-cache.ts';
 
 export const DEFAULT_RETAIN_CYCLES = 2;
 export type CycleProduct = 'nav' | 'mbtiles' | 'tpp' | 'cs';
@@ -43,5 +44,34 @@ export async function productCycleWindow(output: string, product: CycleProduct, 
         });
         if (published?.isFile()) completed.add(entry.name);
     }
-    return { through, oldest: [...completed].sort().reverse()[retain - 1] };
+    const newest = [...completed].sort().reverse().slice(0, retain);
+    if (product === 'nav' && newest.length === retain) {
+        for (const cycle of newest) await verifyNavigation(path.join(root, cycle, product), cycle);
+    }
+    return { through, oldest: newest[retain - 1] };
+}
+
+export async function verifyNavigation(directory: string, cycle: string): Promise<void> {
+    const pointer = path.join(directory, 'manifest.json');
+    const invalid = new Error(`Invalid retained navigation: ${pointer}`);
+    if (!(await fs.lstat(directory)).isDirectory() || !(await fs.lstat(pointer)).isFile()) throw invalid;
+    const manifest = await readJson(pointer);
+    if (!isRecord(manifest) || manifest.schemaVersion !== 3 || manifest.effectiveDate !== cycle ||
+        !Array.isArray(manifest.products)) throw invalid;
+    const required = new Set(['airports', 'fixes', 'navaids', 'airways', 'preferred-routes',
+        'terminal-procedures', 'magnetic-model']);
+    const files = new Set<string>(), ids = new Set<string>();
+    for (const product of manifest.products) {
+        if (!isRecord(product) || typeof product.id !== 'string' || ids.has(product.id) ||
+            typeof product.file !== 'string' || path.basename(product.file) !== product.file ||
+            files.has(product.file) || !(Number(product.bytes) > 0) ||
+            !(await fs.lstat(path.join(directory, product.file)).catch(error => {
+                if (error.code !== 'ENOENT') throw error;
+                return undefined;
+            }))?.isFile()) throw invalid;
+        required.delete(product.id);
+        files.add(product.file);
+        ids.add(product.id);
+    }
+    if (required.size || !await matchesArtifacts(directory, manifest.products)) throw invalid;
 }

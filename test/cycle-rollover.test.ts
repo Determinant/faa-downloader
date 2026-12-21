@@ -236,8 +236,8 @@ test('offline full edition → change notice → next full edition survives miss
     }
     assert.equal(nav.sourceArchives.find(source => source.group === 'CIFP').filename, 'CIFP_261001.zip');
     assert.equal(nav.products.length, 8);
-    assert.deepEqual(await fs.readdir(f.file(notice.date, 'mbtiles')), [], 'no duplicate raster edition');
-    assert.deepEqual(await fs.readdir(chartSourceDirectory(path.join(f.charts, notice.date))), []);
+    await assert.rejects(fs.access(f.file(notice.date, 'mbtiles')), { code: 'ENOENT' });
+    await assert.rejects(fs.access(chartSourceDirectory(path.join(f.charts, notice.date))), { code: 'ENOENT' });
     await assert.rejects(fs.access(f.file(notice.date, 'tpp/tpp-sw2.pdf')), { code: 'ENOENT' });
     await verifyPublished(f.charts);
 
