@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
+import { JSDOM } from 'jsdom';
 import { findReferences } from '../download-aim.ts';
 import { aimEdition } from '../lib/aim-theme.ts';
 import { readJson, readVerifiedJson, buildFingerprint } from '../lib/build-cache.ts';
@@ -25,6 +26,15 @@ async function request(url: string | URL, method = 'GET') {
     return response;
 }
 
+// The FAA edge injects location-specific scripts into otherwise identical pages.
+// Hash the publication itself, including markup, links and figure references.
+export function aimPageDigest(html: string): string {
+    const main = JSDOM.fragment(html).querySelector('main');
+    if (!main) throw new Error('Missing AIM publication content');
+    for (const element of main.querySelectorAll('script, noscript')) element.remove();
+    return sha(main.outerHTML);
+}
+
 async function checkAim() {
     const url = new URL('index.html', aim);
     const cover = await (await request(url)).text();
@@ -36,9 +46,9 @@ async function checkAim() {
     const pages = await mapWithConcurrency(links, 3, async href => {
         const html = await (await request(href)).text();
         if (!/<html\b/i.test(html)) throw new Error(`Invalid AIM page: ${href}`);
-        return [href.slice(aim.href.length), sha(html)];
+        return [href.slice(aim.href.length), aimPageDigest(html)];
     });
-    return { edition, cover: sha(cover), pages: Object.fromEntries(pages) };
+    return { edition, cover: aimPageDigest(cover), pages: Object.fromEntries(pages) };
 }
 
 type FarSnapshot = { dates: Record<number, string>; xml: Record<string, string>; graphics: {

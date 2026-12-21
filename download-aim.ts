@@ -405,6 +405,27 @@ async function fetchResource(url) {
     throw new Error(`${url.href}: ${lastError?.message || 'download failed'}`);
 }
 
+// Keep the rollback copy independently writable. Filesystems that support
+// reflinks can share unchanged figures without sharing mutable inodes.
+export async function writeAimAsset(destination: string, bytes: Uint8Array, previous?: string) {
+    if (previous && bytes.byteLength >= 4096) {
+        try {
+            const info = await fs.lstat(previous);
+            if (info.isFile() && info.size === bytes.byteLength) {
+                await fs.copyFile(previous, destination, fs.constants.COPYFILE_FICLONE_FORCE);
+                if ((await fs.readFile(destination)).equals(bytes)) {
+                    await fs.chmod(destination, 0o644);
+                    return;
+                }
+                await fs.unlink(destination);
+            }
+        } catch (error) {
+            if (!['ENOENT', 'ENOTDIR', 'ENOSYS', 'ENOTSUP', 'EOPNOTSUPP', 'EINVAL', 'EXDEV', 'ENOTTY'].includes(error.code)) throw error;
+        }
+    }
+    await fs.writeFile(destination, bytes);
+}
+
 async function downloadAim({ baseUrl, output, concurrency, clean }) {
     const outputPath = path.resolve(output);
     const parentDir = path.dirname(outputPath);
@@ -452,7 +473,8 @@ async function downloadAim({ baseUrl, output, concurrency, clean }) {
                     : new TextEncoder().encode(rewriteLocalReferences(text, url, filePath, baseUrl));
                 const destination = outputPathFor(filePath, stagingDir);
                 await fs.mkdir(path.dirname(destination), { recursive: true });
-                await fs.writeFile(destination, outputBytes);
+                await writeAimAsset(destination, outputBytes,
+                    outputExists && text === null ? outputPathFor(filePath, outputPath) : undefined);
 
                 return {
                     url,

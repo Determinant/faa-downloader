@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { checkUpdates, terrainChanges } from '../tools/check-updates.ts';
+import { aimPageDigest, checkUpdates, terrainChanges } from '../tools/check-updates.ts';
 import type { TerrainInput, TerrainProduct } from '../lib/terrain-source.ts';
 
 async function fixture(t: TestContext) {
@@ -41,13 +41,20 @@ test('FAR distinguishes title dates, content changes and failed checks', async t
     assert.deepEqual(await fs.readFile(file), before);
 });
 
+test('AIM ignores delivery scripts but detects changes to figures and text', () => {
+    const body = '<main>Text<img src="1.png"></main>';
+    assert.equal(aimPageDigest(body), aimPageDigest('<script>var edge = 1</script>' + body));
+    assert.notEqual(aimPageDigest(body), aimPageDigest(body.replace('1.png', '2.png')));
+    assert.throws(() => aimPageDigest('<html>Error</html>'), /Missing AIM/);
+});
+
 test('AIM same-edition page changes require a new review', async t => {
     const output = await fixture(t);
     const check = (reviewed?: string) => checkUpdates({ output, product: 'aim', reviewed });
     let content = 'A';
     t.mock.method(globalThis, 'fetch', async url => new Response(String(url).endsWith('index.html')
-        ? '<div class="publication-info-left"><p>Effective: 7/9/2026</p><p>Change: Change 3</p></div><a href="chapter.html">1</a>'
-        : '<html>' + content + '</html>'));
+        ? '<main><div class="publication-info-left"><p>Effective: 7/9/2026</p><p>Change: Change 3</p></div><a href="chapter.html">1</a></main>'
+        : '<html><main>' + content + '</main></html>'));
     const first = await check();
     assert.ok('fingerprint' in first);
     assert.deepEqual((await check(first.fingerprint)).review, []);

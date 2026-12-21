@@ -5,7 +5,7 @@ import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
-import { addAimPwaSupport, buildAimManifest } from '../download-aim.ts';
+import { addAimPwaSupport, buildAimManifest, writeAimAsset } from '../download-aim.ts';
 import { addLocalSearchSupport } from '../lib/aim-search.ts';
 import { AIM_THEME_CSS, applyAimTheme } from '../lib/aim-theme.ts';
 import { AIM_TREE_JS } from '../lib/aim-tree.ts';
@@ -334,4 +334,19 @@ test('AIM bundles the same fonts and appearance on the cover, direct links and l
         respondWith(result) { response = result; }
     });
     assert.equal(await response, 'search page');
+});
+
+test('AIM figures can reuse storage while backups and equal-length revisions stay independent', async t => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'aim-asset-'));
+    t.after(() => fs.rm(dir, { recursive: true, force: true }));
+    const original = path.join(dir, 'previous'), copy = path.join(dir, 'copy'), revised = path.join(dir, 'revised');
+    const bytes = Buffer.alloc(8192, 1), update = Buffer.alloc(8192, 2);
+    await fs.writeFile(original, bytes);
+    await writeAimAsset(copy, bytes, original);
+    await writeAimAsset(revised, update, original);
+    assert.deepEqual(await fs.readFile(copy), bytes);
+    assert.deepEqual(await fs.readFile(revised), update);
+    assert.notEqual((await fs.stat(original)).ino, (await fs.stat(copy)).ino);
+    await fs.writeFile(copy, update);
+    assert.deepEqual(await fs.readFile(original), bytes);
 });
