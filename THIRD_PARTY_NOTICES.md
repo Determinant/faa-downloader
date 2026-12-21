@@ -1,5 +1,12 @@
 # Third-party notices
 
+## B612
+
+The FAR and AIM PWAs include the Latin WOFF2 fonts from `@fontsource/b612`.
+Copyright 2012 [The B612 Project Authors](https://github.com/polarsys/b612).
+The generator copies the SIL Open Font License, version 1.1, and copyright
+notice to `vendor/B612-LICENSE.txt` beside the fonts.
+
 ## NOAA / BGS World Magnetic Model 2025
 
 `data/WMM2025.COF` is an unmodified copy of `WMM2025COF/WMM2025.COF` from

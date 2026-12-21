@@ -6,6 +6,10 @@ import process from 'node:process';
 import { fileURLToPath, URL } from 'node:url';
 import sharp from 'sharp';
 import { addLocalSearchSupport } from './lib/aim-search.ts';
+import { AIM_THEME_CSS, aimEdition, applyAimTheme } from './lib/aim-theme.ts';
+import { AIM_TREE_JS } from './lib/aim-tree.ts';
+import { FAR_CANVAS } from './lib/far-theme.ts';
+import { copyReaderFonts } from './lib/site.ts';
 import { relativeOutputReference } from './lib/fs-utils.ts';
 import { mapWithConcurrency } from './lib/concurrency.ts';
 
@@ -13,7 +17,7 @@ const DEFAULT_BASE_URL = 'https://www.faa.gov/air_traffic/publications/atpubs/ai
 const DEFAULT_OUTPUT = 'dist/aim';
 const DEFAULT_CONCURRENCY = 6;
 const MAX_RETRIES = 3;
-const PWA_THEME_COLOR = '#075b73';
+const PWA_THEME_COLOR = FAR_CANVAS.light;
 const AIM_PWA_ID = './aim-pwa';
 type DownloadResult = {
     url: URL;
@@ -22,15 +26,16 @@ type DownloadResult = {
     links: string[];
 };
 const AIM_ICON_SVG = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="${PWA_THEME_COLOR}"/>
-  <path d="M0 382 256 338l256 44v130H0z" fill="#06495e"/>
-  <path d="M166 147a104 104 0 0 1 180 0M154 126l8 35 34-11M358 126l-8 35-34-11" fill="none" stroke="#64d4e8" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="m256 43 17 47-17 35-17-35z" fill="#f6bd3b"/>
-  <path d="M256 117v52" stroke="#fff7e6" stroke-width="7" stroke-linecap="round"/>
-  <text x="256" y="321" fill="#fffdf6" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="146" font-weight="800" letter-spacing="-5" text-anchor="middle">AIM</text>
-  <path d="M54 442 205 390h102l151 52M205 390l-45 94M307 390l45 94" fill="none" stroke="#64d4e8" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M256 392v92" stroke="#f6bd3b" stroke-width="8" stroke-dasharray="13 12"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AIM">
+  <title>Aeronautical Information Manual</title>
+  <desc>An aircraft taking off above an open flight manual.</desc>
+  <rect width="512" height="512" fill="#08111f"/>
+  <g fill="#f4f2e9">
+    <path d="M256 68C246 68 239 84 239 102V128L104 175V202L239 177L244 228L204 255V275
+             L256 262L308 275V255L268 228L273 177L408 202V175L273 128V102C273 84 266 68 256 68Z"/>
+    <path id="page" d="M98 258Q171 258 245 310V428Q175 378 98 378Z"/>
+    <use href="#page" transform="translate(512 0) scale(-1 1)"/>
+  </g>
 </svg>`;
 
 function parseArgs(argv) {
@@ -265,7 +270,7 @@ self.addEventListener('fetch', (event) => {
 
     event.respondWith(
         networkFirst
-            ? network().catch(() => caches.match(request).then((cached) => cached || caches.match('./index.html')))
+            ? network().catch(() => caches.match(request, { ignoreSearch: true }).then((cached) => cached || caches.match('./index.html')))
             : caches.match(request).then((cached) => cached || network())
     );
 });
@@ -282,7 +287,7 @@ export function buildAimManifest() {
         scope: './',
         display: 'standalone',
         display_override: ['standalone', 'browser'],
-        background_color: '#ffffff',
+        background_color: PWA_THEME_COLOR,
         theme_color: PWA_THEME_COLOR,
         lang: 'en-US',
         icons: [
@@ -304,8 +309,13 @@ export function buildAimPrecache(downloadedFiles) {
     ])];
 }
 
-async function addPwaSupport(stagingDir, downloadedFiles, downloadedAt) {
+export async function addAimPwaSupport(stagingDir: string, downloadedFiles: string[], downloadedAt: string) {
+    const fonts = await copyReaderFonts(path.join(stagingDir, 'vendor'));
+    await fs.writeFile(path.join(stagingDir, 'aim-theme.css'), AIM_THEME_CSS);
+    await fs.writeFile(path.join(stagingDir, 'aim-tree.js'), AIM_TREE_JS);
+    const themeFiles = ['aim-theme.css', 'aim-tree.js', ...fonts.map(file => `vendor/${path.basename(file)}`)];
     const pwaFiles = [
+        ...themeFiles,
         'manifest.webmanifest',
         'service-worker.js',
         'icons/aim-icon.svg',
@@ -327,7 +337,7 @@ async function addPwaSupport(stagingDir, downloadedFiles, downloadedAt) {
     const manifest = buildAimManifest();
     await fs.writeFile(path.join(stagingDir, 'manifest.webmanifest'), `${JSON.stringify(manifest, null, 2)}\n`);
 
-    const precache = buildAimPrecache(downloadedFiles);
+    const precache = buildAimPrecache([...downloadedFiles, ...themeFiles]);
     const cacheVersion = downloadedAt.replace(/\D/g, '');
     await fs.writeFile(
         path.join(stagingDir, 'service-worker.js'),
@@ -335,18 +345,20 @@ async function addPwaSupport(stagingDir, downloadedFiles, downloadedAt) {
     );
 
     const pwaMarker = '<!-- AIM PWA support -->';
+    const edition = aimEdition(await fs.readFile(path.join(stagingDir, 'index.html'), 'utf8'));
     for (const file of downloadedFiles.filter((candidate) => candidate.endsWith('.html'))) {
         const filePath = path.join(stagingDir, file);
         let html = await fs.readFile(filePath, 'utf8');
         if (html.includes(pwaMarker)) continue;
 
         const manifestRef = relativeOutputReference(file, 'manifest.webmanifest');
+        const faviconRef = relativeOutputReference(file, 'icons/aim-icon.svg');
         const iconRef = relativeOutputReference(file, 'icons/apple-touch-icon.png');
         const workerRef = relativeOutputReference(file, 'service-worker.js');
         const head = `${pwaMarker}
 <link rel="manifest" href="${manifestRef}">
+<link rel="icon" href="${faviconRef}" type="image/svg+xml" sizes="any">
 <link rel="apple-touch-icon" href="${iconRef}">
-<meta name="theme-color" content="${PWA_THEME_COLOR}">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -363,6 +375,7 @@ if ('serviceWorker' in navigator) {
         if (!/<\/head>/i.test(html) || !/<\/body>/i.test(html)) {
             throw new Error(`Cannot add PWA metadata to ${file}`);
         }
+        html = applyAimTheme(html, file, edition);
         html = html.replace(/<\/head>/i, `${head}</head>`);
         html = html.replace(/<\/body>/i, `${worker}</body>`);
         await fs.writeFile(filePath, html);
@@ -410,7 +423,7 @@ async function downloadAim({ baseUrl, output, concurrency, clean }) {
     const stagingDir = await fs.mkdtemp(path.join(parentDir, `.${path.basename(outputPath)}-download-`));
     const seedUrl = new URL('index.html', baseUrl);
     const pending: string[] = [seedUrl.href];
-    const seen = new Set();
+    const seen = new Set<string>();
     let downloaded = 0;
     let totalBytes = 0;
     let backupPath = null;
@@ -461,7 +474,7 @@ async function downloadAim({ baseUrl, output, concurrency, clean }) {
         const downloadedAt = new Date().toISOString();
         const localSearch = await addLocalSearchSupport(stagingDir, [...seen]);
         const siteFiles = [...seen, ...localSearch.searchFiles];
-        const pwaFiles = await addPwaSupport(stagingDir, siteFiles, downloadedAt);
+        const pwaFiles = await addAimPwaSupport(stagingDir, siteFiles, downloadedAt);
         const manifest = {
             source: baseUrl.href,
             downloadedAt,

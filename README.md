@@ -204,11 +204,19 @@ For a fully local FAR build, provide `--source-xml`, `--ntsb-xml`, and `--tsa-xm
 
 ## AIM mirror
 
+The primary site for the [AIM reader](https://aim.zlayer.fly/) is `aim.zlayer.fly`. Its aircraft and open manual distinguish it from FAR's aircraft and scales. Both apps use the same navy and ivory palette for their icons.
+
 npm run build:aim downloads the FAA AIM HTML pages and same-site assets into dist/aim/. It rewrites local links so the mirror can be browsed from its index.html entry point, replaces the FAA-hosted search form with an offline full-text search of the downloaded manual, and adds install metadata, icons, and a service worker.
 
-The service worker precaches the complete mirror, including all figures under images/, so the installed AIM remains fully illustrated while offline.
+Each build applies the FAR reader's B612 typography, light and dark palettes, and navigation controls to the downloaded pages and local search. AIM starts in light mode and remembers its own **Light** or **Dark** setting when browser storage is available. On narrow screens, the menu opens the chapter list and search. The numbered chapter links are also on the home page.
 
-The mirror preserves external links such as FAA publications and Google-hosted fonts. Like FAR search, AIM search indexes its generated corpus in the browser with the bundled MiniSearch library; it stays inside the mirror and also works when the files are opened directly from disk. Service-worker installation requires localhost or HTTPS; opening the file directly from disk cannot register it.
+The mirror keeps the FAA's paragraph anchors, list numbering, illustrations and external publication links. The service worker caches the complete manual, including the figures under `images/`, the reader stylesheet and the local fonts under `vendor/`. The reader does not request Google Fonts.
+
+Nested paragraphs start collapsed. Use **+** or **−** beside an item, or **Expand** and **Collapse** above the list to change all its branches. Opening a paragraph from search expands its contents. Links to individual items open the enclosing branches. Printing includes the full text, and all lists remain readable with JavaScript disabled.
+
+Type a paragraph number, topic or phrase to see matching passages in the sidebar. Press **Enter** to open the first match, or choose **×** to return to the chapter list. The magnifying glass opens a separate results page whose URL includes the query. Existing `search.html?query=…` bookmarks still work.
+
+The sidebar loads the bundled MiniSearch library and index on the first search. Search also works when you open the files directly from disk. Service worker installation requires localhost or HTTPS.
 
 Options are available with:
 

@@ -67,4 +67,17 @@ export const LOCAL_SEARCH_CLIENT_CORE_JS = `
     if (end < value.length) result += '…';
     return result;
   }
+
+  function fillSidebarResult(container, title, context, snippet) {
+    function add(field, value) {
+      if (!value) return;
+      var line = document.createElement('span');
+      line.className = 'search-result-' + field;
+      line.textContent = value;
+      container.appendChild(line);
+    }
+    add('title', title);
+    add('context', context);
+    add('snippet', snippet);
+  }
 `;

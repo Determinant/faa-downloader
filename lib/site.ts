@@ -1,5 +1,6 @@
 import fs from 'fs/promises';
 import path from 'path';
+import { FAR_FONTS } from './far-theme.ts';
 import {
     TREEVIEW_VENDOR_JS_SRC,
     TREEVIEW_VENDOR_JS_DST,
@@ -14,6 +15,20 @@ async function ensureTreeViewVendorAssets(baseDir = '.') {
     await fs.mkdir(vendorDir, { recursive: true });
     await fs.copyFile(TREEVIEW_VENDOR_JS_SRC, path.join(vendorDir, path.basename(TREEVIEW_VENDOR_JS_DST)));
     await fs.copyFile(TREEVIEW_VENDOR_CSS_SRC, path.join(vendorDir, path.basename(TREEVIEW_VENDOR_CSS_DST)));
+}
+
+export async function copyReaderFonts(vendorDir: string) {
+    await fs.mkdir(vendorDir, { recursive: true });
+    const files: string[] = [];
+    const fontRoot = 'node_modules/@fontsource/b612';
+    for (const { file } of FAR_FONTS) {
+        const dest = path.join(vendorDir, file);
+        await fs.copyFile(path.join(fontRoot, 'files', file), dest);
+        files.push(dest);
+    }
+    const license = path.join(vendorDir, 'B612-LICENSE.txt');
+    await fs.copyFile(path.join(fontRoot, 'LICENSE'), license);
+    return [...files, license];
 }
 
 async function readMiniSearchVendorAsset() {
