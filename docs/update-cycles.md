@@ -17,7 +17,7 @@ application. All commands build local output. Publication is a separate step.
 For example, on 2026-12-21 the active AIRAC edition was 2612, starting
 November 26. Its d-TPP catalog used October 29 regional books, the November 26
 change notice and supplemental pages. Its Chart Supplement catalog referenced
-the October 29 edition. The raster edition also began October 29. The next
+the October 29 edition. The raster edition also began October 29. The following
 AIRAC edition, 2613, starts December 24 at 09:01 UTC. Advance publication
 lets the builder validate inputs ahead of that date without activating them.
 
@@ -56,9 +56,9 @@ can use a prepared AQ export or initially omit that optional feed.
 ## Monthly readers
 
 Run `npm run build:reader -- --product=far` or use `--product=aim`.
-The FAR job needs the release renderer with `--release-dir`,
-`--graphics-zip` and `--supplement-date`. The deployment pins this
-renderer separately while it is absent from the application commit.
+Both jobs use the [reader builders](readers.md) from the application commit.
+FAR runs on day 1 and AIM on day 2 of each month. The FAR job supplies
+`--release-dir`, `--graphics-zip` and the independent Title 49 date to the renderer.
 The host passes the fingerprint of the verified live release via
 `--published=HASH`. A match skips rendering. Staged files and the
 private input inventory live in `dist/readers/PRODUCT/`. The host validates
@@ -70,9 +70,13 @@ The displayed dates are from the upstream documents.
 Manual `npm run check:updates -- --product=far` and `--product=aim` remain
 available for diagnostics. Their `dist/checks/` reports and `--reviewed`
 acknowledgements cannot activate or suppress a monthly release.
-The manual AIM check covers HTML only. The monthly scan also checks assets.
+Both paths use the same source fingerprints. AIM checks crawl the publication
+and include linked assets, even when the edition and URLs stay the same.
+Verified binaries with strong ETags can be reused. A manual scan can take
+as much network work as the monthly check. It skips rendering and leaves
+the staged site intact. A prior HTML-only acknowledgement may need renewal.
 
-## Manual products and inputs
+## Maintenance and manual work
 
 Monthly `--product=maintenance` checks the public terrain inventory, WMM
 validity and AQ storage. The scheduled `--prune-private` option applies
@@ -82,7 +86,7 @@ entirely manual. It is never read, rebuilt or published by these jobs.
 | Product or input | Trigger for review | Refresh and verify |
 | --- | --- | --- |
 | FAR | Compare the [eCFR title dates](https://www.ecfr.gov/api/versioner/v1/titles.json) for 14 and 49 independently. The check hashes the selected XML when dates advance and the GovInfo ZIP when its validators change. | Run `build:far` with a fresh `--release-dir`. Record the actual XML and graphics inputs, review [rendering regressions](far-regression.md) and publish only the release. Annual CFR follows the chosen year and each title's edition date. |
-| AIM | Check the FAA [effective date and change number](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/index.html) and the HTML pages linked by the contents. Compare the main publication markup independently of injected delivery scripts. The monthly job hashes same-URL assets, reusing verified binary inputs with strong ETags. | Run `build:aim`. Check the displayed edition, search, figures and worker precache. Exclude `download-manifest.json` and sibling backups. Unchanged binary assets can share copy-on-write storage on supported filesystems. The download time records retrieval. |
+| AIM | Check the FAA [effective date and change number](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/index.html) and the HTML pages linked by the contents. Compare the main publication markup independently of injected delivery scripts. Both checks hash same-URL assets, reusing verified binary inputs with strong ETags. | Run `build:aim`. Check the displayed edition, search, figures and worker precache. Exclude `download-manifest.json` and sibling backups. Unchanged binary assets can share copy-on-write storage on supported filesystems. The download time records retrieval. |
 | [Terrain](terrain.md) | Compare the USGS current inventory with published provenance monthly. A missing XML validator requires review. Review changes to `data/terrain-regions.json` separately. | Run online `build:terrain` for the complete intended coverage. Check the source list, XML metadata and both maximum and surface grids. Estimate, offline and reuse modes cannot check upstream freshness. |
 | [Glide](glide.md) | Manually verify source inventories and changes to rules before starting a new analysis. Review releases of elevation, cover, vegetation, mapping and hazard inputs manually. A DOF refresh alone leaves existing candidates unchanged. | Run `build:glide` for fresh analysis. Use `--refresh-sources` for corrected cached subsets. Preserve the input inventory, review coverage and stage shared packages separately. Assembly-only and packaging runs reuse analysis. |
 | WMM | Verify the bundled coefficients monthly and flag the last 180 days of validity. WMM-2025 is valid up to 2030-01-01 exclusive in the [model export](../lib/nav/magnetic-model.ts). | Review the replacement coefficients, expected hash, model metadata and validity dates before expiry. Bump the nav builder version when changing bundled inputs and rebuild nav. |
