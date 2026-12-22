@@ -450,6 +450,7 @@ async function discoverVfr(context: DiscoveryContext): Promise<{
 }
 
 export async function discoverCharts(options: {
+    product?: 'raster' | 'cs' | 'tpp';
     fetch?: typeof globalThis.fetch;
     today?: string;
 } = {}): Promise<ChartGroup[]> {
@@ -459,26 +460,27 @@ export async function discoverCharts(options: {
         fetch: options.fetch ?? globalThis.fetch,
         today
     };
-    const [supplements, terminalProcedures, ifrEnroute, vfr] = await Promise.all([
-        discoverChartSupplements(context),
-        discoverTerminalProcedures(context),
-        discoverIfrEnroute(context),
-        discoverVfr(context)
-    ]);
-    const requiredRasterGroups = [
-        { prefix: 'ifr-enroute-low', files: ifrEnroute.low },
-        { prefix: 'ifr-enroute-high', files: ifrEnroute.high },
-        { prefix: 'vfr-sectional', files: vfr.sectional },
-        { prefix: 'vfr-terminal', files: vfr.terminal }
-    ];
     const { effectiveDate } = airacCycleForDate(today);
     const base = majorCycleEffectiveDate(today);
-    const groups = [
-        { prefix: 'cs', files: supplements },
-        { prefix: 'tpp', files: terminalProcedures },
-        ...requiredRasterGroups
-    ];
-    if (effectiveDate !== base) terminalProcedures.CN ??= {};
+    const product = options.product;
+    const groups: ChartGroup[] = [];
+    if (product !== 'raster') {
+        const supplements = await discoverChartSupplements(context);
+        // The Pacific TPP book is published as a Chart Supplement.
+        groups.push({ prefix: 'cs', files: product === 'tpp' ? { PAC: supplements.PAC } : supplements });
+    }
+    if (!product || product === 'tpp') {
+        const files = await discoverTerminalProcedures(context);
+        if (effectiveDate !== base) files.CN ??= {};
+        groups.push({ prefix: 'tpp', files });
+    }
+    if (!product || product === 'raster') {
+        const [ifr, vfr] = await Promise.all([discoverIfrEnroute(context), discoverVfr(context)]);
+        groups.push({ prefix: 'ifr-enroute-low', files: ifr.low },
+            { prefix: 'ifr-enroute-high', files: ifr.high },
+            { prefix: 'vfr-sectional', files: vfr.sectional },
+            { prefix: 'vfr-terminal', files: vfr.terminal });
+    }
     const missing = groups.flatMap(({ prefix, files }) =>
         Object.entries(files).flatMap(([region, listing]) => {
             const expected = prefix === 'tpp' && region === 'CN' ? effectiveDate : base;

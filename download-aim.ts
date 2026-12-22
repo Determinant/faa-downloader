@@ -10,7 +10,9 @@ import { AIM_THEME_CSS, aimEdition, applyAimTheme } from './lib/aim-theme.ts';
 import { AIM_TREE_JS } from './lib/aim-tree.ts';
 import { FAR_CANVAS } from './lib/far-theme.ts';
 import { copyReaderFonts } from './lib/site.ts';
-import { relativeOutputReference } from './lib/fs-utils.ts';
+import { relativeOutputReference, writeFileAtomic } from './lib/fs-utils.ts';
+import { matchesFile, readJson } from './lib/build-cache.ts';
+import { createHash } from 'node:crypto';
 import { mapWithConcurrency } from './lib/concurrency.ts';
 
 const DEFAULT_BASE_URL = 'https://www.faa.gov/air_traffic/publications/atpubs/aim_html/';
@@ -384,19 +386,33 @@ if ('serviceWorker' in navigator) {
     return pwaFiles;
 }
 
-async function fetchResource(url) {
+async function fetchResource(url, cache?: string) {
+    // Only strong validators can substitute for fetching a binary again.
+    const cacheFile = cache && /\.(png|svg|jpg|gif|woff2?)$/i.test(url.pathname)
+        ? path.join(cache, createHash('sha256').update(url.href).digest('hex')) : undefined;
+    const prior = cacheFile && await readJson(cacheFile + '.json') as { etag?: string; contentType: string };
+    const tag = prior?.etag && /^"[^"]+"$/.test(prior.etag) && await matchesFile(cacheFile, prior) ? prior.etag : undefined;
     let lastError;
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt += 1) {
         try {
             const response = await fetch(url, {
-                headers: { 'user-agent': 'faa-regs AIM mirror/1.0' },
+                headers: { 'user-agent': 'faa-regs AIM mirror/1.0', ...(tag ? { 'if-none-match': tag } : {}) },
                 signal: AbortSignal.timeout(60_000)
             });
+            if (tag && response.status === 304) {
+                return { bytes: await fs.readFile(cacheFile), contentType: prior.contentType };
+            }
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            return {
-                bytes: new Uint8Array(await response.arrayBuffer()),
-                contentType: response.headers.get('content-type') || ''
-            };
+            const bytes = new Uint8Array(await response.arrayBuffer());
+            const contentType = response.headers.get('content-type') || '';
+            const etag = response.headers.get('etag');
+            if (cacheFile && etag && /^"[^"]+"$/.test(etag)) {
+                await fs.mkdir(cache, { recursive: true });
+                await writeFileAtomic(cacheFile, bytes);
+                await writeFileAtomic(cacheFile + '.json', JSON.stringify({ etag, contentType, bytes: bytes.length,
+                    sha256: createHash('sha256').update(bytes).digest('hex') }));
+            }
+            return { bytes, contentType };
         } catch (error) {
             lastError = error;
             if (attempt < MAX_RETRIES) await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
@@ -426,7 +442,9 @@ export async function writeAimAsset(destination: string, bytes: Uint8Array, prev
     await fs.writeFile(destination, bytes);
 }
 
-async function downloadAim({ baseUrl, output, concurrency, clean }) {
+export async function downloadAim({ baseUrl, output, concurrency, clean, cache = undefined, inspect = undefined }:
+    { baseUrl: URL; output: string; concurrency: number; clean: boolean; cache?: string;
+        inspect?: (directory: string, files: string[]) => Promise<boolean> }) {
     const outputPath = path.resolve(output);
     const parentDir = path.dirname(outputPath);
     let outputExists = true;
@@ -464,7 +482,7 @@ async function downloadAim({ baseUrl, output, concurrency, clean }) {
             }
 
             const results = await mapWithConcurrency(batch, concurrency, async ({ url, filePath }): Promise<DownloadResult> => {
-                const resource = await fetchResource(url);
+                const resource = await fetchResource(url, cache);
                 const text = isTextResource(url, resource.contentType)
                     ? new TextDecoder().decode(resource.bytes)
                     : null;
@@ -493,6 +511,10 @@ async function downloadAim({ baseUrl, output, concurrency, clean }) {
             console.log(`Downloaded ${downloaded} file${downloaded === 1 ? '' : 's'} (${(totalBytes / 1048576).toFixed(1)} MiB)`);
         }
 
+        if (inspect && !await inspect(stagingDir, [...seen].sort())) {
+            await fs.rm(stagingDir, { recursive: true, force: true });
+            return;
+        }
         const downloadedAt = new Date().toISOString();
         const localSearch = await addLocalSearchSupport(stagingDir, [...seen]);
         const siteFiles = [...seen, ...localSearch.searchFiles];

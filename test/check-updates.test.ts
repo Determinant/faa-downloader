@@ -3,7 +3,9 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { aimPageDigest, checkUpdates, terrainChanges } from '../tools/check-updates.ts';
+import { aimSnapshot } from '../tools/build-reader.ts';
+import { downloadAim } from '../download-aim.ts';
+import { aimPageDigest, checkFar, checkUpdates, terrainChanges } from '../tools/check-updates.ts';
 import type { TerrainInput, TerrainProduct } from '../lib/terrain-source.ts';
 
 async function fixture(t: TestContext) {
@@ -71,4 +73,61 @@ test('terrain checks distinguish XML-only corrections, new tiles and removed til
     current[0] = { ...current[0], metadata: { ...current[0].metadata, etag: '2' } };
     assert.deepEqual(terrainChanges(previous, current).changed, ['a', 'new']);
     assert.throws(() => terrainChanges(previous, [current[0], current[0]]), /Invalid terrain inventory/);
+});
+
+test('scheduled FAR shares one date lookup and repairs missing or corrupt inputs even on a warm check', async t => {
+    const dir = await fixture(t);
+    let titles = 0, xml = 0, graphics = 0;
+    t.mock.method(globalThis, 'fetch', async (url, init) => {
+        if (url.endsWith('titles.json')) {
+            titles++;
+            return Response.json({ titles: [14, 49].map(number => ({ number, up_to_date_as_of: '2026-11-26' })) });
+        }
+        if (url.includes('graphics.zip')) {
+            if (init.method !== 'HEAD') graphics++;
+            return new Response(init.method === 'HEAD' ? null : Buffer.from([80, 75, 3, 4]),
+                { headers: { 'last-modified': 'Mon, 14 Dec 2026 22:21:26 GMT', 'content-length': '4' } });
+        }
+        xml++;
+        return new Response('<DIV1>content</DIV1>');
+    });
+    const first = await checkFar(undefined, dir);
+    assert.deepEqual(await checkFar(first, dir), first);
+    assert.deepEqual([titles, xml, graphics], [2, 3, 1]);
+    await fs.writeFile(path.join(dir, '14.xml'), 'damaged');
+    await fs.writeFile(path.join(dir, 'graphics.zip'), '1234');
+    assert.deepEqual(await checkFar(first, dir), first);
+    assert.deepEqual([titles, xml, graphics], [3, 4, 2]);
+});
+
+test('AIM monthly scan reuses validated assets and detects a same-URL change before rendering', async t => {
+    const dir = await fixture(t);
+    let version = 'a', cached = 0;
+    t.mock.method(globalThis, 'fetch', async (url, init) => {
+        if (String(url).endsWith('index.html')) return new Response(
+            '<main><div class="publication-info-left"><p>Effective: 7/9/2026</p></div><a href="chapter.html">A</a></main>');
+        if (String(url).endsWith('chapter.html')) return new Response('<main><img src="figure.svg"></main>');
+        const etag = '"' + version + '"';
+        if (init.headers['if-none-match'] === etag) {
+            cached++;
+            return new Response(null, { status: 304 });
+        }
+        return new Response('<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><title>' +
+            version + '</title></svg>', { headers: { etag, 'content-type': 'image/svg+xml' } });
+    });
+    const snapshots = [];
+    const scan = () => downloadAim({ baseUrl: new URL('https://example.org/aim_html/'),
+        output: path.join(dir, 'site'), cache: path.join(dir, 'cache'), concurrency: 2, clean: false,
+        async inspect(directory, files) {
+            snapshots.push(await aimSnapshot(directory, files));
+            return false;
+        } });
+    await scan(); await scan();
+    assert.equal(cached, 1);
+    version = 'b';
+    await scan();
+    assert.deepEqual(snapshots[0], snapshots[1]);
+    assert.deepEqual(snapshots[0].pages, snapshots[2].pages);
+    assert.notDeepEqual(snapshots[0].assets, snapshots[2].assets);
+    await assert.rejects(fs.access(path.join(dir, 'site')), /ENOENT/);
 });

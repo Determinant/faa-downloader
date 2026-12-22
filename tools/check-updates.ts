@@ -3,17 +3,18 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { isDeepStrictEqual, parseArgs } from 'node:util';
+import { parseArgs } from 'node:util';
 import { JSDOM } from 'jsdom';
 import { findReferences } from '../download-aim.ts';
 import { aimEdition } from '../lib/aim-theme.ts';
-import { readJson, readVerifiedJson, buildFingerprint } from '../lib/build-cache.ts';
+import { readJson, readVerifiedJson, buildFingerprint, matchesFile } from '../lib/build-cache.ts';
+import { pruneChartCycles, DEFAULT_RETAIN_CHART_CYCLES } from '../lib/chart-retention.ts';
+import { faaEffectiveDate } from '../lib/faa-effective-date.ts';
 import { mapWithConcurrency } from '../lib/concurrency.ts';
 import { FAR_SUPPLEMENTS } from '../lib/far-supplements.ts';
-import { writeFileAtomic } from '../lib/fs-utils.ts';
-import { GLIDE_RULES } from '../lib/glide-model.ts';
+import { writeFileAtomic, sha256File } from '../lib/fs-utils.ts';
 import { buildMagneticModel } from '../lib/magnetic-model.ts';
-import { fetchEcfrChapterXml, resolveLatestDateForTitle } from '../lib/sources.ts';
+import { fetchEcfrChapterXml, resolveTitleDates } from '../lib/sources.ts';
 import { discoverTerrainProducts, type TerrainProduct, type TerrainInput } from '../lib/terrain-source.ts';
 
 const sha = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
@@ -54,14 +55,22 @@ async function checkAim() {
 type FarSnapshot = { dates: Record<number, string>; xml: Record<string, string>; graphics: {
     modified: string; bytes: number; sha256: string } };
 
-async function checkFar(previous?: FarSnapshot): Promise<FarSnapshot> {
-    const dates = { 14: await resolveLatestDateForTitle(14), 49: await resolveLatestDateForTitle(49) };
+export async function checkFar(previous?: FarSnapshot, cache?: string): Promise<FarSnapshot> {
+    const dates = await resolveTitleDates([14, 49]);
+    if (cache) await fs.mkdir(cache, { recursive: true });
     const xml: Record<string, string> = {};
     for (const source of [{ title: 14, chapter: 'I', part: '' }, ...FAR_SUPPLEMENTS.map(s => ({ ...s, title: 49 }))]) {
         const key = [source.title, source.chapter, source.part].filter(Boolean).join('/');
         const date = dates[source.title];
-        xml[key] = previous?.dates[source.title] === date && previous.xml[key] ? previous.xml[key]
-            : sha(await fetchEcfrChapterXml({ ...source, date }));
+        const file = cache && path.join(cache, (source.part || '14') + '.xml');
+        const prior = previous?.dates[source.title] === date && previous.xml[key];
+        if (prior && (!file || await sha256File(file).catch(() => '') === prior)) {
+            xml[key] = prior;
+        } else {
+            const content = await fetchEcfrChapterXml({ ...source, date });
+            xml[key] = sha(content);
+            if (file) await writeFileAtomic(file, content);
+        }
     }
     const head = await request(graphics, 'HEAD');
     const modified = head.headers.get('last-modified'), bytes = Number(head.headers.get('content-length'));
@@ -69,10 +78,13 @@ async function checkFar(previous?: FarSnapshot): Promise<FarSnapshot> {
         throw new Error('Missing GovInfo graphics metadata');
     }
     let sha256 = previous?.graphics?.sha256;
-    if (!sha256 || previous.graphics.modified !== modified || previous.graphics.bytes !== bytes) {
+    const archive = cache && path.join(cache, 'graphics.zip');
+    if (!sha256 || previous.graphics.modified !== modified || previous.graphics.bytes !== bytes ||
+        (archive && !await matchesFile(archive, { sha256, bytes }))) {
         const zip = Buffer.from(await (await request(graphics)).arrayBuffer());
         if (zip.length !== bytes || zip.readUInt32LE(0) !== 0x04034b50) throw new Error('Invalid GovInfo graphics archive');
         sha256 = sha(zip);
+        if (archive) await writeFileAtomic(archive, zip);
     }
     return { dates, xml, graphics: { modified, bytes, sha256 } };
 }
@@ -92,28 +104,20 @@ export function terrainChanges(previous: Omit<TerrainInput, 'file'>[], current: 
     return { total: ids.size, changed: changed.map(s => s.id), removed: [...before.keys()].filter(id => !ids.has(id)) };
 }
 
-async function provenance(root: string, family: 'terrain' | 'glide') {
-    const directory = path.join(root, family);
+async function provenance(root: string) {
+    const directory = path.join(root, 'terrain');
     const manifest = JSON.parse(await fs.readFile(path.join(directory, 'manifest.json'), 'utf8'));
     const { file, sha256, bytes, byteLength } = manifest.provenance;
     if (path.basename(file) !== file) throw new Error('Invalid provenance path');
     const data = await readVerifiedJson(path.join(directory, file), { sha256, bytes: bytes ?? byteLength });
-    if (!data) throw new Error(`Invalid ${family} provenance`);
-    return { manifest, data: data as {
-        sources?: Omit<TerrainInput, 'file'>[]; recovery?: { sourceInventoryAvailable?: boolean };
-        regions?: { sources: Record<string, { sha256: string; bytes: number }[]> }[];
-    } };
+    if (!data) throw new Error(`Invalid terrain provenance`);
+    return data as { sources: TerrainInput[] };
 }
 
 async function maintenance(output: string, origin: string, checkedAt: string) {
     const regions = JSON.parse(await fs.readFile(new URL('../data/terrain-regions.json', import.meta.url), 'utf8'));
-    const elevation = await provenance(origin, 'terrain'), glide = await provenance(origin, 'glide');
-    const terrain = terrainChanges(elevation.data.sources, await discoverTerrainProducts(regions));
-    const sourceInventoryAvailable = glide.data.recovery?.sourceInventoryAvailable !== false &&
-        Boolean(glide.data.regions?.length) && glide.data.regions.every(region => region.sources &&
-            Object.keys(region.sources).length && Object.values(region.sources).every(assets =>
-                assets.every(asset => /^[a-f0-9]{64}$/.test(asset.sha256) && asset.bytes > 0)));
-    const rulesChanged = !isDeepStrictEqual(glide.manifest.rules, GLIDE_RULES);
+    const elevation = await provenance(origin);
+    const terrain = terrainChanges(elevation.sources, await discoverTerrainProducts(regions));
     const { model, validFrom, validUntil } = await buildMagneticModel(checkedAt.slice(0, 10));
     const aq = { snapshots: 0, bytes: 0 };
     const directory = path.join(output, 'route-history');
@@ -127,9 +131,8 @@ async function maintenance(output: string, origin: string, checkedAt: string) {
     }
     const review = [];
     if (terrain.changed.length || terrain.removed.length) review.push('terrain');
-    if (!sourceInventoryAvailable || rulesChanged) review.push('glide');
     if (checkedAt < validFrom || Date.parse(validUntil) - Date.parse(checkedAt) <= 180 * 86400000) review.push('wmm');
-    return { checkedAt, terrain, glide: { generatedAt: glide.manifest.generatedAt, sourceInventoryAvailable, rulesChanged },
+    return { checkedAt, terrain,
         magnetic: { model, validFrom, validUntil }, aq, review };
 }
 
@@ -158,7 +161,16 @@ export async function checkUpdates({ output, product, origin = path.join(output,
 
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
     const { values } = parseArgs({ options: { output: { type: 'string', default: 'dist' }, origin: { type: 'string' },
-        product: { type: 'string' }, reviewed: { type: 'string' }, help: { type: 'boolean', short: 'h' } } });
+        product: { type: 'string' }, 'prune-private': { type: 'boolean' }, reviewed: { type: 'string' }, help: { type: 'boolean', short: 'h' } } });
     if (values.help) console.log('npm run check:updates -- --product=far|aim|maintenance [--origin=CHARTS] [--reviewed=HASH]');
-    else await checkUpdates({ ...values, product: values.product });
+    else {
+        if (values['prune-private'] && (values.product !== 'maintenance' || !values.origin ||
+            path.resolve(values.origin) === path.resolve(values.output, 'charts'))) {
+            throw new Error('Private retention requires maintenance and a separate public origin');
+        }
+        await checkUpdates({ ...values, product: values.product });
+        if (values['prune-private']) {
+            await pruneChartCycles(values.output, DEFAULT_RETAIN_CHART_CYCLES, faaEffectiveDate());
+        }
+    }
 }

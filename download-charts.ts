@@ -4,7 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { faaEffectiveDate } from './lib/faa-effective-date.ts';
+import { airacCycleForDate, majorCycleEffectiveDate, faaEffectiveDate } from './lib/faa-effective-date.ts';
 import { pdfBookFolder } from './lib/pdf-layout.ts';
 import { acquireChartBuildLock } from './lib/chart-build-lock.ts';
 import { migratePdfBooks } from './clean-generated.ts';
@@ -51,6 +51,7 @@ type Options = {
     tile?: string;
     force: boolean;
     independentFeeds?: boolean;
+    product?: 'raster' | 'nav' | 'tpp' | 'cs';
     concurrency: number;
     tileConcurrency: number;
     regions?: string;
@@ -82,6 +83,13 @@ function parseArgs(argv: string[]): Options {
             options.regions = arg.slice('--regions='.length);
         } else if (arg.startsWith('--retain-cycles=')) {
             options.retainCycles = parseRetainChartCycles(arg.slice('--retain-cycles='.length));
+        } else if (arg.startsWith('--product=')) {
+            const product = arg.slice('--product='.length);
+            if (product !== 'raster' && product !== 'nav' && product !== 'tpp' && product !== 'cs') {
+                throw new Error('Choose raster, nav, tpp or cs');
+            }
+            options.product = product;
+            options.independentFeeds = true;
         } else if (arg === '--independent-feeds') {
             options.independentFeeds = true;
         } else if (arg === '--force') {
@@ -118,6 +126,7 @@ Downloads current FAA charts, produces spatial/zoom WebP MBTiles, and builds nav
 including the NOAA WMM geographic magnetic variation model and FAA daily obstacles.
 
 Options:
+  --product=NAME        Only raster, nav, tpp or cs. Uses prepared history for nav.
   --independent-feeds   Use prepared AQ history and leave DOF to its own job
   --output=DIR          Build root (default: dist)
   --tile=FILE           Convert one TIFF into the chart build cache
@@ -278,19 +287,54 @@ async function buildChartsLocked(options: Options): Promise<void> {
     const chartRoot = path.join(outputRoot, 'charts');
     const downloadRoot = path.join(outputRoot, 'zips');
 
-    // Pin and validate the XML before downloads/tiling can span an FAA rollover.
-    const preparedProcedures = await prepareProcedureCatalog({ output: outputRoot, today, requireComplete: true });
-
+    const { product } = options;
+    const { effectiveDate } = airacCycleForDate(today);
+    const procedures = !product || product === 'tpp'
+        ? await prepareProcedureCatalog({ output: outputRoot, today, requireComplete: true }) : undefined;
     await fs.mkdir(chartRoot, { recursive: true });
-    await fs.mkdir(downloadRoot, { recursive: true });
-    await migratePdfBooks(outputRoot);
-    await migrateChartSources(chartRoot);
+    if (!product) await migratePdfBooks(outputRoot);
+    if (!product || product === 'raster') {
+        await fs.mkdir(downloadRoot, { recursive: true });
+        await migrateChartSources(chartRoot);
+    }
+    if (product !== 'nav') {
+        const groups = await discoverCharts({ today, product });
+        await downloadChartFiles(groups, outputRoot, options.concurrency);
+        if (!product || product === 'raster') await buildRaster(options, today, groups);
+    }
+    if (!product || product === 'nav') {
+        await buildNasrData({ output: options.output, concurrency: options.concurrency, today,
+            retainCycles: options.retainCycles, prune: false, preparedHistory: !!product || options.independentFeeds });
+    }
+    if (procedures) {
+        const catalog = await procedures.build();
+        if (product && !catalog.associations) throw new Error('TPP requires matching navigation for ' + effectiveDate);
+    }
+    if (!product || product === 'cs') {
+        await buildChartSupplements({ output: options.output, effectiveDate, force: options.force, requireComplete: true });
+    }
+    if (product) {
+        // A private build may be ahead of the origin. Never infer public cycles from this tree.
+        const date = product === 'raster' ? majorCycleEffectiveDate(today) : effectiveDate;
+        const pointer = path.join(chartRoot, date, product === 'raster' ? 'mbtiles' : product,
+            product === 'cs' ? 'catalog.json' : 'manifest.json');
+        const receipt = path.join(outputRoot, 'checks', product + '.json');
+        await fs.mkdir(path.dirname(receipt), { recursive: true });
+        await writeFileAtomic(receipt, JSON.stringify({ product, date, sha256: await sha256File(pointer) }) + '\n');
+        return;
+    }
+    if (!options.independentFeeds) await buildObstacles({ output: options.output });
+    await pruneChartCycles(outputRoot, options.retainCycles, effectiveDate);
+    await buildChartCycles(options.output);
+    console.log(`Charts are ready under ${chartRoot}`);
+}
 
-    const groups = await discoverCharts({ today });
+async function buildRaster(options: Options, today: string, groups: ChartGroup[]) {
+    const outputRoot = path.resolve(options.output);
+    const chartRoot = path.join(outputRoot, 'charts');
     const rasterEditions = groups.flatMap(group => Object.values(group.files)
         .flatMap(listing => listing.current?.extractions ? [listing.current.date] : []));
     const rasterWindow = await productCycleWindow(outputRoot, 'mbtiles', options.retainCycles, today, rasterEditions);
-    await downloadChartFiles(groups, outputRoot, options.concurrency);
 
     await tileCharts(chartRoot, options.force, options.tileConcurrency, rasterWindow);
     for (const date of new Set(rasterEditions)) {
@@ -303,14 +347,6 @@ async function buildChartsLocked(options: Options): Promise<void> {
         }
     }
     await buildChartPackages(options.output, options.regions, options.force, rasterWindow);
-    await buildNasrData({ output: options.output, concurrency: options.concurrency, today,
-        retainCycles: options.retainCycles, prune: false, preparedHistory: options.independentFeeds });
-    const procedures = await preparedProcedures.build();
-    await buildChartSupplements({ output: options.output, effectiveDate: procedures.effectiveDate, force: options.force, requireComplete: true });
-    if (!options.independentFeeds) await buildObstacles({ output: options.output });
-    await pruneChartCycles(outputRoot, options.retainCycles, procedures.effectiveDate);
-    await buildChartCycles(options.output);
-    console.log(`Charts are ready under ${chartRoot}`);
 }
 
 async function main(): Promise<void> {
@@ -322,7 +358,7 @@ async function main(): Promise<void> {
         await tileMbtilesFromTiff(path.resolve(options.tile), options.force);
     } else {
         // Reject a bad region file before starting lengthy downloads or GDAL work.
-        await readOfflineRegions(options.regions);
+        if (!options.product || options.product === 'raster') await readOfflineRegions(options.regions);
         await buildCharts(options);
     }
 }

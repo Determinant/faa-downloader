@@ -1,6 +1,10 @@
 import fs from 'fs/promises';
 
 async function resolveLatestDateForTitle(titleNumber) {
+    return (await resolveTitleDates([titleNumber]))[titleNumber];
+}
+
+export async function resolveTitleDates(numbers: number[]): Promise<Record<number, string>> {
     const url = 'https://www.ecfr.gov/api/versioner/v1/titles.json';
     const res = await fetch(url);
     if (!res.ok) {
@@ -8,11 +12,13 @@ async function resolveLatestDateForTitle(titleNumber) {
     }
     const payload = await res.json();
     const titles = payload?.titles || [];
-    const title = titles.find(item => Number(item.number) === Number(titleNumber));
-    if (!title?.up_to_date_as_of) {
-        throw new Error(`Could not resolve up_to_date_as_of for title ${titleNumber}`);
-    }
-    return title.up_to_date_as_of;
+    return Object.fromEntries(numbers.map(number => {
+        const date = titles.find(item => Number(item.number) === number)?.up_to_date_as_of;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+            throw new Error(`Could not resolve up_to_date_as_of for title ${number}`);
+        }
+        return [number, date];
+    }));
 }
 
 function looksLikeEcfrXml(payload) {

@@ -249,9 +249,10 @@ The builder does not expire those backups.
 
 npm run build:charts discovers the latest available FAA editions, downloads PDFs and ZIP archives, extracts the required GeoTIFFs, creates trimmed per-sheet WebP MBTiles, stitches spatial/zoom delivery packages, and builds the current NASR, geographic magnetic model, historical filed routes, d-TPP, Chart Supplement metadata, and daily obstacles. Airspace checking and preparation run separately with `npm run build:airspace`, so failures in either product do not block the other's build.
 
-Scheduled builds use `npm run build:charts -- --independent-feeds` with
-separate daily `build:history` and `build:obstacles` jobs. The national build
-checks the expected edition, all sheets and books and every book page target.
+Scheduled builds use separate `npm run build:charts -- --product=NAME` jobs
+for `nav`, `cs`, `tpp` and `raster`. History, airspace and obstacles run
+independently. See [update cycles](docs/update-cycles.md) for publication,
+monthly reader builds and manual products.
 
 The obstacle stage checks the FAA's daily snapshot on every normal chart build,
 reusing the downloaded ZIP only when its source ETag is unchanged. A daily run of

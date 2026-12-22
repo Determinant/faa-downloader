@@ -32,6 +32,7 @@
     "tools/glide-rebuild-chunks.ts",
     "tools/check-ifr-neatlines.ts",
     "tools/check-updates.ts",
+    "tools/build-reader.ts",
     "preview-glide.ts",
     "review-glide.ts",
     "build-chart-supplements.ts",

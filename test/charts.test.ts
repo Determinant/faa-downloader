@@ -532,6 +532,16 @@ test('chart discovery covers all selected PDF volumes and rasters in representat
     await assert.rejects(discoverCharts({ fetch, today: '2026-10-01' }), /cs\/SW.*tpp\/SW2.*tpp\/CN/);
     pages[terminalRoot + '2026-09-03/'] = pages[terminalRoot + '2026-09-03/'].replaceAll('absent.pdf', 'SW2.pdf');
     pages[terminalRoot + '2026-10-01/'] = '<a href="CN.pdf">CN.pdf</a>';
+    requested.length = 0;
+    const independent = await discoverCharts({ fetch, today: '2026-10-01', product: 'tpp' });
+    assert.deepEqual(Object.keys(independent[0].files), ['PAC']);
+    assert.ok(requested.every(url => url.startsWith(supplementsRoot) || url.startsWith(terminalRoot)));
+    requested.length = 0;
+    await discoverCharts({ fetch, today: '2026-10-01', product: 'raster' });
+    assert.ok(requested.every(url => url.includes('/visual/') || url.includes('/enroute/')));
+    requested.length = 0;
+    await assert.rejects(discoverCharts({ fetch, today: '2026-10-01', product: 'cs' }), /cs\/SW/);
+    assert.deepEqual(requested, [supplementsRoot]);
     // A subsequent full edition must not carry forward an old change notice.
     pages['https://aeronav.faa.gov/upload_313-d/terminal/'] += '<a href="2026-10-29/">2026-10-29</a>';
     pages['https://aeronav.faa.gov/upload_313-d/terminal/2026-10-29/'] =
