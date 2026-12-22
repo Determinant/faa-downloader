@@ -258,7 +258,7 @@ function decodeBranchLegs(records: string[], { id, group, index, continuations, 
             ...(['L', 'R'].includes(line[43]) ? { turn: line[43] as 'L' | 'R' } : {}),
             ...(magnetic !== undefined ? { magneticCourse: magnetic % 360 } : {}),
             ...(trueCourse !== undefined ? { trueCourse: trueCourse % 360 } : {}), ...(holdMinutes > 0 ? { holdMinutes } : {}),
-            ...(distance > 0 ? { distance } : {}), ...(center ? { center } : {}), ...(radiusNm > 0 ? { radiusNm } : {}) };
+            ...(distance !== undefined && distance > 0 ? { distance } : {}), ...(center ? { center } : {}), ...(radiusNm !== undefined && radiusNm > 0 ? { radiusNm } : {}) };
     });
 }
 

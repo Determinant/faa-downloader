@@ -1,11 +1,12 @@
 import { Worker, parentPort, workerData } from 'node:worker_threads';
+import { hasErrorCode } from '../shared/errors.ts';
 import { mapWithConcurrency, parseConcurrency } from '../shared/concurrency.ts';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { gzipSync } from 'node:zlib';
 import { acquireChartBuildLock } from '../shared/chart-build-lock.ts';
-import { buildFingerprint, readCachedJson, writeCachedJson } from '../shared/build-cache.ts';
+import { buildFingerprint, isRecord, readCachedJson, writeCachedJson } from '../shared/build-cache.ts';
 import { loadTerrainInputs, USGS_TERRAIN_SOURCE } from './terrain-source.ts';
 import { intersects, renderTerrainBatch, terrainBatchBounds, terrainBatches, terrainGdalVersion } from './terrain-raster.ts';
 import { sha256File, writeFileAtomic } from '../shared/fs-utils.ts';
@@ -28,7 +29,7 @@ const shardKey = (a: Pick<TerrainArchive, 'zoom' | 'x' | 'y'>) => `${a.zoom}/${M
 const digest = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex');
 const archiveKey = (a: Pick<TerrainArchive, 'zoom' | 'x' | 'y'>) => `${a.zoom}/${a.x}/${a.y}`;
 
-async function pruneTerrainFiles(directory: string, files: ReadonlySet<string>): Promise<void> {
+export async function pruneTerrainFiles(directory: string, files: ReadonlySet<string>): Promise<void> {
     for (const name of await fs.readdir(directory)) {
         if (/^[a-f0-9]{64}\.(?:dem|terrain|terrain-sources\.json)$/.test(name) && !files.has(name)) {
             await fs.rm(path.join(directory, name));
@@ -58,14 +59,14 @@ export function encodeTerrainArchive(zoom: number, x: number, y: number, grids: 
     return Buffer.concat([header, ...parts]);
 }
 
-function validFile(value: any): value is TerrainFile {
-    return value && /^[a-f0-9]{64}$/.test(value.sha256) && value.file === `${value.sha256}.dem` &&
-        Number.isSafeInteger(value.byteLength) && value.byteLength > 56 && value.byteLength <= 2 * 1024 * 1024;
+function validFile(value: unknown): value is TerrainFile {
+    return isRecord(value) && typeof value.sha256 === 'string' && /^[a-f0-9]{64}$/.test(value.sha256) && value.file === `${value.sha256}.dem` &&
+        typeof value.byteLength === 'number' && Number.isSafeInteger(value.byteLength) && value.byteLength > 56 && value.byteLength <= 2 * 1024 * 1024;
 }
-function validArchive(value: any): value is TerrainArchive {
-    return value && Number.isInteger(value.zoom) && value.zoom >= 1 && value.zoom <= TERRAIN_MAX_ZOOM &&
-        Number.isInteger(value.x) && value.x >= 0 && value.x % 2 === 0 && value.x < terrainGridSize(value.zoom).columns &&
-        Number.isInteger(value.y) && value.y >= 0 && value.y % 2 === 0 && value.y < terrainGridSize(value.zoom).rows &&
+function validArchive(value: unknown): value is TerrainArchive {
+    return isRecord(value) && typeof value.zoom === 'number' && Number.isInteger(value.zoom) && value.zoom >= 1 && value.zoom <= TERRAIN_MAX_ZOOM &&
+        typeof value.x === 'number' && Number.isInteger(value.x) && value.x >= 0 && value.x % 2 === 0 && value.x < terrainGridSize(value.zoom).columns &&
+        typeof value.y === 'number' && Number.isInteger(value.y) && value.y >= 0 && value.y % 2 === 0 && value.y < terrainGridSize(value.zoom).rows &&
         validFile(value.surface) && validFile(value);
 }
 
@@ -73,7 +74,7 @@ async function verifyArchive(directory: string, archive: TerrainFile): Promise<b
     try {
         const file = path.join(directory, archive.file);
         return (await fs.stat(file)).size === archive.byteLength && await sha256File(file) === archive.sha256;
-    } catch (error) { if (error.code !== 'ENOENT') throw error; return false; }
+    } catch (error) { if (!hasErrorCode(error, 'ENOENT')) throw error; return false; }
 }
 
 type BatchJob = {
@@ -239,7 +240,7 @@ export async function buildTerrain(output: string, regions: OfflineRegionDefinit
         const manifestFile = path.join(directory, 'manifest.json');
         let previous: TerrainManifest | undefined;
         try { previous = JSON.parse(await fs.readFile(manifestFile, 'utf8')); }
-        catch (error) { if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error; }
+        catch (error) { if (!hasErrorCode(error, 'ENOENT') && !(error instanceof SyntaxError)) throw error; }
         if (previous && typeof previous.generatedAt === 'string' && Number.isFinite(Date.parse(previous.generatedAt))) {
             const { generatedAt, ...oldContent } = previous;
             if (JSON.stringify(oldContent) === JSON.stringify(content)) {

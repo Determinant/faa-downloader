@@ -48,7 +48,7 @@ export async function buildAirspace(options: { output: string; sourceFile?: stri
     const target = path.join(output, 'charts', 'airspace'), receipt = path.join(cache, 'manifest.build.json');
     const manifestFile = path.join(target, 'manifest.json');
     const release = await acquireChartBuildLock(cache);
-    let work: string;
+    let work: string | undefined;
     try {
         let snapshot: unknown;
         if (options.sourceFile) {

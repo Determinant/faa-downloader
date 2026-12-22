@@ -18,6 +18,7 @@ export async function resolveGlideSources(inventory: GlideInventory, sourceFile:
             let file: string;
             if (asset.file) file = path.resolve(path.dirname(sourceFile), asset.file);
             else {
+                if (!asset.url) throw new Error(`Missing glide input location: ${asset.name}`);
                 const extension = path.extname(new URL(asset.url).pathname).toLowerCase();
                 if (!['.tif', '.tiff', '.geojson', '.json', '.gpkg'].includes(extension)) {
                     throw new Error(`Unsupported glide input: ${asset.url}`);
@@ -57,11 +58,12 @@ export async function resolveGlideSources(inventory: GlideInventory, sourceFile:
 export async function inspectGlideRaster(file: string, role: RasterRole): Promise<void> {
     const info = JSON.parse(await gdalCommand('gdalinfo', ['-json', '-noct', '-norat', file]));
     const band = info.bands?.[0], gt = info.geoTransform, crs = info.stac?.['proj:projjson'];
-    const axes = crs?.coordinate_system?.axis;
+    type Axis = { unit: string | { type: string; conversion_factor: number } };
+    const axes: Axis[] | undefined = crs?.coordinate_system?.axis;
     // Check horizontal axis units, not the ellipsoid's metre unit nested inside every CRS.
     const geographic = crs?.type === 'GeographicCRS' && axes?.length === 2 && axes.every(axis => axis.unit === 'degree');
     const metres = crs?.type === 'ProjectedCRS' && axes?.length === 2 && axes.every(axis => axis.unit === 'metre' ||
-        (axis.unit?.type === 'LinearUnit' && axis.unit.conversion_factor === 1));
+        (typeof axis.unit === 'object' && axis.unit?.type === 'LinearUnit' && axis.unit.conversion_factor === 1));
     const pixelM = gt && Math.max(Math.abs(gt[1]), Math.abs(gt[5])) * (geographic ? 111320 : 1);
     if (info.driverShortName !== 'GTiff' || info.bands?.length !== 1 ||
         !['Byte', 'Int16', 'UInt16', 'Int32', 'UInt32', 'Float32', 'Float64'].includes(band?.type) ||

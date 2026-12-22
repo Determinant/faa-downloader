@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { hasErrorCode } from '../shared/errors.ts';
 import { acquireChartBuildLock, recoverPendingChartLock } from '../shared/chart-build-lock.ts';
 import { pdfBookFolder } from './pdf-layout.ts';
 import { DEFAULT_RETAIN_CYCLES, isCycle, parseRetainCycles, productCycleWindow } from '../shared/cycle-retention.ts';
@@ -9,7 +10,7 @@ export { DEFAULT_RETAIN_CYCLES as DEFAULT_RETAIN_CHART_CYCLES, parseRetainCycles
 
 async function stat(file: string) {
     try { return await fs.lstat(file); }
-    catch (error: any) { if (error.code === 'ENOENT') return undefined; throw error; }
+    catch (error) { if (hasErrorCode(error, 'ENOENT')) return undefined; throw error; }
 }
 
 async function entries(directory: string) {
@@ -203,8 +204,8 @@ export async function pruneChartCycles(output: string, retainCycles: number, thr
         for (const file of removals) await fs.rm(file, { force: true });
         for (const release of releases.splice(0).reverse()) await release();
         for (const directory of [...emptyDirectories].sort((a, b) => b.length - a.length)) {
-            await fs.rmdir(directory).catch((error: any) => {
-                if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes(error.code)) throw error;
+            await fs.rmdir(directory).catch(error => {
+                if (!hasErrorCode(error, 'ENOENT', 'ENOTEMPTY', 'EEXIST')) throw error;
             });
         }
         if (removals.length) console.log(`Pruned ${removals.length} expired chart/cache files (retaining ${retainCycles} editions per product)`);

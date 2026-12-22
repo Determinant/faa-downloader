@@ -30,7 +30,7 @@ const paragraphNodeNames = new Set([
     'P', 'P2', 'FP', 'FP-1', 'FP-2', 'FP-DASH', 'FP1-2', 'PSPACE'
 ]);
 
-function getParagraphSummary(xml) {
+function getParagraphSummary(xml: string) {
     const doc = parseXml(xml);
     return xpath.select('//SECTION/*', doc)
         .filter(node => paragraphNodeNames.has(node.nodeName))
@@ -41,7 +41,7 @@ function getParagraphSummary(xml) {
         }));
 }
 
-function buildEcfrFixture(paragraphXml) {
+function buildEcfrFixture(paragraphXml: string) {
     return `<ROOT>
         <DIV1 TYPE="TITLE"><HEAD>Title 14—Aeronautics and Space</HEAD>
             <DIV3 TYPE="CHAPTER" N="I"><HEAD>CHAPTER I—Federal Aviation Administration</HEAD>

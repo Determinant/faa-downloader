@@ -3,6 +3,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { hasErrorCode } from './lib/shared/errors.ts';
 import { writeFileAtomic } from './lib/shared/fs-utils.ts';
 import { isRecord, readJson } from './lib/shared/build-cache.ts';
 import { isCycle } from './lib/shared/cycle-retention.ts';
@@ -24,7 +25,7 @@ async function hasPointer(directory: string, name: string): Promise<boolean> {
         }
         return (await fs.lstat(path.join(directory, file))).isFile();
     } catch (error) {
-        if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return false;
+        if (hasErrorCode(error, 'ENOENT', 'ENOTDIR')) return false;
         throw error;
     }
 }
@@ -34,12 +35,14 @@ export async function buildChartCycles(output = 'dist'): Promise<ChartCycleIndex
     const entries = await fs.readdir(root, { withFileTypes: true });
     const products = { rasterCycles: rasterManifests, navCycles: ['nav/manifest.json'],
         tppCycles: ['tpp/manifest.json'], supplementCycles: ['cs/catalog.json'] };
-    const inventory = { cycles: [], rasterCycles: [], navCycles: [], tppCycles: [], supplementCycles: [] };
+    const inventory: Omit<ChartCycleIndex, 'schemaVersion' | 'generatedAt'> = {
+        cycles: [], rasterCycles: [], navCycles: [], tppCycles: [], supplementCycles: []
+    };
     for (const cycle of entries.filter(entry => entry.isDirectory() && isCycle(entry.name))
         .map(entry => entry.name).sort().reverse()) {
         let available = false;
-        for (const [product, names] of Object.entries(products)) {
-            for (const name of names) {
+        for (const product of Object.keys(products) as (keyof typeof products)[]) {
+            for (const name of products[product]) {
                 if (!await hasPointer(path.join(root, cycle), name)) continue;
                 inventory[product].push(cycle);
                 available = true;

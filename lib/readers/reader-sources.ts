@@ -51,17 +51,18 @@ async function aimSnapshot(directory: string, files: string[]) {
 // A diagnostic and a release traverse the same inputs. Only a changed
 // release renders the staged mirror. A diagnostic never replaces a site.
 export async function inspectAim(root: string, release?: { site: string; published?: string }) {
-    let snapshot: Awaited<ReturnType<typeof aimSnapshot>>;
-    let fingerprint: string;
+    let result: { snapshot: Awaited<ReturnType<typeof aimSnapshot>>; fingerprint: string } | undefined;
     await downloadAim({ baseUrl: new URL(AIM_BASE_URL), output: release?.site ?? path.join(root, '.inspect'),
         concurrency: 4, clean: false, cache: path.join(root, 'inputs'),
         async inspect(directory, files) {
-            snapshot = await aimSnapshot(directory, files);
-            fingerprint = buildFingerprint(snapshot);
+            const snapshot = await aimSnapshot(directory, files);
+            const fingerprint = buildFingerprint(snapshot);
+            result = { snapshot, fingerprint };
             return !!release && fingerprint !== release.published;
         }
     });
-    return { snapshot, fingerprint };
+    if (!result) throw new Error('Missing AIM inspection result');
+    return result;
 }
 
 export type FarSnapshot = { dates: Record<number, string>; xml: Record<string, string>; graphics: {
@@ -91,7 +92,7 @@ export async function checkFar(previous?: FarSnapshot, cache?: string): Promise<
     }
     let sha256 = previous?.graphics?.sha256;
     const archive = cache && path.join(cache, 'graphics.zip');
-    if (!sha256 || previous.graphics.modified !== modified || previous.graphics.bytes !== bytes ||
+    if (!previous || !sha256 || previous.graphics.modified !== modified || previous.graphics.bytes !== bytes ||
         (archive && !await matchesFile(archive, { sha256, bytes }))) {
         const zip = Buffer.from(await (await request(FAR_GRAPHICS_URL)).arrayBuffer());
         if (zip.length !== bytes || zip.readUInt32LE(0) !== 0x04034b50) throw new Error('Invalid GovInfo graphics archive');

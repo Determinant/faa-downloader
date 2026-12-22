@@ -45,21 +45,22 @@ test('change notices retain the 56-day DP/STAR edition but reject other dates', 
     const result = buildTerminalProcedures(input, '2026-10-01');
     assert.equal(result.metadata.effectiveDate, '2026-10-01');
     assert.deepEqual(result.procedures, build().procedures);
-    for (const key of Object.keys(input)) {
+    for (const [key, csv] of Object.entries(input)) {
         for (const date of ['2026/07/09', '2026/08/06', '2026/10/01', '2026/10/29', '']) {
             assert.throws(() => buildTerminalProcedures({ ...input,
-                [key]: input[key].replace('2026/09/03', date) }, '2026-10-01'), /effective date/);
+                [key]: csv.replace('2026/09/03', date) }, '2026-10-01'), /effective date/);
         }
     }
     assert.throws(() => buildTerminalProcedures(input, '2026-10-29'), /effective date/);
 });
 
 test('rejects header-only procedure groups rather than exporting a missing SID or STAR catalog', () => {
-    for (const keys of [
+    const groups: (keyof TerminalProcedureInput)[][] = [
         ['departures', 'departureAirports', 'departureRoutes'],
         ['arrivals', 'arrivalAirports', 'arrivalRoutes'],
-        Object.keys(input)
-    ]) {
+        Object.keys(input) as (keyof TerminalProcedureInput)[]
+    ];
+    for (const keys of groups) {
         const empty = Object.fromEntries(keys.map(key => [key, input[key].split('\n')[0] + '\n']));
         assert.throws(() => build(empty), /BASE\.csv contains no procedures/);
     }

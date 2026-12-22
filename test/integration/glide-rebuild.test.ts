@@ -48,7 +48,7 @@ test('targeted replacement rejects changed sources and resumes an interrupted co
     const key = buildFingerprint({ plan, producer }), staging = path.join(cache, 'targeted-rebuild', key);
     const resultFile = path.join(staging, 'chunks', `${chunk.id}.json`);
     await writeCachedJson(resultFile, `${resultFile}.build.json`, buildFingerprint({ key, chunk }), fixed);
-    t.mock.method(GdalPool, 'create', async () => ({ versions: [], run: task => task(), close: async () => {} }));
+    t.mock.method(GdalPool, 'create', async () => ({ versions: [], run: (task: () => Promise<unknown>) => task(), close: async () => {} }));
     t.mock.method(GlideChunkWorkers.prototype, 'run', () => { throw new Error('Completed chunk must be reused'); });
     t.mock.method(globalThis, 'fetch', () => { throw new Error('Targeted rebuild must stay offline'); });
     await fs.writeFile(source, 'corrupt');
@@ -57,7 +57,7 @@ test('targeted replacement rejects changed sources and resumes an interrupted co
     await fs.writeFile(source, 'cached source');
     // Simulate stopping after the inventory swap, before ordinary cache refresh.
     const rename = fs.rename; let fail = true;
-    t.mock.method(fs, 'rename', async (from, to) => {
+    t.mock.method(fs, 'rename', async (from: string, to: string) => {
         if (to === file && fail) { fail = false; throw new Error('simulated interruption'); }
         return rename(from, to);
     });

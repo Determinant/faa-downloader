@@ -3,7 +3,8 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import vm from 'node:vm';
+import { startWorker } from '../helpers/service-worker.ts';
+import { element } from '../helpers/dom.ts';
 import { JSDOM } from 'jsdom';
 import { buildReaderManifest } from '../../lib/readers/pwa.ts';
 import { addAimPwaSupport, writeAimAsset } from '../../lib/readers/aim-mirror.ts';
@@ -54,34 +55,34 @@ test('AIM keeps the current paragraph and search text when changing appearance o
     const doc = window.document;
     t.after(() => window.close());
     await new Promise(resolve => window.addEventListener('DOMContentLoaded', resolve, { once: true }));
-    assert.equal(doc.querySelector('.appearance input:checked').value, 'dark');
-    const heading = doc.getElementById('1-1-1');
+    assert.equal(element<HTMLInputElement>(doc, '.appearance input:checked').value, 'dark');
+    const heading = element(doc, '[id="1-1-1"]');
     assert.equal(heading.textContent, '1-1-1. General');
-    assert.equal(doc.querySelector('ol.level-one a').hash, '#1-1-1');
+    assert.equal(element<HTMLAnchorElement>(doc, 'ol.level-one a').hash, '#1-1-1');
     assert.equal(doc.querySelectorAll('main .table-scroll-box').length, 2);
-    assert.equal(doc.querySelector('main .table-scroll-box caption').textContent, 'Volumes');
-    assert.equal(doc.querySelector('main img').getAttribute('src'), './images/diagram.png');
-    assert.equal(doc.querySelector('#toc .heading-ref').textContent, 'Chapter 1');
-    assert.equal(doc.querySelector('#toc .is-current-page a[aria-current]').textContent, 'Navigation Aids');
-    assert.equal(doc.querySelector('.source-link').textContent, 'ATPUBS');
+    assert.equal(element(doc, 'main .table-scroll-box caption').textContent, 'Volumes');
+    assert.equal(element(doc, 'main img').getAttribute('src'), './images/diagram.png');
+    assert.equal(element(doc, '#toc .heading-ref').textContent, 'Chapter 1');
+    assert.equal(element(doc, '#toc .is-current-page a[aria-current]').textContent, 'Navigation Aids');
+    assert.equal(element(doc, '.source-link').textContent, 'ATPUBS');
     assert.equal(doc.querySelectorAll('meta[name="theme-color"]').length, 1);
     assert.equal(doc.documentElement.dataset.theme, 'dark');
-    assert.equal(doc.querySelector('meta[name="theme-color"]').content, FAR_CANVAS.dark);
-    const input = doc.querySelector('#sidebar #search-input');
-    const toggle = doc.getElementById('mobileTocToggle');
+    assert.equal(element<HTMLMetaElement>(doc, 'meta[name="theme-color"]').content, FAR_CANVAS.dark);
+    const input = element<HTMLInputElement>(doc, '#sidebar #search-input');
+    const toggle = element(doc, '#mobileTocToggle');
     toggle.click();
-    assert.equal(doc.activeElement, doc.getElementById('sidebarClose'));
+    assert.equal(doc.activeElement, element(doc, '#sidebarClose'));
     assert.equal(toggle.getAttribute('aria-expanded'), 'true');
     input.value = 'VOR';
     doc.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Escape' }));
-    assert.equal(doc.getElementById('sidebar').getAttribute('aria-hidden'), 'true');
-    doc.querySelector('.appearance input[value="light"]').click();
+    assert.equal(element(doc, '#sidebar').getAttribute('aria-hidden'), 'true');
+    element<HTMLInputElement>(doc, '.appearance input[value="light"]').click();
     assert.equal(window.localStorage.getItem('aim-ui:appearance'), 'light');
     assert.equal(window.localStorage.getItem('far-ui:appearance'), 'dark');
-    assert.equal(doc.querySelector('meta[name="theme-color"]').content, FAR_CANVAS.light);
+    assert.equal(element<HTMLMetaElement>(doc, 'meta[name="theme-color"]').content, FAR_CANVAS.light);
     assert.equal(window.location.hash, '#1-1-1');
     assert.equal(input.value, 'VOR');
-    assert.equal(doc.getElementById('1-1-1'), heading);
+    assert.equal(element(doc, '[id="1-1-1"]'), heading);
 });
 
 test('AIM keeps parenthesized and bracketed counters together while list text wraps', t => {
@@ -95,14 +96,14 @@ test('AIM keeps parenthesized and bracketed counters together while list text wr
     </style><div id="main" class="usa-content"><main>${lists.join('')}</main></div>`.replaceAll('::before', ' > .counter'));
     t.after(() => window.close());
     for (const item of window.document.querySelectorAll('li:last-child')) {
-        const marker = window.getComputedStyle(item.querySelector('.counter'));
+        const marker = window.getComputedStyle(element(item, '.counter'));
         assert.equal(marker.whiteSpace, 'nowrap');
         assert.equal(marker.width, 'max-content');
         assert.equal(marker.left, 'auto');
         assert.equal(marker.right, '100%');
         assert.equal(window.getComputedStyle(item).overflowWrap, 'anywhere');
         assert.notEqual(window.getComputedStyle(item).whiteSpace, 'nowrap');
-        if (item.parentElement.matches('.level-four, .level-six')) {
+        if (item.parentElement?.matches('.level-four, .level-six')) {
             assert.equal(window.getComputedStyle(item.parentElement).paddingLeft, '2.75em');
         }
     }
@@ -121,16 +122,17 @@ test('AIM tree lines start at the parent row, span notes and stop at the last si
     window.eval(AIM_TREE_JS);
     const doc = window.document;
     // jsdom has no layout engine. Check which line rules apply at each level.
-    const rules = [...doc.styleSheets[0].cssRules].filter(rule => rule.selectorText);
-    const hasLine = (node, pseudo, property) => rules.some(rule =>
+    const rules = [...doc.styleSheets[0].cssRules].filter((rule): rule is CSSStyleRule => rule instanceof window.CSSStyleRule);
+    const hasLine = (node: Element | null, pseudo: string, property: string) => node && rules.some(rule =>
         rule.selectorText.endsWith(pseudo) && rule.style.getPropertyValue(property) &&
         node.matches(rule.selectorText.replaceAll(pseudo, '')));
-    const root = doc.querySelector('.aim-tree');
-    const nested = root.querySelector('.aim-children');
+    const root = element(doc, '.aim-tree');
+    const nested = element(root, '.aim-children');
     const parent = root.firstElementChild;
+    assert.ok(parent);
     assert.ok(hasLine(root, '::before', 'border-left'));
     assert.ok(!hasLine(nested, '::before', 'border-left'));
-    parent.querySelector('.tree-expando').click();
+    element<HTMLInputElement>(parent, '.tree-expando').click();
     assert.ok(hasLine(nested, '::before', 'border-left'));
     assert.equal(window.getComputedStyle(parent).position, 'relative');
     assert.equal(window.getComputedStyle(nested).position, 'static');
@@ -139,9 +141,10 @@ test('AIM tree lines start at the parent row, span notes and stop at the last si
         assert.ok(!hasLine(list.firstElementChild, '::after', 'border-left'));
         assert.ok(hasLine(list.lastElementChild, '::after', 'border-left'));
     }
-    const markerSpace = list => parseFloat(window.getComputedStyle(list).getPropertyValue('--marker-space'));
+    const markerSpace = (list: Element) => parseFloat(window.getComputedStyle(list).getPropertyValue('--marker-space'));
     const wide = markerSpace(nested);
     assert.ok(wide >= 2.75, 'room for the complete (10) marker');
+    assert.ok(nested.lastElementChild);
     nested.lastElementChild.remove();
     assert.ok(markerSpace(nested) < wide);
     assert.ok(markerSpace(root) < markerSpace(nested), 'short markers keep a compact gutter');
@@ -164,12 +167,15 @@ test('AIM trees keep FAA lists, notes, cross-references and markup in place acro
     </main></div>`, { runScripts: 'outside-only', url: 'https://example.test/aim/chapter.html#four' });
     t.after(() => window.close());
     const doc = window.document;
-    const main = doc.querySelector('main');
+    const main = element(doc, 'main');
     const source = main.textContent;
     const items = [...main.querySelectorAll('ol, li, strong, a, figure, img, aside')];
     const parents = items.map(node => node.parentNode);
-    const byId = id => doc.getElementById(id);
-    const link = main.querySelector('a');
+    const byId = (id: string | null) => {
+        assert.ok(id);
+        return element(doc, '#' + id);
+    };
+    const link = element<HTMLAnchorElement>(main, 'a');
     // The original FAA handler measures the target before pushState, without a hashchange.
     let visibleOnClick = false;
     link.addEventListener('click', event => {
@@ -180,9 +186,9 @@ test('AIM trees keep FAA lists, notes, cross-references and markup in place acro
     assert.equal(main.querySelectorAll('.reg-tree-toolbar').length, 2);
     assert.equal(main.querySelectorAll('.tree-expando').length, 6);
     assert.equal(main.querySelector('aside .tree-expando, aside [hidden]'), null);
-    const tree = main.querySelector('.aim-tree');
-    const [expand, collapse] = main.querySelectorAll('.reg-tree-btn');
-    const toggle = tree.querySelector('.tree-expando');
+    const tree = element(main, '.aim-tree');
+    const [expand, collapse] = main.querySelectorAll<HTMLButtonElement>('.reg-tree-btn');
+    const toggle = element<HTMLInputElement>(tree, '.tree-expando');
     assert.equal(window.getComputedStyle(toggle).position, 'absolute');
     assert.equal(byId('four').closest('[hidden]'), null);
     assert.ok(byId('five').closest('[hidden]'));
@@ -194,12 +200,12 @@ test('AIM trees keep FAA lists, notes, cross-references and markup in place acro
     toggle.click();
     assert.equal(byId('four').closest('[hidden]'), null);
     assert.ok(byId('five').closest('[hidden]'), 'the nested state survives a parent toggle');
-    byId('one').querySelector('strong').click();
+    element(byId('one'), 'strong').click();
     assert.equal(toggle.getAttribute('aria-expanded'), 'false');
     expand.click();
     assert.equal(tree.querySelector('[hidden]'), null);
     assert.ok(byId('existing').hidden, 'the other paragraph is independent');
-    const reference = main.querySelector('li a');
+    const reference = element<HTMLAnchorElement>(main, 'li a');
     reference.addEventListener('click', event => event.preventDefault());
     reference.click();
     assert.ok(byId('existing').hidden, 'following a cross-reference must not toggle its parent');
@@ -208,7 +214,7 @@ test('AIM trees keep FAA lists, notes, cross-references and markup in place acro
     link.click();
     assert.ok(visibleOnClick);
     collapse.click();
-    byId('six').parentElement.dispatchEvent(new window.Event('beforematch', { bubbles: true }));
+    byId('six').parentElement!.dispatchEvent(new window.Event('beforematch', { bubbles: true }));
     assert.equal(byId('six').closest('[hidden]'), null);
     assert.equal(main.textContent, source);
     const enhanced = [...main.querySelectorAll('ol, li, strong, a, figure, img, aside')];
@@ -246,45 +252,45 @@ test('AIM sidebar searches on demand from a nested local page and restores the s
     t.after(() => window.close());
     const doc = window.document;
     await new Promise(resolve => window.addEventListener('load', resolve, { once: true }));
-    const input = doc.getElementById('search-input');
-    const clear = doc.getElementById('searchClear');
-    const toc = doc.getElementById('toc');
-    const results = doc.getElementById('searchResults');
-    const type = value => {
+    const input = element<HTMLInputElement>(doc, '#search-input');
+    const clear = element(doc, '#searchClear');
+    const toc = element(doc, '#toc');
+    const results = element(doc, '#searchResults');
+    const type = (value: string) => {
         input.value = value;
         input.dispatchEvent(new window.Event('input'));
     };
-    doc.getElementById('mobileTocToggle').click();
-    assert.equal(input.previousElementSibling.type, 'submit');
+    element(doc, '#mobileTocToggle').click();
+    assert.equal(input.previousElementSibling?.getAttribute('type'), 'submit');
     assert.equal(input.nextElementSibling, clear);
     assert.equal(input.placeholder, 'Section, topic, or phrase…');
     assert.equal(clear.hidden, true);
     assert.equal(window.AIM_SEARCH_DOCUMENTS, undefined);
-    assert.ok(doc.getElementById('first-child').closest('[hidden]'));
+    assert.ok(element(doc, '#first-child').closest('[hidden]'));
     type('NDB');
     await t.waitFor(() => assert.ok(results.querySelector('.search-result-title')));
-    const link = results.querySelector('a');
+    const link = element<HTMLAnchorElement>(results, 'a');
     assert.equal(link.href, doc.URL + '#1-1-1');
-    assert.equal(link.querySelector('.search-result-title').textContent, '1-1-1. General');
-    assert.match(link.querySelector('.search-result-context').textContent, /Air Navigation/);
-    assert.match(link.querySelector('.search-result-snippet').textContent, /NDB/);
-    assert.equal(doc.getElementById('searchStatus').textContent, '1 result');
+    assert.equal(element(link, '.search-result-title').textContent, '1-1-1. General');
+    assert.match(element(link, '.search-result-context').textContent, /Air Navigation/);
+    assert.match(element(link, '.search-result-snippet').textContent, /NDB/);
+    assert.equal(element(doc, '#searchStatus').textContent, '1 result');
     assert.equal(window.getComputedStyle(toc).display, 'none');
     assert.equal(clear.hidden, false);
     clear.click();
     assert.equal(input.value, '');
     assert.equal(doc.activeElement, input);
     assert.equal(results.childElementCount, 0);
-    assert.equal(doc.getElementById('toc'), toc);
+    assert.equal(element(doc, '#toc'), toc);
     assert.notEqual(window.getComputedStyle(toc).display, 'none');
 
     type('absentzzzz');
-    await t.waitFor(() => assert.equal(doc.getElementById('searchStatus').textContent, '0 results'));
+    await t.waitFor(() => assert.equal(element(doc, '#searchStatus').textContent, '0 results'));
     type('1-1-1');
     input.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
     await t.waitFor(() => assert.equal(window.location.hash, '#1-1-1'));
-    await t.waitFor(() => assert.equal(doc.getElementById('first-child').closest('[hidden]'), null));
-    assert.equal(doc.getElementById('mobileTocToggle').getAttribute('aria-expanded'), 'false');
+    await t.waitFor(() => assert.equal(element(doc, '#first-child').closest('[hidden]'), null));
+    assert.equal(element(doc, '#mobileTocToggle').getAttribute('aria-expanded'), 'false');
     assert.equal(doc.querySelectorAll('script[src$="aim-search-index.js"]').length, 1);
 });
 
@@ -302,13 +308,13 @@ test('AIM bundles the same fonts and appearance on the cover, direct links and l
         t.after(() => dom.window.close());
         const doc = dom.window.document;
         assert.doesNotMatch(html, /fonts\.(?:googleapis|gstatic)\.com/);
-        assert.equal(doc.querySelector('link[href$="aim-theme.css"]').href, 'file:///aim/aim-theme.css');
-        assert.equal(doc.querySelector('.brand img').src, 'file:///aim/icons/aim-192.png');
-        assert.equal(doc.querySelector('.edition').textContent, 'Effective: 7/9/2026 · Change 3');
-        assert.equal(doc.querySelector('#search_form').action, 'file:///aim/search.html');
-        if (file === 'index.html') assert.equal(doc.querySelector('.chapter-directory a').textContent, 'Chapter 1. Air Navigation');
+        assert.equal(element<HTMLLinkElement>(doc, 'link[href$="aim-theme.css"]').href, 'file:///aim/aim-theme.css');
+        assert.equal(element<HTMLImageElement>(doc, '.brand img').src, 'file:///aim/icons/aim-192.png');
+        assert.equal(element(doc, '.edition').textContent, 'Effective: 7/9/2026 · Change 3');
+        assert.equal(element<HTMLFormElement>(doc, '#search_form').action, 'file:///aim/search.html');
+        if (file === 'index.html') assert.equal(element(doc, '.chapter-directory a').textContent, 'Chapter 1. Air Navigation');
         assert.equal(doc.documentElement.dataset.theme, 'light');
-        doc.querySelector('.appearance input[value="dark"]').click();
+        element<HTMLInputElement>(doc, '.appearance input[value="dark"]').click();
         assert.equal(doc.documentElement.dataset.theme, 'dark');
         const fonts = [...html.matchAll(/url\("([^"]+\.woff2)"\)/g)];
         assert.equal(fonts.length, 4);
@@ -321,41 +327,26 @@ test('AIM bundles the same fonts and appearance on the cover, direct links and l
     assert.ok(worker.includes('"./aim-theme.css"'));
     assert.ok(worker.includes('"./aim-tree.js"'));
     assert.equal(await read('aim-tree.js'), AIM_TREE_JS);
-    const listeners = new Map<string, (event: object) => void>();
     const origin = 'https://example.test';
     const keys = new Set(['aim-shell-old', 'far-shell-active']);
     const cached = new Set<string>();
-    vm.runInNewContext(worker, {
-        self: {
-            location: { origin }, skipWaiting() {}, clients: { claim() {} },
-            addEventListener: (event: string, handler: (event: object) => void) => listeners.set(event, handler)
+    const offline = await startWorker(worker, origin, {
+        async open(key: string) {
+            keys.add(key);
+            return { addAll: (refs: string[]) => refs.forEach(ref => cached.add(new URL(ref, origin).href)) };
         },
-        URL, fetch: async () => { throw new Error('offline'); },
-        caches: {
-            async open(key: string) {
-                keys.add(key);
-                return { addAll: (refs: string[]) => refs.forEach(ref => cached.add(new URL(ref, origin).href)) };
-            },
-            keys: async () => [...keys],
-            delete: async (key: string) => keys.delete(key),
-            async match(request: Request, options?: CacheQueryOptions) {
-                const url = new URL(request.url);
-                if (options?.ignoreSearch) url.search = '';
-                if (cached.has(url.href)) return url.pathname;
-            }
+        keys: async () => [...keys],
+        delete: async (key: string) => keys.delete(key),
+        async match(request: Request, options?: CacheQueryOptions) {
+            const url = new URL(request.url);
+            if (options?.ignoreSearch) url.search = '';
+            if (cached.has(url.href)) return url.pathname;
         }
     });
-    for (const event of ['install', 'activate']) {
-        await new Promise(resolve => listeners.get(event)({ waitUntil: resolve }));
-    }
     assert.equal(keys.size, 2);
     assert.ok(keys.has('far-shell-active'));
     assert.ok(!keys.has('aim-shell-old'));
-    const response = await new Promise(resolve => listeners.get('fetch')({
-        request: { url: origin + '/search.html?query=VOR', method: 'GET', mode: 'navigate' },
-        respondWith: resolve
-    }));
-    assert.equal(response, '/search.html');
+    assert.equal(await offline('search.html?query=VOR', 'document', 'navigate'), '/search.html');
 });
 
 test('AIM figures can reuse storage while backups and equal-length revisions stay independent', async t => {

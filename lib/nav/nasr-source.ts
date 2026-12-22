@@ -15,7 +15,7 @@ import type { TerminalProcedureInput } from './terminal-procedures.ts';
 export const NASR_INDEX_URL =
     'https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/';
 type NasrInputs = NasrInput & TerminalProcedureInput;
-type NasrGroup = typeof GROUPS[number];
+export type NasrGroup = typeof GROUPS[number];
 type Archive = { group: NasrGroup; file: string; url: string };
 type SourceOptions = { concurrency: number; today?: string; sourceDir?: string; cycle?: string };
 

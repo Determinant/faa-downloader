@@ -103,9 +103,9 @@ export async function reassembleFrozenGlide(inputFile: string, cache: string, lo
         await writeFileAtomic(path.join(directory, provenance.file), provenanceData);
         const groups = new Map<string, FrozenChunk[]>();
         for (const chunk of snapshot.chunks) { if (!groups.has(chunk.group)) groups.set(chunk.group, []); groups.get(chunk.group)!.push(chunk); }
-        const manifest: SourceManifest = { ...snapshot.source, schemaVersion: snapshot.recordSchemaVersion, provenance, shards: [],
-            reassembly: { snapshotSha256: snapshotHash, originalAnalysisImplementation: snapshot.analysisImplementation,
-                assemblyImplementation, tools: pool.versions, inputRecords: snapshot.chunks.reduce((n, c) => n + c.count, 0) } } as SourceManifest;
+        const reassembly = { snapshotSha256: snapshotHash, originalAnalysisImplementation: snapshot.analysisImplementation,
+            assemblyImplementation, tools: pool.versions, inputRecords: snapshot.chunks.reduce((n, c) => n + c.count, 0) };
+        const manifest: SourceManifest = { ...snapshot.source, schemaVersion: snapshot.recordSchemaVersion, provenance, shards: [], reassembly };
         let completed = 0;
         await pool.run(async () => {
             for (const [id, chunks] of [...groups].sort(([a], [b]) => a.localeCompare(b))) {
@@ -142,8 +142,9 @@ export async function reassembleFrozenGlide(inputFile: string, cache: string, lo
         });
         const baseline = await summarizeGlideAssembly({ ...snapshot.source, provenance: snapshot.provenance, shards: snapshot.baseline } as SourceManifest, pinned);
         const assembled = await summarizeGlideAssembly(manifest, directory);
-        (manifest.reassembly as any).comparison = compareGlideAssemblies(baseline, assembled);
-        log(`Glide assembly comparison: ${JSON.stringify((manifest.reassembly as any).comparison)}`);
+        const comparison = compareGlideAssemblies(baseline, assembled);
+        manifest.reassembly = { ...reassembly, comparison };
+        log(`Glide assembly comparison: ${JSON.stringify(comparison)}`);
         validateSource(manifest);
         await writeCachedJson(manifestFile, `${manifestFile}.build.json`, key, manifest);
         return { manifest, directory, manifestSha256: hash(await fs.readFile(manifestFile)), sourceFile: inputFile };

@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
+import { hasErrorCode } from '../shared/errors.ts';
 import { downloadUserAgent, downloadFile } from '../shared/http-download.ts';
 import { extractZipEntry, listZipEntries, validateZipArchive } from '../shared/zip.ts';
 import { copyFileAtomic, sha256File, writeFileAtomic } from '../shared/fs-utils.ts';
@@ -24,11 +25,11 @@ export async function acquireCifp(effectiveDate: string, cacheDirectory: string,
             sourceFile = extracted;
             url = pathToFileURL(extracted).href;
         } catch (error: unknown) {
-            if (!isMissing(error)) throw error;
+            if (!hasErrorCode(error, 'ENOENT')) throw error;
             sourceFile = path.join(directory, filename);
             try { await fs.access(sourceFile); }
             catch (error: unknown) {
-                if (!isMissing(error)) throw error;
+                if (!hasErrorCode(error, 'ENOENT')) throw error;
                 throw new Error(`CIFP is required: provide FAACIFP18 or ${filename} in --source-dir (${directory})`);
             }
             url = pathToFileURL(sourceFile).href;
@@ -53,7 +54,7 @@ export async function acquireCifp(effectiveDate: string, cacheDirectory: string,
         try {
             if (await sha256File(cachedRaw) !== sha256) throw new Error('Cached CIFP text conflicts with its ZIP');
             await fs.rm(cachedRaw);
-        } catch (error: any) { if (error.code !== 'ENOENT') throw error; }
+        } catch (error) { if (!hasErrorCode(error, 'ENOENT')) throw error; }
     }
     const source: CifpSource = { group: 'CIFP', url, filename: path.basename(sourceFile),
         sha256: sourceFile.endsWith('.zip') ? await sha256File(sourceFile) : sha256,
@@ -80,8 +81,4 @@ async function readArchive(archive: string, cacheDirectory: string): Promise<Buf
     await writeFileAtomic(receiptFile, JSON.stringify({ version: 1, sourceSha256,
         record: { bytes: raw.length, sha256: createHash('sha256').update(raw).digest('hex') } }));
     return raw;
-}
-
-function isMissing(error: unknown): boolean {
-    return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
 }

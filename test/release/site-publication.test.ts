@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { promisify } from 'node:util';
-import vm from 'node:vm';
+import { startWorker } from '../helpers/service-worker.ts';
 import { generateSplitPartSite } from '../../lib/readers/site-generator.ts';
 
 const xslPath = new URL('../../cfr-ecfr.xsl', import.meta.url).pathname;
@@ -89,35 +89,27 @@ test('FAR release serves the root, direct part links and figures from the instal
 
     const base = 'https://far.zlayer.fly/';
     const entries = new Map<string, Buffer>();
-    const handlers = {};
     const cache = {
-        async addAll(refs) {
+        async addAll(refs: string[]) {
             for (const ref of refs) {
                 const url = new URL(ref, base);
                 assert.equal(url.origin + '/', base);
                 entries.set(url.pathname, await fs.readFile(path.join(site, ref)));
             }
         },
-        match: (req, options) => {
+        match: (req: Request | string, options: CacheQueryOptions) => {
             assert.equal(options.ignoreSearch, true);
-            return entries.get(new URL(req.url || req, base).pathname);
+            return entries.get(new URL(typeof req === 'string' ? req : req.url, base).pathname);
         }
     };
     let serverStatus = 0;
-    vm.runInNewContext(await fs.readFile(path.join(site, 'service-worker.js'), 'utf8'), {
-        URL, Response, fetch: async () => {
-            if (!serverStatus) throw new Error('offline');
-            return new Response(null, { status: serverStatus });
-        },
-        caches: { open: async () => cache, keys: async () => [] },
-        self: { location: new URL('service-worker.js', base), clients: { claim() {} }, skipWaiting() {},
-            addEventListener: (type, callback) => { handlers[type] = callback; } }
+    const worker = await fs.readFile(path.join(site, 'service-worker.js'), 'utf8');
+    const offline = await startWorker(worker, base, { open: async () => cache, keys: async () => [] }, async () => {
+        if (!serverStatus) throw new Error('offline');
+        return new Response(null, { status: serverStatus });
     });
-    for (const event of ['install', 'activate']) await new Promise(resolve => handlers[event]({ waitUntil: resolve }));
-    const offline = (file, destination) => new Promise<any>(resolve => handlers['fetch']({
-        request: { url: base + file, method: 'GET', destination }, respondWith: resolve
-    }));
     const shell = await offline('', 'document');
+    assert.ok(Buffer.isBuffer(shell));
     assert.match(shell.toString(), /href="far-parts\/part-61\.html"/);
     // The bookmark reader recognizes old generation names. Published URLs
     // in navigation, the iframe and the search index must stay stable.
@@ -127,14 +119,19 @@ test('FAR release serves the root, direct part links and figures from the instal
     }
     assert.equal(await offline('index.html', 'document'), shell);
     const page = await offline('far-parts/part-61.html?bookmark=1', 'iframe');
+    assert.ok(Buffer.isBuffer(page));
     assert.match(page.toString(), /src="\.\.\/graphics\/example\.gif"/);
     assert.deepEqual(await offline('graphics/example.gif', 'image'), gif);
-    assert.equal((await offline('missing.html', 'iframe')).type, 'error');
+    const missing = await offline('missing.html', 'iframe');
+    assert.ok(missing instanceof Response);
+    assert.equal(missing.type, 'error');
     serverStatus = 503;
     assert.equal(await offline('', 'document'), shell);
     assert.equal(await offline('far-parts/part-61.html', 'iframe'), page);
     serverStatus = 404;
-    assert.equal((await offline('far-parts/part-61.html', 'iframe')).status, 404);
+    const removed = await offline('far-parts/part-61.html', 'iframe');
+    assert.ok(removed instanceof Response);
+    assert.equal(removed.status, 404);
     const files = await fs.readdir(site, { recursive: true, withFileTypes: true });
     assert.equal(files.filter(file => file.isFile()).length, entries.size);
 });

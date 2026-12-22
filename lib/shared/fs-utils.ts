@@ -2,14 +2,11 @@ import fs from 'fs/promises';
 import path from 'path';
 import { createHash, randomUUID } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
+import { hasErrorCode } from './errors.ts';
 
 export async function fileExists(filePath: string): Promise<boolean> {
     try { await fs.access(filePath); return true; }
     catch (error) { if (hasErrorCode(error, 'ENOENT')) return false; throw error; }
-}
-
-export function hasErrorCode(error: unknown, code: string): boolean {
-    return typeof error === 'object' && error !== null && 'code' in error && error.code === code;
 }
 
 export async function copyFileAtomic(source: string, destination: string): Promise<void> {
@@ -31,7 +28,7 @@ export async function sha256File(filePath: string): Promise<string> {
 export async function moveVerifiedFile(source: string, destination: string, label: string): Promise<void> {
     let linked = false;
     try { await fs.link(source, destination); linked = true; }
-    catch (error: any) { if (error.code !== 'EEXIST') throw error; }
+    catch (error) { if (!hasErrorCode(error, 'EEXIST')) throw error; }
     if (!linked) {
         const [oldStat, newStat] = await Promise.all([fs.stat(source), fs.stat(destination)]);
         if (oldStat.size !== newStat.size || await sha256File(source) !== await sha256File(destination)) {

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import fs from 'node:fs';
+import { byId } from '../helpers/lookup.ts';
 import { buildApproachRoutes } from '../../lib/nav/approach-routes.ts';
 
 // Public FAA CIFP 2609: KSFO I28R/R28L, KSBA I07 and KSNS I31, plus referenced fixes/navaids.
@@ -11,18 +12,19 @@ const navaidSource = fs.readFileSync(new URL('../fixtures/approach-navaids-cifp.
 test('FAA primary approach records retain published transitions, final, runway and missed hold', () => {
     const data = buildApproachRoutes(source, '2026-09-03');
     assert.equal(data.procedures.length, 4);
-    const ils = data.procedures.find(p => p.id === 'KSFO:I28R')!;
+    const ils = byId(data.procedures, 'KSFO:I28R');
     assert.deepEqual(ils.transitions.map(t => t.id), ['ARCHI', 'DUMBA', 'EDDYY', 'SIDBY']);
-    assert.equal(ils.transitions[0].legs[0].fix.role, 'IAF');
-    assert.equal(ils.transitions[0].legs.at(-1).fix.role, 'IF');
-    assert.equal(ils.final[1].fix.ident, 'AXMUL');
-    assert.equal(ils.final[1].fix.role, 'FAF');
+    assert.equal(ils.transitions[0].legs[0].fix?.role, 'IAF');
+    assert.equal(ils.transitions[0].legs.at(-1)?.fix?.role, 'IF');
+    assert.equal(ils.final[1].fix?.ident, 'AXMUL');
+    assert.equal(ils.final[1].fix?.role, 'FAF');
+    assert.ok(ils.final[2].fix?.coordinate);
     assert.equal(ils.final[2].fix.ident, 'RW28R');
     assert.ok(Math.abs(ils.final[2].fix.coordinate[0] + 122.35805833) < .00001);
     assert.equal(ils.final[3].missed, true);
-    assert.equal(ils.final.at(-1).path, 'HM');
-    assert.equal(ils.final.at(-1).fix.ident, 'VIKYU');
-    assert.equal(ils.final.at(-1).turn, 'R');
+    assert.equal(ils.final.at(-1)?.path, 'HM');
+    assert.equal(ils.final.at(-1)?.fix?.ident, 'VIKYU');
+    assert.equal(ils.final.at(-1)?.turn, 'R');
     assert.equal(ils.final[2].magneticCourse, 284);
 });
 
@@ -32,7 +34,7 @@ test('altitude legs remain endpoint-free and continuation records do not become 
     assert.deepEqual(rnav.final.find(leg => leg.path === 'CA'), { path: 'CA', id: 'R::040', gnssFms: 'A', qualifiers: 'JS', waypointDescriptor: '  M ', missed: true, magneticCourse: 283.9,
         altitude: { restriction: '+', first: '01020', second: '' } });
     const noFix = source.split('\n').filter(line => !(line[12] === 'C' && line.slice(13, 18) === 'AXMUL')).join('\n');
-    assert.equal(buildApproachRoutes(noFix, '2026-09-03').procedures.find(p => p.id === 'KSFO:I28R').final[1].fix, undefined);
+    assert.equal(byId(buildApproachRoutes(noFix, '2026-09-03').procedures, 'KSFO:I28R').final[1].fix, undefined);
 });
 
 test('wrong cycles and empty CIFP procedure files are rejected', async () => {

@@ -3,6 +3,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
+import { hasErrorCode } from '../shared/errors.ts';
+import { pruneChartPackages } from './chart-package-layout.ts';
 import type { ChartManifest } from './chart-tiler.ts';
 import { acquireChartBuildLock, processIsRunning } from '../shared/chart-build-lock.ts';
 import { compositeTile } from './chart-package-images.ts';
@@ -28,15 +30,6 @@ type EncodedTile = Tile & { data: Buffer };
 const MAXIMUM_ARCHIVE_BYTES = 4 * 1024 * 1024;
 // Bump when packaging algorithms or encoding settings change.
 const PACKAGING_VERSION = 1;
-
-async function prunePackages(output: string, archives: ChartPackageArchive[]): Promise<void> {
-    const keep = new Set(archives.map(archive => archive.file));
-    for (const name of await fs.readdir(output)) {
-        if (/-[a-f0-9]{64}\.mbtiles$/.test(name) && !keep.has(name)) {
-            await fs.rm(path.join(output, name));
-        }
-    }
-}
 
 async function removeAbandonedPackageWork(directory: string): Promise<void> {
     for (const entry of await fs.readdir(directory, { withFileTypes: true })) {
@@ -121,7 +114,7 @@ export async function packageChartCycle(
             }
             if (existing && await verifyPackages(output, existing.archives)) {
                 if (previousReceipt) await fs.copyFile(previousReceipt, receiptFile);
-                await prunePackages(output, existing.archives);
+                await pruneChartPackages(output, existing.archives);
                 console.log(`Chart packages for ${manifest.effectiveDate} are already current`);
                 return existing;
             }
@@ -172,7 +165,7 @@ export async function packageChartCycle(
         };
         // Immutable, content-addressed files are present before the pointer changes.
         await writeCachedJson(manifestFile, receiptFile, inputSha256, result);
-        await prunePackages(output, archives);
+        await pruneChartPackages(output, archives);
         return result;
     } finally {
         try {
@@ -190,7 +183,7 @@ async function verifyPackages(output: string, archives: ChartPackageArchive[]): 
             assert.equal((await fs.stat(file)).size, archive.byteLength, `Corrupt existing package: ${archive.file}`);
             assert.equal(await sha256File(file), archive.sha256, `Corrupt existing package: ${archive.file}`);
         } catch (error) {
-            if (error.code === 'ENOENT') return false;
+            if (hasErrorCode(error, 'ENOENT')) return false;
             throw error;
         }
     }
@@ -237,7 +230,7 @@ async function writeShard(
     const file = `${id}-${sha256}.mbtiles`;
     try { await fs.link(temporary, path.join(output, file)); }
     catch (error) {
-        if (error.code !== 'EEXIST') throw error;
+        if (!hasErrorCode(error, 'EEXIST')) throw error;
         assert.equal(await sha256File(path.join(output, file)), sha256, 'Corrupt existing package');
     }
     await fs.rm(temporary);

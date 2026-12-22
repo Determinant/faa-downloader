@@ -82,8 +82,8 @@ test('an interrupted group resumes encoded batches even without a completed grou
 });
 
 test('audit examines all failing batches and checkpoints later successes without marking the group complete', async t => {
-    const f = await fixture(t), bad = area(0);
-    bad[1] = [null as any]; // Broken input structure is not a geometry cleanup case.
+    const f = await fixture(t), [corridor, , flags] = area(0);
+    const bad = [corridor, [null], flags]; // Invalid data on disk must fail the batch.
     // Whitespace affects the stream's byte boundary without enlarging geometry.
     const padding = ' '.repeat(GLIDE_SHARD_POLICY.mergeRawBytes);
     const text = [bad, area(1), bad].map(record => JSON.stringify(record) + padding + '\n').join('');
@@ -274,7 +274,7 @@ test('publication reuses analysis, repairs delivery from saved gzip, and enforce
     }
     t.mock.method(GlideChunkWorkers.prototype, 'run', () => { throw new Error('Completed analysis must not rerun'); });
     const pools: number[] = [], createPool = GdalPool.create.bind(GdalPool);
-    t.mock.method(GdalPool, 'create', (concurrency: number, settings) => {
+    t.mock.method(GdalPool, 'create', (concurrency: number, settings: Parameters<typeof GdalPool.create>[1]) => {
         pools.push(concurrency);
         return createPool(concurrency, settings);
     });

@@ -192,7 +192,7 @@ const ORDINARY_OBSTACLES = new Set([
 ]);
 
 /** Explicit accuracy wins; only identified mapped sources use the smaller fallback. */
-export function hazardBuffer(role: VectorRole, properties: any = {}, obstacleSource?: ResolvedAsset['obstacleSource'], fallback = false): number {
+export function hazardBuffer(role: VectorRole, properties: Record<string, unknown> | null = {}, obstacleSource?: ResolvedAsset['obstacleSource'], fallback = false): number {
     properties ??= {};
     let buffer: number;
     if (role === 'buildings') buffer = GLIDE_RULES.groundBarrierClearanceM;
@@ -446,8 +446,8 @@ export async function readGlideGround(sources: GlideRasterSources, grid: GlideGr
     const fineExcluded = sources.fineLandcover?.excluded ? await warp(sources.fineLandcover.excluded,
         path.join(directory, 'fine-landcover-excluded.bin'), grid, 'max', true) : undefined;
     const fineDate = sources.fineLandcover?.newestDate;
-    const newerOpenEvidence = Boolean(fineDate && sources.landcover.oldestDate > fineDate &&
-        sources.canopy.oldestDate > fineDate && sources.ground?.length && sources.ground.every(a => a.date > fineDate));
+    const newerOpenEvidence = Boolean(fineDate && sources.landcover.oldestDate && sources.canopy.oldestDate &&
+        sources.landcover.oldestDate > fineDate && sources.canopy.oldestDate > fineDate && sources.ground?.length && sources.ground.every(a => a.date > fineDate));
     const evidenceMask = async (file: string | undefined, name: string) => file ?
         await warp(file, path.join(directory, `${name}.bin`), grid, 'max', true) as Uint8Array : undefined;
     const coverUncertain = reconcileGlideCover(combined, { land: primary.landcover, canopy: primary.canopy,

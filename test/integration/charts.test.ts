@@ -7,7 +7,7 @@ import test from 'node:test';
 
 import { CHART_DEFINITIONS } from '../../lib/charts/chart-definitions.ts';
 import { IFR_NEATLINE_PROVENANCE } from '../../lib/charts/ifr-neatlines.ts';
-import { configuredRasterFilenames, discoverCharts } from '../../lib/charts/chart-discovery.ts';
+import { type ChartCandidate, configuredRasterFilenames, discoverCharts } from '../../lib/charts/chart-discovery.ts';
 import type { ChartMetadata } from '../../lib/charts/chart-metadata.ts';
 import {
     chartCutlineForFilename,
@@ -401,6 +401,7 @@ test('chart discovery covers all selected PDF volumes and rasters in representat
     const high = groups.find(group => group.prefix === 'ifr-enroute-high');
     const sectional = groups.find(group => group.prefix === 'vfr-sectional');
     const terminal = groups.find(group => group.prefix === 'vfr-terminal');
+    assert.ok(supplements && procedures);
     assert.deepEqual(Object.keys(supplements.files), SUPPLEMENT_REGIONS);
     assert.deepEqual(Object.keys(procedures.files), PROCEDURE_REGIONS);
     for (const region of SUPPLEMENT_REGIONS) {
@@ -490,7 +491,8 @@ test('chart discovery covers all selected PDF volumes and rasters in representat
         }
     ]);
     for (const { region, tiffs } of TERMINAL_CATALOG.archives) {
-        const candidate = terminal.files[region].current;
+        const candidate: ChartCandidate | undefined = terminal.files[region].current;
+        assert.ok(candidate?.extractions, region);
         assert.equal(candidate.date, TERMINAL_CATALOG.effectiveDate);
         assert.equal(candidate.url, `${TERMINAL_CATALOG.source}${region}_TAC.zip`);
         const expected = tiffs.filter(name => / (TAC|FLY)\.tif$/.test(name)).map(name => {
@@ -519,6 +521,7 @@ test('chart discovery covers all selected PDF volumes and rasters in representat
     pages['https://aeronav.faa.gov/upload_313-d/terminal/2026-10-01/'] = '<a href="CN.pdf">CN.pdf</a>';
     const noticeGroups = await discoverCharts({ fetch, today: '2026-10-01' });
     const notice = noticeGroups.find(group => group.prefix === 'tpp');
+    assert.ok(notice);
     assert.deepEqual(notice.files.CN.current, {
         url: 'https://aeronav.faa.gov/upload_313-d/terminal/2026-10-01/CN.pdf', date: '2026-10-01'
     });
@@ -552,6 +555,7 @@ test('chart discovery covers all selected PDF volumes and rasters in representat
         else if (page.includes('09-03-2026')) pages[url] += '<a href="10-29-2026/">10-29-2026</a>';
     }
     const next = (await discoverCharts({ fetch, today: '2026-10-29' })).find(group => group.prefix === 'tpp');
+    assert.ok(next);
     assert.equal(next.files.CN, undefined);
     assert.ok(Object.values(next.files).every(listing => listing.current?.date === '2026-10-29'));
 

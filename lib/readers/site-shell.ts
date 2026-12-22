@@ -18,7 +18,7 @@ type ShellOptions = Edition & {
     searchEntries?: (FarSearchEntry & { target: string })[]; searchVendorJs?: string;
 };
 
-function escapeHtml(value: string) {
+function escapeHtml(value?: string) {
     return String(value || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')

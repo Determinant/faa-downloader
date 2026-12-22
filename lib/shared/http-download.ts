@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { hasErrorCode, sha256File, writeFileAtomic } from './fs-utils.ts';
+import { errorMessage, hasErrorCode } from './errors.ts';
+import { sha256File, writeFileAtomic } from './fs-utils.ts';
 import { isRecord, readJson } from './build-cache.ts';
 import { InvalidDownloadError } from './download-validation.ts';
 
@@ -30,6 +32,32 @@ export type DownloadOptions = {
     fetch?: typeof globalThis.fetch;
     logger?: Logger;
 };
+
+// A mutable URL can change between HEAD and a GET or a resumed range request.
+// Keep all bytes under the same strong validator, including after interruption.
+export async function downloadVersionedFile(url: string, cache: string, suffix: string, label: string,
+    options: Pick<DownloadOptions, 'fetch' | 'userAgent' | 'validate' | 'validationKey'>) {
+    const fetcher = options.fetch ?? globalThis.fetch;
+    const response = await fetcher(url, { method: 'HEAD', signal: AbortSignal.timeout(DEFAULT_IDLE_TIMEOUT_MS),
+        headers: { 'user-agent': options.userAgent, 'cache-control': 'no-cache' } });
+    if (!response.ok) throw new Error(`${label} source request failed (${response.status})`);
+    const etag = response.headers.get('etag');
+    const modified = response.headers.get('last-modified');
+    if (!etag || !/^"[^"]*"$/.test(etag) || !modified || !Number.isFinite(Date.parse(modified))) {
+        throw new Error(`${label} source is missing valid strong ETag/Last-Modified metadata`);
+    }
+    const file = path.join(cache, createHash('sha256').update(etag).digest('hex') + suffix);
+    await downloadFile(url, file, {
+        ...options,
+        fetch: (url, init) => {
+            const headers = new Headers(init?.headers);
+            headers.set('if-match', etag);
+            headers.set('cache-control', 'no-cache');
+            return fetcher(url, { ...init, headers });
+        }
+    });
+    return { file, etag, lastModified: new Date(modified).toISOString() };
+}
 
 type ContentRange = {
     start: number;
@@ -83,10 +111,6 @@ export class DownloadHttpError extends Error {
         super(`Download request failed (${status} ${statusText}): ${url}`);
         this.name = 'DownloadHttpError';
     }
-}
-
-function errorMessage(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 function formatBytes(bytes: number): string {

@@ -21,7 +21,7 @@ async function checkSearch(product: string, site: string) {
         await fs.unlink(path.join(site, 'download-manifest.json'));
     } else {
         const payload = html.match(/<script id="partPayload" type="application\/json">([\s\S]*?)<\/script>/);
-        const rows = JSON.parse(payload?.[1] ?? '{}').search;
+        const rows: { target: string }[] | undefined = JSON.parse(payload?.[1] ?? '{}').search;
         for (const number of [...KEEP_PART_NUMBERS, '830', '1552']) {
             const page = 'far-parts/part-' + number + '.html';
             const body = await fs.readFile(path.join(site, page), 'utf8');
@@ -73,5 +73,5 @@ export async function prepareReader(output: string, product: string, published?:
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
     const { values } = parseArgs({ options: { output: { type: 'string', default: 'dist' },
         product: { type: 'string' }, published: { type: 'string' } } });
-    await prepareReader(values.output, values.product, values.published);
+    await prepareReader(values.output, values.product ?? '', values.published);
 }

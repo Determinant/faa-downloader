@@ -1,18 +1,17 @@
-import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { hasErrorCode } from '../shared/errors.ts';
 import { acquireChartBuildLock } from '../shared/chart-build-lock.ts';
 import { sha256File, writeFileAtomic } from '../shared/fs-utils.ts';
 import { buildFingerprint, matchesFile, readCachedJson, writeCachedJson } from '../shared/build-cache.ts';
 import { InvalidDownloadError } from '../shared/download-validation.ts';
-import { downloadUserAgent, downloadFile } from '../shared/http-download.ts';
+import { downloadUserAgent, downloadVersionedFile } from '../shared/http-download.ts';
 import { writeObstacleArtifacts, writeObstacleGeoJson } from './obstacles.ts';
 import { extractZipEntry, listZipEntries, validateZipArchive } from '../shared/zip.ts';
 
 export const DAILY_DOF_URL = 'https://aeronav.faa.gov/Obst_Data/DAILY_DOF_CSV.ZIP';
-const USER_AGENT = downloadUserAgent('obstacle');
 const OBSTACLE_BUILDER_VERSION = 2;
-type ObstacleManifest = {
+export type ObstacleManifest = {
     schemaVersion: number; generatedAt: string; source: Record<string, string>; horizontalDatum: string;
     index: { path: string; format: 'zlayer-obstructions'; version: 1; sha256: string; bytes: number; count: number;
         source: { sha256: string; count: number; lastModified?: string } };
@@ -33,7 +32,7 @@ export async function buildObstacles(options: ObstacleBuildOptions) {
     const cache = path.join(outputRoot, 'obstacles');
     await fs.mkdir(chartRoot, { recursive: true });
     const release = await acquireChartBuildLock(cache);
-    let work: string;
+    let work: string | undefined;
     try {
         work = await fs.mkdtemp(path.join(chartRoot, '.obstacles-'));
         const staged = path.join(work, 'publish');
@@ -57,31 +56,12 @@ export async function buildObstacles(options: ObstacleBuildOptions) {
             archive = path.resolve(options.sourceFile);
             source.filename = path.basename(archive);
         } else {
-            const fetcher = options.fetch ?? globalThis.fetch;
-            const response = await fetcher(DAILY_DOF_URL, { method: 'HEAD',
-                headers: { 'user-agent': USER_AGENT, 'cache-control': 'no-cache' },
-                signal: AbortSignal.timeout(120_000) });
-            if (!response.ok) throw new Error(`Daily DOF source request failed (${response.status})`);
-            const etag = response.headers.get('etag');
-            const modified = response.headers.get('last-modified');
-            if (!/^"[^"]*"$/.test(etag ?? '') || !modified || !Number.isFinite(Date.parse(modified))) {
-                throw new Error('Daily DOF source is missing valid strong ETag/Last-Modified metadata');
-            }
-            source.etag = etag;
-            source.lastModified = new Date(modified).toISOString();
-            const key = createHash('sha256').update(etag).digest('hex');
-            archive = path.join(cache, `${key}.zip`);
-            await downloadFile(DAILY_DOF_URL, archive, {
-                userAgent: USER_AGENT,
-                // Pin downloads and resumed transfers to the version checked above.
-                fetch: (url, init) => {
-                    const headers = new Headers(init?.headers);
-                    headers.set('if-match', etag);
-                    headers.set('cache-control', 'no-cache');
-                    return fetcher(url, { ...init, headers });
-                },
-                validate, validationKey: 'daily-dof-zip-v1'
+            const snapshot = await downloadVersionedFile(DAILY_DOF_URL, cache, '.zip', 'Daily DOF', {
+                fetch: options.fetch, userAgent: downloadUserAgent('obstacle'), validate, validationKey: 'daily-dof-zip-v1'
             });
+            archive = snapshot.file;
+            source.etag = snapshot.etag;
+            source.lastModified = snapshot.lastModified;
         }
         source.sha256 = await sha256File(archive);
         const published = path.join(chartRoot, 'obstacles');
@@ -125,8 +105,8 @@ export async function buildObstacles(options: ObstacleBuildOptions) {
         for (const [name, digest] of [[filename, sha256], [indexFilename, indexSha256]]) {
             try {
                 await fs.link(path.join(staged, name), path.join(published, name));
-            } catch (error: any) {
-                if (error.code !== 'EEXIST') throw error;
+            } catch (error) {
+                if (!hasErrorCode(error, 'EEXIST')) throw error;
                 if (await sha256File(path.join(published, name)) !== digest) {
                     throw new Error(`Published obstacle snapshot is corrupt: ${name}`);
                 }

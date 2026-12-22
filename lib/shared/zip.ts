@@ -4,15 +4,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { promisify } from 'node:util';
+import { commandFailure, hasErrorCode } from './errors.ts';
 import { InvalidDownloadError } from './download-validation.ts';
 
 const execFileAsync = promisify(execFile);
 const MAX_COMMAND_OUTPUT = 16 * 1024 * 1024;
-
-function commandFailure(command: string, args: string[], error: any): Error {
-    const detail = String(error.stderr || error.stdout || error.message || error).trim();
-    return new Error(`${command} ${args.join(' ')} failed${detail ? `: ${detail}` : ''}`, { cause: error });
-}
 
 export function assertSafeZipEntry(entry: string): void {
     if (!entry || entry.includes('\0') || entry.includes('\r') || entry.includes('\n')) {
@@ -34,9 +30,9 @@ export async function validateZipArchive(archivePath: string): Promise<void> {
     const args = ['-tq', path.resolve(archivePath)];
     try {
         await execFileAsync('unzip', args, { maxBuffer: MAX_COMMAND_OUTPUT });
-    } catch (error: any) {
+    } catch (error) {
         // Numeric unzip status reports invalid bytes; spawn/I/O failures do not.
-        if (typeof error.code === 'number' && [1, 2, 3, 9, 51].includes(error.code)) {
+        if (hasErrorCode(error, 1, 2, 3, 9, 51)) {
             throw new InvalidDownloadError(commandFailure('unzip', args, error).message, { cause: error });
         }
         throw commandFailure('unzip', args, error);
@@ -51,7 +47,7 @@ export async function listZipEntries(archivePath: string): Promise<string[]> {
             maxBuffer: MAX_COMMAND_OUTPUT
         });
         return String(stdout).split(/\r?\n/).filter(Boolean);
-    } catch (error: any) {
+    } catch (error) {
         throw commandFailure('unzip', args, error);
     }
 }

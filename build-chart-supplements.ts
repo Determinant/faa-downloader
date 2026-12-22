@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { errorMessage } from './lib/shared/errors.ts';
 import { faaEffectiveDate, majorCycleEffectiveDate } from './lib/shared/faa-effective-date.ts';
 import { downloadUserAgent, downloadFile } from './lib/shared/http-download.ts';
 import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
@@ -48,7 +49,6 @@ export async function buildChartSupplements(options: Options): Promise<Supplemen
             volumes.push({ id: region, file: filePath, ...identity });
         }
         let index: ReturnType<typeof parseSupplementIndex> | undefined;
-        let inputSha256: string;
         for (const { file, ...volume } of volumes) {
             const region = volume.id;
             const book = await cachedPdfIndex(options.output, { file, sha256: volume.sha256 }, 'cs',
@@ -68,11 +68,6 @@ export async function buildChartSupplements(options: Options): Promise<Supplemen
                 catalog.effectiveDate = index.effectiveDate;
                 catalog.expirationDate = index.expirationDate;
                 catalog.sourceXml = { url, sha256: createHash('sha256').update(xml).digest('hex') };
-                inputSha256 = buildFingerprint({
-                    schemaVersion: catalog.schemaVersion, builderVersion: SUPPLEMENT_BUILDER_VERSION,
-                    revision, sourceXml: catalog.sourceXml,
-                    volumes: volumes.map(({ file: _file, ...identity }) => identity)
-                });
             }
             if (index.effectiveDate !== interval.effectiveDate || index.expirationDate !== interval.expirationDate) {
                 throw new Error(`${region}: Chart Supplement PDF and XML editions differ`);
@@ -85,6 +80,12 @@ export async function buildChartSupplements(options: Options): Promise<Supplemen
             }
             catalog.volumes.push({ ...volume, pageCount: book.pageCount });
         }
+        if (!catalog.volumes.length || !catalog.airports.length) throw new Error(`No Chart Supplements available for ${revision}`);
+        const inputSha256 = buildFingerprint({
+            schemaVersion: catalog.schemaVersion, builderVersion: SUPPLEMENT_BUILDER_VERSION,
+            revision, sourceXml: catalog.sourceXml,
+            volumes: volumes.map(({ file: _file, ...identity }) => identity)
+        });
         if (!options.force) {
             const existing = await readCachedJson<SupplementCatalog>(catalogFile, receiptFile, inputSha256);
             if (existing) {
@@ -92,7 +93,6 @@ export async function buildChartSupplements(options: Options): Promise<Supplemen
                 return existing;
             }
         }
-        if (!catalog.volumes.length || !catalog.airports.length) throw new Error(`No Chart Supplements available for ${revision}`);
         catalog.airports.sort((a, b) => a.faaId.localeCompare(b.faaId) || a.volumeId.localeCompare(b.volumeId));
         await fs.mkdir(directory, { recursive: true });
         // One small, atomically replaced catalog is the entire metadata publication.
@@ -145,7 +145,7 @@ async function loadIndex(options: Options, code: string, url: string): Promise<B
         validate: async candidate => {
             const contents = (await fs.readFile(candidate)).toString('latin1');
             try { parseSupplementIndex(contents); }
-            catch (error) { throw new InvalidDownloadError(error.message, { cause: error }); }
+            catch (error) { throw new InvalidDownloadError(errorMessage(error), { cause: error }); }
         } });
     return fs.readFile(file);
 }

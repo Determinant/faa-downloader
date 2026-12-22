@@ -74,7 +74,7 @@ export async function buildGlide(output: string, sourceFile?: string,
             `analysis cache analysis-v${GLIDE_VERSION}, revision ${GLIDE_ANALYSIS_REVISION}; up to ${regionConcurrency} regions, ${workers.concurrency} shared chunk workers (${chunksPerRegion} per region).`);
         await fs.mkdir(cache, { recursive: true });
         let inputs: (() => Promise<GlideSourceRegion | undefined>)[];
-        if (inventory) {
+        if (sourceFile && inventory) {
             inputs = (await resolveGlideSources(inventory, path.resolve(sourceFile), cache)).map(region => async () => region);
         } else {
             const areas = await defaultGlideAreas(options.bounds);
@@ -322,7 +322,7 @@ export async function cleanGlide(output: string): Promise<void> {
     try {
         const file = path.join(directory, 'manifest.json');
         const manifest = JSON.parse(await fs.readFile(file, 'utf8')) as GlideManifest;
-        if ((manifest as any).product === 'glide-packages') {
+        if (manifest && 'product' in manifest && manifest.product === 'glide-packages') {
             const { cleanGlidePackages } = await import('./glide-packager.ts');
             await cleanGlidePackages(output); return;
         }

@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
+import { hasErrorCode } from '../shared/errors.ts';
 import { acquireChartBuildLock } from '../shared/chart-build-lock.ts';
 import { buildFingerprint, isRecord, matchesArtifacts, matchesFile, readCachedJson, readJson, writeCachedJson } from '../shared/build-cache.ts';
 import { copyFileAtomic, fileExists, writeFileAtomic } from '../shared/fs-utils.ts';
@@ -85,7 +86,7 @@ async function readCompletedGlideChunks(cache: string, sourceFile?: string, boun
     const directory = `analysis-v${GLIDE_VERSION}`;
     const list = async (kind: string) => {
         try { return new Set((await fs.readdir(path.join(cache, directory, kind))).filter(f => f.endsWith('.json') && !f.endsWith('.build.json'))); }
-        catch (error) { if (error.code === 'ENOENT') return new Set<string>(); throw error; }
+        catch (error) { if (hasErrorCode(error, 'ENOENT')) return new Set<string>(); throw error; }
     };
     const [candidates, empty] = await Promise.all([list('area-chunks'), list('ground-rejections')]);
     const chunks: Chunk[] = [], groups: Group[] = [], coverage: GlideManifest['coverage'] = [];

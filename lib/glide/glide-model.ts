@@ -1,3 +1,4 @@
+import { isRecord } from '../shared/build-cache.ts';
 import { intersects, type TerrainBounds } from '../terrain/terrain-raster.ts';
 
 export type Bounds = TerrainBounds;
@@ -141,7 +142,7 @@ export type GlideChunk = { id: string; bounds: Bounds; shard: string };
 /** Internal qualification witness: integer endpoints (1e-6 degrees), feet, metres MSL, tier. */
 export type GlideCorridor = [lon1E6: number, lat1E6: number, lon2E6: number, lat2E6: number,
     widthFt: number, usableLengthFt: number, maximumElevationM: number, tier: number,
-    alongGradePermille?: number, crossGradePermille?: number];
+    ...grades: [] | [alongGradePermille: number, crossGradePermille: number]];
 
 /** A screened qualification and generalized display Polygon; not a per-cell clearance map. */
 export type GlideLandingArea = [qualification: GlideCorridor, boundaryRingsDeltaE6: number[][],
@@ -167,8 +168,8 @@ function validBounds(value: unknown): value is Bounds {
         value[0] < value[2] && value[1] < value[3];
 }
 
-export function validateGlideInventory(value: any): GlideInventory {
-    if (value?.schemaVersion !== 1 || !Array.isArray(value.regions) || !value.regions.length) {
+export function validateGlideInventory(value: unknown): GlideInventory {
+    if (!isRecord(value) || value.schemaVersion !== 1 || !Array.isArray(value.regions) || !value.regions.length) {
         throw new Error('Glide sources require schemaVersion: 1 and nonempty regions');
     }
     const ids = new Set<string>();
@@ -230,7 +231,7 @@ export function validateGlideInventory(value: any): GlideInventory {
             throw new Error('Glide region ownership bounds must not overlap (source coverage may overlap)');
         }
     }
-    return value;
+    return { schemaVersion: 1, regions: value.regions };
 }
 
 export function glideChunkCount(region: Pick<GlideRegion, 'bounds'>): number {

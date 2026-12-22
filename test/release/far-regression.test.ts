@@ -4,7 +4,9 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
+import { errorCode } from '../../lib/shared/errors.ts';
+import type { compareFarBuilds } from '../../lib/readers/far-regression.ts';
 
 const execFileAsync = promisify(execFile);
 const cli = new URL('../../tools/compare-far-builds.mjs', import.meta.url).pathname;
@@ -13,7 +15,7 @@ const article = `<article><h1>Part 61</h1><div class="authority">Authority notic
     <p id="prose">This is not allowed.</p></section>
     <section class="appendix"><h2>Appendix A</h2><p>Required appendix content.</p></section></article>`;
 
-async function fixture(t, candidateArticle = article, script = '', vendor = '') {
+async function fixture(t: TestContext, candidateArticle = article, script = '', vendor = '') {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'far-regression-'));
     t.after(() => fs.rm(root, { recursive: true, force: true }));
     for (const name of ['baseline', 'candidate']) {
@@ -36,10 +38,12 @@ async function fixture(t, candidateArticle = article, script = '', vendor = '') 
             await execFileAsync(process.execPath, ['--import=tsx', cli, path.join(root, 'baseline'),
                 path.join(root, 'candidate'), reportPath, ...(expectedPath ? [expectedPath] : [])]);
         } catch (error) {
-            assert.equal(typeof error.code, 'number', error.stderr);
-            code = error.code;
+            const status = errorCode(error);
+            if (typeof status !== 'number') throw error;
+            code = status;
         }
-        return { code, report: JSON.parse(await fs.readFile(reportPath, 'utf8')) };
+        const report: Awaited<ReturnType<typeof compareFarBuilds>> = JSON.parse(await fs.readFile(reportPath, 'utf8'));
+        return { code, report };
     };
     return { root, run };
 }

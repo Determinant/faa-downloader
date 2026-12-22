@@ -14,5 +14,5 @@ try {
     });
     process.on('disconnect', () => process.exit(0));
 } catch (error) {
-    process.send!({ error: (error as Error).message }, () => process.disconnect());
+    process.send!({ error: (error as Error).message }, () => process.disconnect?.());
 }

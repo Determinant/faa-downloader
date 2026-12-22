@@ -43,7 +43,7 @@ export async function inspectTerrainRaster(file: string): Promise<TerrainBounds>
     const band = info.bands?.[0], gt = info.geoTransform;
     if (info.driverShortName !== 'GTiff' || info.bands?.length !== 1 ||
         !['Float32', 'Float64'].includes(band?.type) || info.stac?.['proj:epsg'] !== 4269 ||
-        !Array.isArray(info.size) || info.size.length !== 2 || !info.size.every(n => Number.isInteger(n) && n > 0) ||
+        !Array.isArray(info.size) || info.size.length !== 2 || !info.size.every((n: number) => Number.isInteger(n) && n > 0) ||
         !Array.isArray(gt) || gt.length !== 6 || !gt.every(Number.isFinite) ||
         gt[1] <= 0 || gt[5] >= 0 || gt[2] !== 0 || gt[4] !== 0 ||
         band.noDataValue === undefined || (band.scale !== undefined && band.scale !== 1) ||

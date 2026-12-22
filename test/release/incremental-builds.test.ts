@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import type { NavigationManifest } from '../../lib/nav/navigation-manifest.ts';
+import { byId } from '../helpers/lookup.ts';
 import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
 import sharp from 'sharp';
@@ -88,7 +90,7 @@ test('warm PDF builds avoid snapshots and notice revisions reuse the base book p
         current: { date: notice, url: `${TPP_ROOT}${notice}/CN.pdf` }
     } } }], f.output, 1);
     const updated = await buildProcedureCatalog({ output: f.output, today: notice });
-    assert.equal(updated.volumes.find(volume => volume.id === 'SW2')!.sha256, original.volumes[0].sha256);
+    assert.equal(byId(updated.volumes, 'SW2')!.sha256, original.volumes[0].sha256);
     assert.ok(updated.volumes.some(volume => volume.id === 'CN'));
     assert.equal((await fs.stat(index)).ino, before.ino);
     assert.equal((await fs.stat(index)).mtimeMs, before.mtimeMs);
@@ -123,12 +125,13 @@ test('warm navigation skips CSV and history parsing, preserves publication, and 
     });
     try { await buildNasrData(options); }
     finally { noCsv.mock.restore(); }
-    const updated = await json(manifestFile), previous = JSON.parse(original.toString());
+    const updated: NavigationManifest = await json(manifestFile);
+    const previous: NavigationManifest = JSON.parse(original.toString());
     assert.deepEqual(updated.products.filter(product => product.id !== 'route-history'),
         previous.products.filter(product => product.id !== 'route-history'));
-    assert.notEqual(updated.products.find(product => product.id === 'route-history').sha256,
-        previous.products.find(product => product.id === 'route-history').sha256);
-    const airportFile = f.file('charts', notice, 'nav', updated.products.find(product => product.id === 'airports').file);
+    assert.notEqual(byId(updated.products, 'route-history').sha256,
+        byId(previous.products, 'route-history').sha256);
+    const airportFile = f.file('charts', notice, 'nav', byId(updated.products, 'airports').file);
     await fs.writeFile(airportFile, 'corrupt publication');
     await assert.rejects(buildNasrData(options), /Published artifact is corrupt/);
 });
@@ -138,7 +141,7 @@ test('expired broken raster packages are excluded from build work and deleted on
     t.after(() => fs.rm(root, { recursive: true, force: true }));
     const old = '2026-07-09';
     const png = await sharp({ create: { width: 256, height: 256, channels: 4, background: '#ff0000' } }).png().toBuffer();
-    let oldArchive: string;
+    let oldArchive: string | undefined;
     for (const date of [old, base, next]) {
         const cache = path.join(root, 'mbtiles', date), delivery = path.join(root, 'charts', date, 'mbtiles');
         await fs.mkdir(cache, { recursive: true });
@@ -155,6 +158,7 @@ test('expired broken raster packages are excluded from build work and deleted on
         const packaged = await packageChartCycle(cache, delivery);
         if (date === old) oldArchive = path.join(delivery, packaged.archives[0].file);
     }
+    assert.ok(oldArchive);
     await fs.writeFile(oldArchive, 'damaged expired archive');
     // Model planning before a new edition has committed its delivery manifest.
     const nextPointer = path.join(root, 'charts', next, 'mbtiles/manifest.json');
@@ -180,7 +184,7 @@ test('independent AQ waits for matching navigation, reuses only same-cycle data 
     await buildNasrData(nav);
     await buildChartCycles(f.output);
     const file = f.file('charts', notice, 'nav/manifest.json');
-    const previous = await json(file);
+    const previous: NavigationManifest = await json(file);
     assert.ok(previous.products.some(product => product.id === 'route-history'));
     await fs.cp(f.file('charts'), origin, { recursive: true });
     const db = new DatabaseSync(f.feed.history);
@@ -198,10 +202,11 @@ test('independent AQ waits for matching navigation, reuses only same-cycle data 
     assert.equal(await buildHistory(history), notice);
     const refreshed = await json(file);
     assert.deepEqual(refreshed.products.slice(0, -1), previous.products.slice(0, -1));
-    assert.notEqual(refreshed.products.at(-1).sha256, previous.products.at(-1).sha256);
+    assert.notEqual(refreshed.products.at(-1).sha256, byId(previous.products, 'route-history').sha256);
     await fs.writeFile(f.file('sources', notice, 'nav/route-history.result.json'), 'damaged');
     await buildNasrData(nav);
     assert.deepEqual(await json(file), refreshed);
     await buildNasrData({ ...nav, today: next });
-    assert.ok(!(await json(f.file('charts', next, 'nav/manifest.json'))).products.some(p => p.id === 'route-history'));
+    const nextNav: NavigationManifest = await json(f.file('charts', next, 'nav/manifest.json'));
+    assert.ok(!nextNav.products.some(p => p.id === 'route-history'));
 });

@@ -16,17 +16,17 @@ async function snapshot(): Promise<AirspaceSnapshot> {
 
 test('captured FAA airspace retains shelves, holes, source attributes, AGL, FL and exclusion sectors', async () => {
     const raw = await snapshot(), classes = normalizeAirspace(raw.sources[0]), sua = normalizeAirspace(raw.sources[1]);
-    assert.equal(classes[0].floor.reference, 'AGL'); assert.equal(classes[0].floor.value, 0);
-    assert.equal(classes[1].floor.value, 1500); assert.equal(classes[1].floor.reference, 'MSL');
+    assert.equal(classes[0].floor?.reference, 'AGL'); assert.equal(classes[0].floor?.value, 0);
+    assert.equal(classes[1].floor?.value, 1500); assert.equal(classes[1].floor?.reference, 'MSL');
     assert.deepEqual(classes[0].rings, raw.sources[0].features[0].geometry.rings);
     assert.deepEqual(classes[0].attributes, raw.sources[0].features[0].attributes);
-    assert.equal(sua[2].ceiling.label, 'FL180 (exclusive)'); assert.equal(sua[3].floor.reference, 'AGL');
-    assert.equal(sua[3].floor.value, 1500); assert.equal(sua[3].schedule, 'INTERMITTENT BY NOTAM');
+    assert.equal(sua[2].ceiling?.label, 'FL180 (exclusive)'); assert.equal(sua[3].floor?.reference, 'AGL');
+    assert.equal(sua[3].floor?.value, 1500); assert.equal(sua[3].schedule, 'INTERMITTENT BY NOTAM');
     const excluded = normalizeAirspace({ ...raw.sources[0], features: (await capture('class-exclusion')).features })[0];
-    assert.equal(excluded.exclusion, true); assert.equal(excluded.ceiling.value, 3300); assert.equal(excluded.floor.label, 'SFC');
+    assert.equal(excluded.exclusion, true); assert.equal(excluded.ceiling?.value, 3300); assert.equal(excluded.floor?.label, 'SFC');
     assert.equal(airspaceLimit({ LOWER_CODE: 'SFC', LOWER_VAL: null, LOWER_UOM: 'FT' }, 'LOWER'), null);
     assert.equal(airspaceLimit({ LOWER_CODE: 'MSL', LOWER_VAL: '', LOWER_UOM: 'FT' }, 'LOWER'), null);
-    assert.equal(airspaceLimit({ UPPER_CODE: 'UNLTD' }, 'UPPER').reference, 'UNL');
+    assert.equal(airspaceLimit({ UPPER_CODE: 'UNLTD' }, 'UPPER')?.reference, 'UNL');
     assert.throws(() => normalizeAirspace({ ...raw.sources[0], features: [raw.sources[0].features[0], raw.sources[0].features[0]] }), /Duplicate/);
 });
 
@@ -70,7 +70,9 @@ test('complete acquisition, checked source reuse and atomic publication preserve
             objectIds: source.features.map(f => f.attributes.OBJECTID) });
         if (!limited) { limited = true; return Response.json({ error: { code: 429, details: ['Retry after 1 sec.'] } }); }
         queries++;
-        const ids = url.searchParams.get('objectIds').split(',').map(Number);
+        const selection = url.searchParams.get('objectIds');
+        assert.ok(selection);
+        const ids = selection.split(',').map(Number);
         const features = source.features.filter(f => ids.includes(Number(f.attributes.OBJECTID)));
         return Response.json({ features: broken === 'missing' ? features.slice(1) : features,
             exceededTransferLimit: broken === 'truncated' });

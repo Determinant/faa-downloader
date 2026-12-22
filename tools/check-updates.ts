@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
+import { hasErrorCode } from '../lib/shared/errors.ts';
 import { readJson, readVerifiedJson } from '../lib/shared/build-cache.ts';
 import { pruneChartCycles, DEFAULT_RETAIN_CHART_CYCLES } from '../lib/charts/chart-retention.ts';
 import { faaEffectiveDate } from '../lib/shared/faa-effective-date.ts';
@@ -44,7 +45,7 @@ async function maintenance(output: string, origin: string, checkedAt: string) {
     const aq = { snapshots: 0, bytes: 0 };
     const directory = path.join(output, 'route-history');
     for (const file of await fs.readdir(directory).catch(error => {
-        if (error.code === 'ENOENT') return [];
+        if (hasErrorCode(error, 'ENOENT')) return [];
         throw error;
     })) {
         if (!/^[a-f0-9]{64}\.sqlite\.zst$/.test(file)) continue;
@@ -90,7 +91,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
             path.resolve(values.origin) === path.resolve(values.output, 'charts'))) {
             throw new Error('Private retention requires maintenance and a separate public origin');
         }
-        await checkUpdates({ ...values, product: values.product });
+        await checkUpdates({ ...values, product: values.product ?? '' });
         if (values['prune-private']) {
             await pruneChartCycles(values.output, DEFAULT_RETAIN_CHART_CYCLES, faaEffectiveDate());
         }

@@ -143,7 +143,7 @@ test('concurrent preview requests share reads and account for each cached file o
         const views = await Promise.all(Array.from({ length: 8 }, () => data.view(bounds, 12)));
         assert.ok(views.every(view => view.features.length === count));
         assert.equal(reads - before, 1, 'one geometry read for overlapping requests');
-        assert.equal((data as any).cacheBytes, (await fs.stat(file)).size);
+        assert.equal(data['cacheBytes'], (await fs.stat(file)).size);
         await data.view(bounds, 12); assert.equal(reads - before, 1, 'subsequent requests reuse the cached geometry');
     }
 });

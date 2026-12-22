@@ -14,7 +14,10 @@ async function main() {
         else throw new Error('Usage: npm run review:glide -- [--output=dist]');
     }
     const scenes: GlideReviewScene[] = JSON.parse(await fs.readFile(new URL('./data/glide-review-scenes.json', import.meta.url), 'utf8'));
-    const data = new GlidePreviewData(output), report = [], directory = path.join(output, 'glide-preview', 'review');
+    const report: (GlideReviewScene & ReturnType<typeof reviewGlideFeatures> & {
+        unionKm2: number; checkpoints: Awaited<ReturnType<GlidePreviewData['view']>>['meta']
+    })[] = [];
+    const data = new GlidePreviewData(output), directory = path.join(output, 'glide-preview', 'review');
     await fs.mkdir(directory, { recursive: true });
     const work = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-review-')), pool = await GdalPool.create(1, { tools: ['ogr2ogr'] });
     try { await pool.run(async () => {

@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { JSDOM } from 'jsdom';
+import { errorMessage } from '../shared/errors.ts';
 
 type DifferenceKind = 'tree' | 'rendered-section' | 'rendered-part';
 type Difference = { kind: DifferenceKind; file: string; section: string; before: unknown; after: unknown };
@@ -39,9 +40,16 @@ function contentText(root: Element, outsideSections = false, expandMarkers = fal
     return normalize(visit(root));
 }
 
-// Retain the original tree fingerprint format for reviewed December reports.
-// Text is also compared separately with word boundaries preserved.
-function cleanTree(node) {
+export type TreeNode = { name: string; marker: string; children: TreeNode[] };
+type RenderedNode = Omit<TreeNode, 'children'> & { level: number; children: RenderedNode[] };
+type RenderedTree = { id: string; section_no: string; nodes: RenderedNode[] };
+
+export function renderedTrees(dom: JSDOM): RenderedTree[] {
+    return dom.window.__FAR_TREE_JSON || [];
+}
+
+// Reviewed snapshots store text without whitespace. contentText checks word boundaries separately.
+export function cleanTree(node: TreeNode): TreeNode {
     return { name: node.name.replace(/\s+/g, ''), marker: node.marker, children: node.children.map(cleanTree) };
 }
 
@@ -67,7 +75,7 @@ export async function shellSnapshot(directory: string) {
         const document = dom.window.document as Document;
         const pages = new Map<string, string>();
         for (const link of document.querySelectorAll('#sidebar .toc-part-title a[href]')) {
-            const filename = localTarget(directory, index, link.getAttribute('href'));
+            const filename = localTarget(directory, index, link.getAttribute('href')!);
             const name = path.basename(filename);
             if (!/^part-.*\.html$/.test(name) || pages.has(name)) throw new Error(`Invalid or duplicate part link: ${name}`);
             pages.set(name, filename);
@@ -75,9 +83,9 @@ export async function shellSnapshot(directory: string) {
         if (!pages.size) throw new Error(`No part links in ${index}`);
         const payload = JSON.parse(document.getElementById('partPayload')?.textContent || '{}');
         if (!Array.isArray(payload.search)) throw new Error(`Missing search payload in ${index}`);
-        const search = payload.search.map(item => ({ ...item, target: stableTarget(item.target) }));
+        const search = payload.search.map((item: { target: string }) => ({ ...item, target: stableTarget(item.target) }));
         const nav = Array.from(document.querySelectorAll('#sidebar a[href]'), link => ({
-            text: normalize(link.textContent), href: stableTarget(link.getAttribute('href'))
+            text: normalize(link.textContent), href: stableTarget(link.getAttribute('href')!)
         }));
         return { pages, search, nav };
     } finally {
@@ -115,7 +123,7 @@ export async function pageSnapshot(directory: string, filename: string) {
         }
         article = document.querySelector('article');
         if (!article) throw new Error(`Renderer removed the regulation article: ${filename}`);
-        const trees = new Map<string, unknown[]>((dom.window.__FAR_TREE_JSON || []).map(tree => [tree.id, tree.nodes.map(cleanTree)]));
+        const trees = new Map(renderedTrees(dom).map(tree => [tree.id, tree.nodes.map(cleanTree)]));
         return {
             sourceText, expectedRenderedText, renderedText: contentText(article), outsideText: contentText(article, true),
             renderedIds: Array.from(article.querySelectorAll('section.section'), section => section.id),
@@ -123,7 +131,7 @@ export async function pageSnapshot(directory: string, filename: string) {
                 const element = document.getElementById(section.id);
                 return { ...section, renderedText: element ? contentText(element) : '',
                     nodes: element ? Array.from(element.querySelectorAll('.reg-tree-wrap')).flatMap(tree =>
-                        trees.get(tree.getAttribute('data-reg-tree-id')) || []) : [] };
+                        trees.get(tree.getAttribute('data-reg-tree-id') || '') || []) : [] };
             })
         };
     } finally {
@@ -156,7 +164,8 @@ export async function compareFarBuilds(baseline: string, candidate: string, expe
         for (const file of additions) {
             if (!allowedAdditions.has(file)) report.missing.push({ file, detail: 'Unexpected additional part' });
         }
-        const existing = item => !additions.has(path.basename((item.target || item.href).split('#')[0].split('?')[0]));
+        const existing = (item: { target: string } | { href: string }) =>
+            !additions.has(path.basename(('target' in item ? item.target : item.href).split('#')[0].split('?')[0]));
         report.searchEqual = equal(beforeShell.search, afterShell.search.filter(existing));
         report.navigationEqual = equal(beforeShell.nav, afterShell.nav.filter(existing));
 
@@ -213,7 +222,7 @@ export async function compareFarBuilds(baseline: string, candidate: string, expe
         report.unexpectedDifferences = report.differences.filter(item => !expectedKeys.has(differenceKey(item)));
         report.staleExpectations = expected.filter(item => !actualKeys.has(differenceKey(item)));
     } catch (error) {
-        report.errors.push(error.message);
+        report.errors.push(errorMessage(error));
     }
     report.passed = !report.errors.length && !report.missing.length && !report.sourceChanges.length
         && !report.definitionTextErrors.length && report.searchEqual && report.navigationEqual

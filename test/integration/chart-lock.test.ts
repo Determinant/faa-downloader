@@ -27,6 +27,7 @@ test('locks in a new cycle create missing parents and remain exclusive', async t
     try {
         assert.equal(owners.length, 1);
         const rejected = results.find(result => result.status === 'rejected');
+        assert.ok(rejected);
         assert.match(rejected.reason.message, /already in progress/);
     } finally {
         for (const release of owners) await release();
@@ -42,12 +43,10 @@ for (const legacy of [true, false]) {
         if (!legacy) await fs.mkdir(f.lock);
         await fs.writeFile(staleOwner, JSON.stringify({ pid: 2_147_483_647, token: 'dead' }));
         const unlink = fs.unlink;
-        let releaseRemovals: () => void;
-        let signalAcquired: () => void;
-        const bothRemoving = new Promise<void>(resolve => { releaseRemovals = resolve; });
-        const acquired = new Promise<void>(resolve => { signalAcquired = resolve; });
+        const { promise: bothRemoving, resolve: releaseRemovals } = Promise.withResolvers<void>();
+        const { promise: acquired, resolve: signalAcquired } = Promise.withResolvers<void>();
         let removals = 0;
-        const mock = t.mock.method(fs, 'unlink', async file => {
+        const mock = t.mock.method(fs, 'unlink', async (file: string) => {
             if (file === staleOwner) {
                 const order = ++removals;
                 // Hold the old owner until both contenders have observed it,
@@ -106,10 +105,8 @@ test('a killed builder leaves a recoverable lock with a complete owner', { timeo
 test('lock initialization is invisible until its owner marker is complete', { timeout: 5000 }, async t => {
     const f = await fixture(t);
     const writeFile = fs.writeFile;
-    let signalWriting: () => void;
-    let resumeWriting: () => void;
-    const writing = new Promise<void>(resolve => { signalWriting = resolve; });
-    const resume = new Promise<void>(resolve => { resumeWriting = resolve; });
+    const { promise: writing, resolve: signalWriting } = Promise.withResolvers<void>();
+    const { promise: resume, resolve: resumeWriting } = Promise.withResolvers<void>();
     let paused = false;
     const mock = t.mock.method(fs, 'writeFile', async (...args: Parameters<typeof writeFile>) => {
         if (!paused && String(args[0]).includes('.build.lock.pending-')) {

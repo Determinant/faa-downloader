@@ -17,7 +17,9 @@ function parseXml(xml: string) {
     if (!String(xml || '').trim()) {
         throw new Error('Cannot parse empty XML input');
     }
-    return xmlParser.parseFromString(xml, 'application/xml');
+    const doc = xmlParser.parseFromString(xml, 'application/xml');
+    if (!doc.documentElement) throw new Error('Invalid XML: missing root element');
+    return doc as Document & { documentElement: Element };
 }
 
 function serializeXml(doc: Document | Element) {
@@ -33,7 +35,7 @@ function pruneEmptyContainers(doc: Document) {
         for (const node of nodes) {
             const partsInside = xpath.select('.//DIV5[@TYPE="PART"]', node);
             if (partsInside.length === 0) {
-                node.parentNode.removeChild(node);
+                node.parentNode!.removeChild(node);
             }
         }
     }
@@ -46,7 +48,7 @@ function filterByVolumes(xml: string, volumeSet: ReadonlySet<string>) {
     for (const part of parts) {
         const vol = (part.getAttribute('VOLUME') || '').trim();
         if (!volumeSet.has(vol)) {
-            part.parentNode.removeChild(part);
+            part.parentNode!.removeChild(part);
         }
     }
 
@@ -61,7 +63,7 @@ function filterByKeepParts(xml: string, keepParts = KEEP_PART_NUMBERS) {
     for (const part of parts) {
         const partNumber = (part.getAttribute('N') || '').trim();
         if (!shouldKeepPartNumber(partNumber, keepParts)) {
-            part.parentNode.removeChild(part);
+            part.parentNode!.removeChild(part);
         }
     }
 
@@ -231,7 +233,7 @@ function mapSectionNode(sectionDiv: Element, outDoc: Document) {
         sectionOut.appendChild(child.cloneNode(true));
     }
 
-    normalizeSectionParagraphStructure(sectionOut, outDoc);
+    normalizeSectionParagraphStructure(sectionOut);
 
     return sectionOut;
 }
@@ -463,7 +465,7 @@ function pruneFarDocContainers(doc: Document) {
     for (const subchap of subchaps) {
         const partsInside = xpath.select('.//PART', subchap);
         if (partsInside.length === 0) {
-            subchap.parentNode.removeChild(subchap);
+            subchap.parentNode!.removeChild(subchap);
         }
     }
 }
@@ -478,13 +480,13 @@ function filterFarXmlByKeepParts(farXml: string, keepParts = KEEP_PART_NUMBERS) 
         const heading = normalizeWhitespace(xpath.select1('string(./HD)', partNode));
         const candidate = attrPart || ear || heading;
         if (!shouldKeepPartNumber(candidate, keepParts)) {
-            partNode.parentNode.removeChild(partNode);
+            partNode.parentNode!.removeChild(partNode);
         }
     }
 
     pruneFarDocContainers(doc);
     for (const section of xpath.select('//SECTION', doc)) {
-        normalizeSectionParagraphStructure(section, doc);
+        normalizeSectionParagraphStructure(section);
     }
     return serializeXml(doc);
 }
@@ -510,7 +512,7 @@ function buildSinglePartFarXmlByIndex(farXml: string, partIndex: number) {
     const selectedPart = contentParts[partIndex];
     for (const part of parts) {
         if (part !== selectedPart) {
-            part.parentNode.removeChild(part);
+            part.parentNode!.removeChild(part);
         }
     }
     pruneFarDocContainers(doc);

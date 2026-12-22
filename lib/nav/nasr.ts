@@ -44,16 +44,8 @@ export type NasrProducts = {
     airports: NasrFeatureCollection;
     fixes: NasrFeatureCollection;
     navaids: NasrFeatureCollection;
-    airways: {
-        type: 'ZLayerAirways';
-        metadata: NasrFeatureCollection['metadata'];
-        airways: Record<string, unknown>[];
-    };
-    preferredRoutes: {
-        type: 'ZLayerPreferredRoutes';
-        metadata: NasrFeatureCollection['metadata'];
-        routes: Record<string, unknown>[];
-    };
+    airways: ReturnType<typeof normalizeAirways>;
+    preferredRoutes: ReturnType<typeof normalizePreferredRoutes>;
 };
 
 const NASR_SOURCE = 'FAA 28-day NASR subscription';
@@ -87,8 +79,10 @@ function stationDeclination(row: CsvRecord): number | undefined {
     return degrees === 0 && hemisphere === undefined ? 0 : undefined;
 }
 
-function compactObject(value: Record<string, unknown>): Record<string, unknown> {
-    return Object.fromEntries(Object.entries(value).filter(([, item]) => item !== undefined));
+function compactObject<T extends Record<string, unknown>>(value: T): T {
+    const result = { ...value };
+    for (const key in result) if (result[key] === undefined) delete result[key];
+    return result;
 }
 
 function assertUniqueIds(label: string, ids: string[]): void {
@@ -134,7 +128,7 @@ function normalizeAirways(
     airwayRows: CsvRecord[],
     segmentRows: CsvRecord[],
     effective: string
-): NasrProducts['airways'] {
+) {
     const groupedSegments = new Map<string, CsvRecord[]>();
     for (const row of segmentRows) {
         const key = [row.REGULATORY, row.AWY_LOCATION, row.AWY_ID]
@@ -187,7 +181,7 @@ function normalizeAirways(
     assertUniqueIds('airways', airways.map(airway => String(airway.id)));
 
     return {
-        type: 'ZLayerAirways',
+        type: 'ZLayerAirways' as const,
         metadata: { effectiveDate: effective, source: NASR_SOURCE },
         airways
     };
@@ -196,7 +190,7 @@ function normalizeAirways(
 function preferredRouteKey(row: CsvRecord): string {
     const fields = ['ORIGIN_ID', 'DSTN_ID', 'PFR_TYPE_CODE', 'ROUTE_NO'];
     const values = fields.map(field => present(row[field]));
-    if (values.some(value => value === undefined) || !/^[1-9]\d*$/.test(values[3])) {
+    if (values.some(value => value === undefined) || !/^[1-9]\d*$/.test(values[3] ?? '')) {
         throw new Error(`PFR record has invalid route identity: ${values.join(':')}`);
     }
     return values.join(':');
@@ -206,7 +200,7 @@ function normalizePreferredRoutes(
     routeRows: CsvRecord[],
     segmentRows: CsvRecord[],
     effective: string
-): NasrProducts['preferredRoutes'] {
+) {
     if (routeRows.length === 0) throw new Error('PFR_BASE.csv contains no preferred routes');
     const sourceDate = nasrGroupEffectiveDate(effective, 'PFR').replaceAll('-', '/');
     for (const rows of [routeRows, segmentRows]) {
@@ -276,7 +270,7 @@ function normalizePreferredRoutes(
     }));
 
     return {
-        type: 'ZLayerPreferredRoutes',
+        type: 'ZLayerPreferredRoutes' as const,
         metadata: { effectiveDate: effective, source: NASR_SOURCE },
         routes
     };

@@ -57,7 +57,7 @@ export function normalizeFarSupplement(
         const wrapper = parseXml(`<ROOT><DIV1 TYPE="TITLE" N="49"><HEAD>Title 49—Transportation</HEAD>`
             + `<DIV3 TYPE="CHAPTER" N="${source.chapter}"><HEAD>CHAPTER ${source.chapter}—${source.agencyName}</HEAD>`
             + '</DIV3></DIV1></ROOT>');
-        xpath.select1('//DIV3', wrapper).appendChild(wrapper.importNode(parts[0], true));
+        xpath.select1('//DIV3', wrapper)!.appendChild(wrapper.importNode(parts[0], true));
         normalizedXml = convertEcfrToGovInfoLikeXml(serializeXml(wrapper), {
             titleNumber: 49, chapterCode: source.chapter, date, volumeSet: new Set([source.volume])
         });

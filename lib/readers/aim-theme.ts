@@ -37,18 +37,18 @@ function prepareSidebar(doc: Document, file: string) {
         <div id="searchPanel"><div id="searchStatus" aria-live="polite"></div></div>
         ${READER_MENU_CLOSE}
     </div><ol id="searchResults"></ol>`);
-    sidebar.querySelector('#searchPanel').prepend(form);
+    sidebar.querySelector('#searchPanel')!.prepend(form);
 
     const current = relativeOutputReference(file, file);
     for (const link of panel.querySelectorAll('a.nav-link[href]')) {
-        const href = link.getAttribute('href');
+        const href = link.getAttribute('href') || '';
         if (href === current) {
             link.setAttribute('aria-current', 'page');
             link.closest('.nav-item')?.classList.add('is-current-page');
         }
         const chapter = /(?:^|\/)chap_(\d+)\.html$/.exec(href);
         if (chapter) {
-            link.parentElement.querySelector('.nav-toggle')?.setAttribute('aria-label', `Toggle Chapter ${chapter[1]} sections`);
+            link.parentElement?.querySelector('.nav-toggle')?.setAttribute('aria-label', `Toggle Chapter ${chapter[1]} sections`);
             link.insertAdjacentHTML('afterbegin', `<span class="heading-ref">Chapter ${chapter[1]}</span> `);
         }
     }
@@ -77,7 +77,7 @@ export function applyAimTheme(html: string, file: string, edition = '') {
     try {
         const doc: Document = dom.window.document;
         for (const link of doc.head.querySelectorAll('link[href]')) {
-            if (/^https:\/\/fonts\.(?:googleapis|gstatic)\.com(?:\/|$)/i.test(link.getAttribute('href'))) link.remove();
+            if (/^https:\/\/fonts\.(?:googleapis|gstatic)\.com(?:\/|$)/i.test(link.getAttribute('href') || '')) link.remove();
         }
         for (const meta of doc.head.querySelectorAll('meta[name="theme-color"]')) meta.remove();
 
@@ -87,6 +87,7 @@ export function applyAimTheme(html: string, file: string, edition = '') {
             <link rel="stylesheet" href="${ref('aim-theme.css')}">`);
 
         const header = doc.querySelector('header.header');
+        const navbarBrand = header?.querySelector('.navbar-brand');
         const drawer = header && prepareSidebar(doc, file);
         const bar = `<a class="brand" href="${ref('index.html')}" aria-label="AIM home">
             <img src="${ref('icons/aim-192.png')}" alt="AIM">
@@ -96,8 +97,8 @@ export function applyAimTheme(html: string, file: string, edition = '') {
             header.classList.add('topbar');
             header.innerHTML = bar;
             header.insertAdjacentHTML('afterend', READER_BACKDROP);
-        } else if (header?.querySelector('.navbar-brand')) {
-            header.querySelector('.navbar-brand').insertAdjacentHTML('beforeend', FAR_APPEARANCE);
+        } else if (navbarBrand) {
+            navbarBrand.insertAdjacentHTML('beforeend', FAR_APPEARANCE);
         } else {
             doc.body.insertAdjacentHTML('afterbegin', `<header class="header topbar">${bar}</header>`);
         }
@@ -114,7 +115,7 @@ export function applyAimTheme(html: string, file: string, edition = '') {
             if (table.closest('.table-scroll-box')) continue;
             table.insertAdjacentHTML('beforebegin',
                 '<div class="table-scroll-box" role="region" tabindex="0" aria-label="Scrollable table"></div>');
-            table.previousElementSibling.append(table);
+            table.previousElementSibling!.append(table);
         }
         if (doc.querySelector('main ol.ol > li > ol.ol')) {
             doc.body.insertAdjacentHTML('beforeend', `<script src="${ref('aim-tree.js')}"></script>`);

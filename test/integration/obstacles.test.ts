@@ -22,7 +22,7 @@ const original = {
 };
 const csvValue = (value: string) => /[,"\r\n]/.test(value) ? `"${value.replaceAll('"', '""')}"` : value;
 const record = (changes: Record<string, string> = {}) => {
-    const row = { ...original, ...changes };
+    const row: Record<string, string> = { ...original, ...changes };
     return columns.map(column => csvValue(row[column])).join(',');
 };
 const csv = (...rows: string[]) => `${columns.join(',')}\r\n${rows.join('\r\n')}\r\n`;
@@ -121,7 +121,7 @@ test('CSV streams across chunk boundaries and exports every record', async t => 
     const data = await readExport(options.destination);
     assert.equal(stats.count, count);
     assert.equal(data.features.length, count);
-    assert.ok(data.features.every(feature => feature.properties.city === 'O’BRIEN'));
+    assert.ok(data.features.every((feature: { properties: { city: string } }) => feature.properties.city === 'O’BRIEN'));
     assert.equal(data.features.at(-1).id, '06-001999');
 });
 
@@ -204,7 +204,7 @@ test('online builds check freshness, reuse the current ZIP, recover corrupt cach
     const current = `${createHash('sha256').update(etag).digest('hex')}.zip`;
     assert.deepEqual(await fs.readdir(cache), [current, `${current}.http.json`, 'last-check.json', 'manifest.build.json']);
     const data = await readExport(path.join(options.output, 'charts', 'obstacles', second.dataset.path));
-    assert.deepEqual(data.features.map(feature => feature.id), ['06-000002']);
+    assert.deepEqual(data.features.map((feature: { id: string }) => feature.id), ['06-000002']);
     assert.equal(data.features[0].properties.heightAglFt, 125);
 });
 
@@ -305,10 +305,8 @@ test('resumed ZIP requests stay pinned to the source ETag', async t => {
 test('online and local builds cannot replace an active builder’s snapshot or cache', { timeout: 5000 }, async t => {
     const options = await setup(t);
     const body = await archive(options, csv(record()));
-    let started: () => void;
-    let resume: () => void;
-    const downloading = new Promise<void>(resolve => { started = resolve; });
-    const paused = new Promise<void>(resolve => { resume = resolve; });
+    const { promise: downloading, resolve: started } = Promise.withResolvers<void>();
+    const { promise: paused, resolve: resume } = Promise.withResolvers<void>();
     const first = buildObstacles({ output: options.output, fetch: async (_url, init) => {
         if (init?.method === 'HEAD') return new Response(null, {
             headers: { etag: '"version"', 'last-modified': 'Fri, 18 Sep 2026 03:31:59 GMT' }

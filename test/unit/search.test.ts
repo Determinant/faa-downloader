@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { element } from '../helpers/dom.ts';
 import { JSDOM } from 'jsdom';
 import {
     addLocalSearchSupport,
@@ -55,13 +56,13 @@ test('FAR local search executes the shared MiniSearch client and ranks exact cit
         runScripts: 'dangerously'
     });
     try {
-        const input = dom.window.document.getElementById('searchInput') as HTMLInputElement;
+        const input = element<HTMLInputElement>(dom.window.document, '#searchInput') as HTMLInputElement;
         input.value = '61.5';
         input.dispatchEvent(new dom.window.Event('input'));
         await new Promise((resolve) => dom.window.setTimeout(resolve, 150));
 
         assert.equal(
-            dom.window.document.querySelector('.search-result-title')?.textContent,
+            element(dom.window.document, '.search-result-title')?.textContent,
             '§ 61.5 Certificates and ratings issued.'
         );
     } finally {
@@ -81,7 +82,7 @@ test('AIM mirror replaces FAA search with the local results page', () => {
     assert.doesNotMatch(rewritten, /search\.usa\.gov|name="utf8"/);
     assert.match(rewritten, /name="query"/);
     assert.equal(dom.window.document.querySelector('#search_form input[name="affiliate"]'), null);
-    assert.ok(dom.window.document.getElementById('outside-affiliate'));
+    assert.ok(dom.window.document.querySelector('#outside-affiliate'));
     dom.window.close();
 });
 
@@ -142,7 +143,7 @@ test('AIM local search uses the bundled MiniSearch engine', async () => {
         assert.ok(page.indexOf('aim-search-vendor.js') < page.indexOf('aim-search-index.js'));
         assert.ok(page.indexOf('aim-search-index.js') < page.indexOf('aim-search.js'));
 
-        const runSearch = (query) => {
+        const runSearch = (query: string) => {
             const dom = new JSDOM(page, {
                 url: `file://${path.join(directory, 'search.html')}?query=${encodeURIComponent(query)}`,
                 runScripts: 'outside-only'
@@ -154,16 +155,16 @@ test('AIM local search uses the bundled MiniSearch engine', async () => {
             style.textContent = `li > p:first-of-type { display: inline; }\n${css}`;
             dom.window.document.head.appendChild(style);
 
-            const firstResult = dom.window.document.querySelector('.aim-search-result');
+            const firstResult = element(dom.window.document, '.aim-search-result');
             const result = {
-                status: dom.window.document.getElementById('aim-search-status')?.textContent,
-                title: firstResult?.querySelector('a')?.textContent,
-                href: firstResult?.querySelector('a')?.getAttribute('href'),
+                status: element(dom.window.document, '#aim-search-status').textContent,
+                title: element<HTMLAnchorElement>(firstResult, 'a')?.textContent,
+                href: element<HTMLAnchorElement>(firstResult, 'a')?.getAttribute('href'),
                 contextDisplay: dom.window.getComputedStyle(
-                    firstResult?.querySelector('.aim-search-context')
+                    element(firstResult, '.aim-search-context')
                 ).display,
                 mainPaddingTop: dom.window.getComputedStyle(
-                    dom.window.document.querySelector('.aim-search-page')
+                    element(dom.window.document, '.aim-search-page')
                 ).paddingTop
             };
             dom.window.close();

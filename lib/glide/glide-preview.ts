@@ -3,6 +3,7 @@ import path from 'node:path';
 import { createServer } from 'node:http';
 import { createRequire } from 'node:module';
 import { pathToFileURL } from 'node:url';
+import { errorMessage, hasErrorCode } from '../shared/errors.ts';
 import { GLIDE_VERSION, type Bounds } from './glide-model.ts';
 import { GlidePreviewData, GlidePreviewSamples, previewBounds, supportedVersion } from './glide-preview-data.ts';
 
@@ -38,7 +39,7 @@ export function createGlidePreviewServer(output: string) {
             }
             if (url.pathname === '/api/versions') {
                 const entries = await fs.readdir(path.join(data.output, 'glide-cache')).catch(error => {
-                    if (error.code === 'ENOENT') return []; throw error;
+                    if (hasErrorCode(error, 'ENOENT')) return []; throw error;
                 });
                 const available = new Set([GLIDE_VERSION]);
                 for (const entry of entries) {
@@ -56,7 +57,7 @@ export function createGlidePreviewServer(output: string) {
                     if (!Number.isFinite(zoom) || zoom < 0 || zoom > 22) throw new Error('Invalid zoom');
                     version = Number(url.searchParams.get('version') ?? GLIDE_VERSION);
                     if (!supportedVersion(version)) throw new Error('Unsupported analysis version');
-                } catch (error) { json(400, { error: error.message }); return; }
+                } catch (error) { json(400, { error: errorMessage(error) }); return; }
                 if (!versions.has(version)) versions.set(version, new GlidePreviewData(data.output, version, samples));
                 json(200, await versions.get(version)!.view(bounds, zoom, url.searchParams.get('sample'))); return;
             }

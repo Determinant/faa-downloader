@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { hasErrorCode } from '../../lib/shared/errors.ts';
+import type { ChartPackageManifest } from '../../lib/charts/chart-packager.ts';
 import { execFile } from 'node:child_process';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -75,7 +77,7 @@ for (const sheet of [
     try {
         await execFileAsync('gdal_create', ['--version']);
     } catch (error) {
-        if (error.code !== 'ENOENT') throw error;
+        if (!hasErrorCode(error, 'ENOENT')) throw error;
         t.skip('GDAL is not installed');
         return;
     }
@@ -86,10 +88,12 @@ for (const sheet of [
         const cache = path.join(root, 'mbtiles', '2026-09-03');
         await fs.mkdir(cycle, { recursive: true });
         const source = path.join(cycle, `${sheet.id}.tif`);
+        const cutline = chartCutlineForFilename(source);
+        assert.ok(cutline, sheet.id);
         const archive = path.join(cache, `${sheet.id}.mbtiles`);
         await execFileAsync('gdal_create', [
             '-of', 'GTiff', '-outsize', '512', '256', '-bands', '3', '-burn', '255',
-            '-a_srs', chartCutlineForFilename(source).srs,
+            '-a_srs', cutline.srs,
             '-a_ullr', ...sheet.extent, source
         ]);
         await tileMbtilesFromTiff(source);
@@ -112,7 +116,7 @@ for (const sheet of [
         assert.equal(Number(stdout.trim()), 255);
         await buildChartPackages(root);
         const delivery = path.join(cycle, 'mbtiles');
-        const packages = JSON.parse(await fs.readFile(path.join(delivery, 'manifest.json'), 'utf8'));
+        const packages: ChartPackageManifest = JSON.parse(await fs.readFile(path.join(delivery, 'manifest.json'), 'utf8'));
         assert.equal(packages.schemaVersion, 2);
         assert.ok(packages.archives.length > 0);
         assert.ok(packages.archives.every(archive => archive.kind === sheet.kind));

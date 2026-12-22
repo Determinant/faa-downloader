@@ -1,13 +1,14 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { errorMessage, hasErrorCode } from '../shared/errors.ts';
 import { addLocalSearchSupport } from './aim-search.ts';
 import { AIM_THEME_CSS, aimEdition, applyAimTheme } from './aim-theme.ts';
 import { AIM_TREE_JS } from './aim-tree.ts';
 import { writeAimPwaFiles } from './pwa.ts';
 import { copyReaderFonts } from './site.ts';
 import { relativeOutputReference, writeFileAtomic } from '../shared/fs-utils.ts';
-import { matchesFile, readJson } from '../shared/build-cache.ts';
+import { isRecord, matchesFile, readJson } from '../shared/build-cache.ts';
 import { mapWithConcurrency } from '../shared/concurrency.ts';
 import { downloadUserAgent } from '../shared/http-download.ts';
 
@@ -197,24 +198,25 @@ async function fetchResource(url: URL, cache?: string) {
     // Only strong validators can substitute for fetching a binary again.
     const cacheFile = cache && /\.(png|svg|jpg|gif|woff2?)$/i.test(url.pathname)
         ? path.join(cache, createHash('sha256').update(url.href).digest('hex')) : undefined;
-    const prior = cacheFile && await readJson(cacheFile + '.json') as { etag?: string; contentType: string };
-    const tag = prior?.etag && /^"[^"]+"$/.test(prior.etag) && await matchesFile(cacheFile, prior) ? prior.etag : undefined;
+    const prior = cacheFile ? await readJson(cacheFile + '.json') : undefined;
+    const cached = cacheFile && isRecord(prior) && typeof prior.etag === 'string' && /^"[^"]+"$/.test(prior.etag)
+        && typeof prior.contentType === 'string' && await matchesFile(cacheFile, prior)
+        ? { file: cacheFile, tag: prior.etag, contentType: prior.contentType } : undefined;
     let lastError;
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt += 1) {
         try {
             const response = await fetch(url, {
-                headers: { 'user-agent': downloadUserAgent('aim'), ...(tag ? { 'if-none-match': tag } : {}) },
+                headers: { 'user-agent': downloadUserAgent('aim'), ...(cached ? { 'if-none-match': cached.tag } : {}) },
                 signal: AbortSignal.timeout(60_000)
             });
-            if (tag && response.status === 304) {
-                return { bytes: await fs.readFile(cacheFile), contentType: prior.contentType };
+            if (cached && response.status === 304) {
+                return { bytes: await fs.readFile(cached.file), contentType: cached.contentType };
             }
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             const bytes = new Uint8Array(await response.arrayBuffer());
             const contentType = response.headers.get('content-type') || '';
             const etag = response.headers.get('etag');
             if (cacheFile && etag && /^"[^"]+"$/.test(etag)) {
-                await fs.mkdir(cache, { recursive: true });
                 await writeFileAtomic(cacheFile, bytes);
                 await writeFileAtomic(cacheFile + '.json', JSON.stringify({ etag, contentType, bytes: bytes.length,
                     sha256: createHash('sha256').update(bytes).digest('hex') }));
@@ -225,7 +227,7 @@ async function fetchResource(url: URL, cache?: string) {
             if (attempt < MAX_RETRIES) await new Promise((resolve) => setTimeout(resolve, attempt * 1000));
         }
     }
-    throw new Error(`${url.href}: ${lastError?.message || 'download failed'}`);
+    throw new Error(`${url.href}: ${errorMessage(lastError)}`);
 }
 
 // Keep the rollback copy independently writable. Filesystems that support
@@ -243,7 +245,7 @@ export async function writeAimAsset(destination: string, bytes: Uint8Array, prev
                 await fs.unlink(destination);
             }
         } catch (error) {
-            if (!['ENOENT', 'ENOTDIR', 'ENOSYS', 'ENOTSUP', 'EOPNOTSUPP', 'EINVAL', 'EXDEV', 'ENOTTY'].includes(error.code)) throw error;
+            if (!hasErrorCode(error, 'ENOENT', 'ENOTDIR', 'ENOSYS', 'ENOTSUP', 'EOPNOTSUPP', 'EINVAL', 'EXDEV', 'ENOTTY')) throw error;
         }
     }
     await fs.writeFile(destination, bytes);
@@ -258,7 +260,7 @@ export async function downloadAim({ baseUrl, output, concurrency, clean, cache =
     try {
         await fs.access(outputPath);
     } catch (error) {
-        if (error.code === 'ENOENT') outputExists = false;
+        if (hasErrorCode(error, 'ENOENT')) outputExists = false;
         else throw error;
     }
     if (outputExists && !clean) {
@@ -279,8 +281,7 @@ export async function downloadAim({ baseUrl, output, concurrency, clean, cache =
         while (pending.length > 0) {
             const batch: Array<{ url: URL; filePath: string }> = [];
             while (batch.length < concurrency && pending.length > 0) {
-                const href = pending.shift();
-                const url = new URL(href);
+                const url = new URL(pending.shift()!);
                 const filePath = relativeFilePath(url, baseUrl);
                 if (!seen.has(filePath)) {
                     seen.add(filePath);
@@ -364,7 +365,7 @@ export async function downloadAim({ baseUrl, output, concurrency, clean, cache =
                     await fs.rename(backupPath, outputPath);
                     console.warn(`Restored previous AIM mirror at ${outputPath}`);
                 } catch (restoreError) {
-                    console.error(`⚠️ Could not restore previous AIM mirror: ${restoreError.message}`);
+                    console.error(`⚠️ Could not restore previous AIM mirror: ${errorMessage(restoreError)}`);
                 }
             }
         }

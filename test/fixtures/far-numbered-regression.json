@@ -1,6 +1,10 @@
 {
   "baselineCommit": "604195318bcac5d1fbbba01f577be103c92d91b8",
   "sourceDate": "2026-12-14",
+  "reviewedCorrections": [
+    "91.175",
+    "91.607"
+  ],
   "sections": [
     {
       "section": "seqnum121.309",
@@ -717,16 +721,15 @@
             },
             {
               "name": "(2)",
-              "marker": "",
-              "children": [
-                {
-                  "name": "(i)Operationsonunpublishedroutesanduseofradarininstrumentapproachprocedures.WhenradarisapprovedatcertainlocationsforATCpurposes,itmaybeusednotonlyforsurveillanceandprecisionradarapproaches,asapplicable,butalsomaybeusedinconjunctionwithinstrumentapproachprocedurespredicatedonothertypesofradionavigationalaids.Radarvectorsmaybeauthorizedtoprovidecourseguidancethroughthesegmentsofanapproachtothefinalcourseorfix.Whenoperatingonanunpublishedrouteorwhilebeingradarvectored,thepilot,whenanapproachclearanceisreceived,shall,inadditiontocomplyingwith§91.177,maintainthelastaltitudeassignedtothatpilotuntiltheaircraftisestablishedonasegmentofapublishedrouteorinstrumentapproachprocedureunlessadifferentaltitudeisassignedbyATC.Aftertheaircraftissoestablished,publishedaltitudesapplytodescentwithineachsucceedingrouteorapproachsegmentunlessadifferentaltitudeisassignedbyATC.Uponreachingthefinalapproachcourseorfix,thepilotmayeithercompletetheinstrumentapproachinaccordancewithaprocedureapprovedforthefacilityorcontinueasurveillanceorprecisionradarapproachtoalanding.",
-                  "marker": "(i)",
-                  "children": []
-                }
-              ]
+              "marker": "(2)",
+              "children": []
             }
           ]
+        },
+        {
+          "name": "(i)Operationsonunpublishedroutesanduseofradarininstrumentapproachprocedures.WhenradarisapprovedatcertainlocationsforATCpurposes,itmaybeusednotonlyforsurveillanceandprecisionradarapproaches,asapplicable,butalsomaybeusedinconjunctionwithinstrumentapproachprocedurespredicatedonothertypesofradionavigationalaids.Radarvectorsmaybeauthorizedtoprovidecourseguidancethroughthesegmentsofanapproachtothefinalcourseorfix.Whenoperatingonanunpublishedrouteorwhilebeingradarvectored,thepilot,whenanapproachclearanceisreceived,shall,inadditiontocomplyingwith§91.177,maintainthelastaltitudeassignedtothatpilotuntiltheaircraftisestablishedonasegmentofapublishedrouteorinstrumentapproachprocedureunlessadifferentaltitudeisassignedbyATC.Aftertheaircraftissoestablished,publishedaltitudesapplytodescentwithineachsucceedingrouteorapproachsegmentunlessadifferentaltitudeisassignedbyATC.Uponreachingthefinalapproachcourseorfix,thepilotmayeithercompletetheinstrumentapproachinaccordancewithaprocedureapprovedforthefacilityorcontinueasurveillanceorprecisionradarapproachtoalanding.",
+          "marker": "(i)",
+          "children": []
         },
         {
           "name": "(j)Limitationonprocedureturns.Inthecaseofaradarvectortoafinalapproachcourseorfix,atimedapproachfromaholdingfix,oranapproachforwhichtheprocedurespecifies“NoPT,”nopilotmaymakeaprocedureturnunlessclearedtodosobyATC.",
@@ -760,67 +763,61 @@
           ]
         },
         {
-          "name": "However,anairplanetypelistedinthefollowingtablemaybeoperatedwithuptothelistednumberofoccupants(includingcrewmembers)andthecorrespondingnumberofexits(includingemergencyexitsanddoors)approvedfortheemergencyexitofpassengersorwithanoccupant-exitconfigurationapprovedunderparagraph(b)or(c)ofthissection.",
-          "marker": "",
+          "name": "(b)Occupantsinadditiontothoseauthorizedunderparagraph(a)ofthissectionmaybecarriedasfollows:",
+          "marker": "(b)",
           "children": [
             {
-              "name": "(b)Occupantsinadditiontothoseauthorizedunderparagraph(a)ofthissectionmaybecarriedasfollows:",
-              "marker": "(b)",
-              "children": [
-                {
-                  "name": "(1)Foreachadditionalfloor-levelexitatleast24incheswideby48incheshigh,withanunobstructed20-inch-wideaccessaislewaybetweentheexitandthemainpassengeraisle,12additionaloccupants.",
-                  "marker": "(1)",
-                  "children": []
-                },
-                {
-                  "name": "(2)Foreachadditionalwindowexitlocatedoverawingthatmeetstherequirementsoftheairworthinessstandardsunderwhichtheairplanewastypecertificatedorthatislargeenoughtoinscribeanellipse19×26inches,eightadditionaloccupants.",
-                  "marker": "(2)",
-                  "children": []
-                },
-                {
-                  "name": "(3)Foreachadditionalwindowexitthatisnotlocatedoverawingbutthatotherwisecomplieswithparagraph(b)(2)ofthissection,fiveadditionaloccupants.",
-                  "marker": "(3)",
-                  "children": []
-                },
-                {
-                  "name": "(4)Foreachairplanehavingaratio(ascomputedfromthetableinparagraph(a)ofthissection)ofmaximumnumberofoccupantstonumberofexitsgreaterthan14:1,andforeachairplanethatdoesnothaveatleastonefull-size,door-typeexitinthesideofthefuselageintherearpartofthecabin,thefirstadditionalexitmustbeafloor-levelexitthatcomplieswithparagraph(b)(1)ofthissectionandmustbelocatedintherearpartofthecabinontheoppositesideofthefuselagefromthemainentrancedoor.However,nopersonmayoperateanairplaneunderthissectioncarryingmorethan115occupantsunlessthereissuchanexitoneachsideofthefuselageintherearpartofthecabin.",
-                  "marker": "(4)",
-                  "children": []
-                }
-              ]
+              "name": "(1)Foreachadditionalfloor-levelexitatleast24incheswideby48incheshigh,withanunobstructed20-inch-wideaccessaislewaybetweentheexitandthemainpassengeraisle,12additionaloccupants.",
+              "marker": "(1)",
+              "children": []
             },
             {
-              "name": "(c)Nopersonmayeliminateanyapprovedexitexceptinaccordancewiththefollowing:",
-              "marker": "(c)",
-              "children": [
-                {
-                  "name": "(1)Thepreviouslyauthorizedmaximumnumberofoccupantsmustbereducedbythesamenumberofadditionaloccupantsauthorizedforthatexitunderthissection.",
-                  "marker": "(1)",
-                  "children": []
-                },
-                {
-                  "name": "(2)Exitsmustbeeliminatedinaccordancewiththefollowingpriorityschedule:First,non-over-wingwindowexits;second,over-wingwindowexits;third,floor-levelexitslocatedintheforwardpartofthecabin;andfourth,floor-levelexitslocatedintherearofthecabin.",
-                  "marker": "(2)",
-                  "children": []
-                },
-                {
-                  "name": "(3)Atleastoneexitmustberetainedoneachsideofthefuselageregardlessofthenumberofoccupants.",
-                  "marker": "(3)",
-                  "children": []
-                },
-                {
-                  "name": "(4)Nopersonmayremoveanyexitthatwouldresultinaratioofmaximumnumberofoccupantstoapprovedexitsgreaterthan14:1.",
-                  "marker": "(4)",
-                  "children": []
-                }
-              ]
+              "name": "(2)Foreachadditionalwindowexitlocatedoverawingthatmeetstherequirementsoftheairworthinessstandardsunderwhichtheairplanewastypecertificatedorthatislargeenoughtoinscribeanellipse19×26inches,eightadditionaloccupants.",
+              "marker": "(2)",
+              "children": []
             },
             {
-              "name": "(d)Thissectiondoesnotrelieveanypersonoperatingunderpart121ofthischapterfromcomplyingwith§121.291.",
-              "marker": "(d)",
+              "name": "(3)Foreachadditionalwindowexitthatisnotlocatedoverawingbutthatotherwisecomplieswithparagraph(b)(2)ofthissection,fiveadditionaloccupants.",
+              "marker": "(3)",
+              "children": []
+            },
+            {
+              "name": "(4)Foreachairplanehavingaratio(ascomputedfromthetableinparagraph(a)ofthissection)ofmaximumnumberofoccupantstonumberofexitsgreaterthan14:1,andforeachairplanethatdoesnothaveatleastonefull-size,door-typeexitinthesideofthefuselageintherearpartofthecabin,thefirstadditionalexitmustbeafloor-levelexitthatcomplieswithparagraph(b)(1)ofthissectionandmustbelocatedintherearpartofthecabinontheoppositesideofthefuselagefromthemainentrancedoor.However,nopersonmayoperateanairplaneunderthissectioncarryingmorethan115occupantsunlessthereissuchanexitoneachsideofthefuselageintherearpartofthecabin.",
+              "marker": "(4)",
               "children": []
             }
           ]
+        },
+        {
+          "name": "(c)Nopersonmayeliminateanyapprovedexitexceptinaccordancewiththefollowing:",
+          "marker": "(c)",
+          "children": [
+            {
+              "name": "(1)Thepreviouslyauthorizedmaximumnumberofoccupantsmustbereducedbythesamenumberofadditionaloccupantsauthorizedforthatexitunderthissection.",
+              "marker": "(1)",
+              "children": []
+            },
+            {
+              "name": "(2)Exitsmustbeeliminatedinaccordancewiththefollowingpriorityschedule:First,non-over-wingwindowexits;second,over-wingwindowexits;third,floor-levelexitslocatedintheforwardpartofthecabin;andfourth,floor-levelexitslocatedintherearofthecabin.",
+              "marker": "(2)",
+              "children": []
+            },
+            {
+              "name": "(3)Atleastoneexitmustberetainedoneachsideofthefuselageregardlessofthenumberofoccupants.",
+              "marker": "(3)",
+              "children": []
+            },
+            {
+              "name": "(4)Nopersonmayremoveanyexitthatwouldresultinaratioofmaximumnumberofoccupantstoapprovedexitsgreaterthan14:1.",
+              "marker": "(4)",
+              "children": []
+            }
+          ]
+        },
+        {
+          "name": "(d)Thissectiondoesnotrelieveanypersonoperatingunderpart121ofthischapterfromcomplyingwith§121.291.",
+          "marker": "(d)",
+          "children": []
         }
       ]
     },

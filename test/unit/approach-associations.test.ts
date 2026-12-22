@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import test from 'node:test';
+import type { ProcedureCatalog } from '../../lib/charts/procedures.ts';
 import { associateApproachCharts, publishedApproachAssociations } from '../../lib/nav/approach-associations.ts';
 const read = async (name: string) => JSON.parse(await fs.readFile(new URL(name, import.meta.url), 'utf8'));
 const [catalog, routes, reviews] = await Promise.all([
@@ -37,7 +38,7 @@ test('version 2 and shared-fixes version 3 navigation publish source-bound plate
 
 test('publication accounts for every active chart and retains reviewed evidence and parallel choices', () => {
     const result = associateApproachCharts(catalog, routes, sources, reviews.entries);
-    assert.equal(result.records.length, catalog.airports.flatMap(a => a.procedures).length);
+    assert.equal(result.records.length, catalog.airports.flatMap((a: ProcedureCatalog['airports'][number]) => a.procedures).length);
     for (const review of reviews.entries) {
         const record = result.records.find(r => r.airport === review.airport && r.title === review.title)!;
         assert.equal(record.rule, 'reviewed');

@@ -1,8 +1,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { hasErrorCode } from '../shared/errors.ts';
 import { acquireChartBuildLock } from '../shared/chart-build-lock.ts';
 import { chartMbtilesPath, legacyChartCycleDirectory } from './chart-paths.ts';
-import { fileExists, hasErrorCode, sha256File, writeFileAtomic } from '../shared/fs-utils.ts';
+import { fileExists, sha256File, writeFileAtomic } from '../shared/fs-utils.ts';
 import { isRecord, readJson } from '../shared/build-cache.ts';
 
 type FileIdentity = {

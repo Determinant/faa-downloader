@@ -29,7 +29,7 @@ export function isAirspaceFeature(value: unknown): value is AirspaceFeature {
         Object.values(value.attributes).every(v => v === null || typeof v === 'string' || typeof v === 'number' && Number.isFinite(v)) &&
         isRecord(value.geometry) && Array.isArray(value.geometry.rings) && value.geometry.rings.length > 0 &&
         value.geometry.rings.every(ring => Array.isArray(ring) && ring.length >= 4 && ring.every(point) &&
-            ring[0][0] === ring.at(-1)[0] && ring[0][1] === ring.at(-1)[1]);
+            ring[0][0] === ring[ring.length - 1][0] && ring[0][1] === ring[ring.length - 1][1]);
 }
 
 /** Preserve unsupported limits as unknown. SFC with an offset is AGL, never MSL. */

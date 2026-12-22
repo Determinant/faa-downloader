@@ -90,6 +90,7 @@ test('local SQLite and zstd inputs produce gzip exports with provenance, actual 
             fetch: async () => { throw new Error('Local builds must not fetch'); } });
         const bytes = await fs.readFile(options.destination);
         const document = await readExport(options.destination);
+        assert.ok(result);
         assert.equal(result.bytes, bytes.length);
         assert.equal(result.uncompressedBytes, gunzipSync(bytes).length);
         assert.equal(result.count, 2);
@@ -206,10 +207,8 @@ test('history resumes the current version and only prunes obsolete partials afte
 test('history cache locking prevents a competing build from touching an active download', { timeout: 5000 }, async t => {
     const options = await setup(t);
     const body = zstdCompressSync(await fs.readFile(options.sourceFile));
-    let started: () => void;
-    let resume: () => void;
-    const downloading = new Promise<void>(resolve => { started = resolve; });
-    const paused = new Promise<void>(resolve => { resume = resolve; });
+    const { promise: downloading, resolve: started } = Promise.withResolvers<void>();
+    const { promise: paused, resolve: resume } = Promise.withResolvers<void>();
     const first = buildRouteHistory({ ...options, sourceFile: undefined, fetch: async (_url, init) => {
         if (init?.method === 'HEAD') return new Response(null, {
             headers: { etag: '"version"', 'last-modified': 'Fri, 13 Feb 2026 21:38:12 GMT' }

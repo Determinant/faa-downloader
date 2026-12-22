@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { hasErrorCode } from '../shared/errors.ts';
 import { readCachedJson } from '../shared/build-cache.ts';
 import { mapWithConcurrency } from '../shared/concurrency.ts';
 import { glideAreaPolygon } from './glide-areas.ts';
@@ -45,7 +46,7 @@ export class GlidePreviewSamples {
     }
     async list(): Promise<SampleSummary[]> {
         const directory = path.join(this.output, 'glide-preview', 'samples');
-        const files = await fs.readdir(directory).catch(error => { if (error.code === 'ENOENT') return []; throw error; });
+        const files = await fs.readdir(directory).catch(error => { if (hasErrorCode(error, 'ENOENT')) return []; throw error; });
         const summaries: SampleSummary[] = [], present = new Set<string>();
         for (const file of files.filter(name => /^[a-z0-9-]+\.json$/.test(name)).sort()) {
             const id = file.slice(0, -5); present.add(id);
@@ -59,7 +60,7 @@ export class GlidePreviewSamples {
                 summaries.push(entry.summary);
             } catch (error) {
                 // A sample may be replaced while the review tool is still writing it.
-                if (error.code !== 'ENOENT' && !(error instanceof SyntaxError) && !(error instanceof InvalidSample)) throw error;
+                if (!hasErrorCode(error, 'ENOENT') && !(error instanceof SyntaxError) && !(error instanceof InvalidSample)) throw error;
                 this.summaries.delete(id);
             }
         }
@@ -110,7 +111,7 @@ export class GlidePreviewData {
             const index = new Map<string, Chunk>();
             for (const family of ['area-chunks', 'ground-rejections']) {
                 const dir = path.join(this.directory, family);
-                const files = await fs.readdir(dir).catch(error => { if (error.code === 'ENOENT') return []; throw error; });
+                const files = await fs.readdir(dir).catch(error => { if (hasErrorCode(error, 'ENOENT')) return []; throw error; });
                 for (const file of files) {
                     const match = file.match(/^([a-z0-9][a-z0-9-]{0,79}?)-(-?\d+)-(-?\d+)\.json$/);
                     if (!match) continue;
@@ -129,7 +130,7 @@ export class GlidePreviewData {
                 const [data, receipt] = await Promise.all([fs.stat(file), fs.stat(`${file}.build.json`)]);
                 return { file, time: receipt.mtimeMs, bytes: data.size, modified: data.mtimeMs,
                     stamp: `${data.size}:${data.mtimeMs}:${data.ctimeMs}:${receipt.mtimeMs}:${receipt.ctimeMs}` };
-            } catch (error) { if (error.code === 'ENOENT') return; throw error; }
+            } catch (error) { if (hasErrorCode(error, 'ENOENT')) return; throw error; }
         }))).filter(value => value !== undefined).sort((a, b) => b.time - a.time);
     }
     private async receipt(candidate: Candidate): Promise<string | undefined> {
@@ -140,7 +141,7 @@ export class GlidePreviewData {
             const value = JSON.parse(await fs.readFile(`${candidate.file}.build.json`, 'utf8'));
             if (candidate.time >= candidate.modified && value?.schemaVersion === 1 &&
                 /^[a-f0-9]{64}$/.test(value.inputSha256) && /^[a-f0-9]{64}$/.test(value.outputSha256)) inputSha256 = value.inputSha256;
-        } catch (error) { if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error; }
+        } catch (error) { if (!hasErrorCode(error, 'ENOENT') && !(error instanceof SyntaxError)) throw error; }
         this.receipts.set(candidate.file, { stamp: candidate.stamp, inputSha256 }); return inputSha256;
     }
     private async committed(chunk: Chunk): Promise<boolean> {
@@ -181,7 +182,7 @@ export class GlidePreviewData {
                     this.cached.set(candidate.file, { ...candidate, features }); this.cacheBytes += candidate.bytes;
                 }
                 return features;
-            } catch (error) { if (error.code !== 'ENOENT' && !(error instanceof SyntaxError)) throw error; }
+            } catch (error) { if (!hasErrorCode(error, 'ENOENT') && !(error instanceof SyntaxError)) throw error; }
         }
     }
     async view(bounds: Bounds, zoom: number, sampleId?: string | null) {

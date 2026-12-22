@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { errorMessage, hasErrorCode } from './lib/shared/errors.ts';
 import { TPP_REGIONS } from './lib/charts/chart-discovery.ts';
 import { airacCycleForDate, faaEffectiveDate, majorCycleEffectiveDate } from './lib/shared/faa-effective-date.ts';
 import { isDeepStrictEqual } from 'node:util';
@@ -205,7 +206,7 @@ async function recoverIndividualSections(outputRoot: string, catalogDirectory: s
             await downloadFile(url, file, { userAgent: downloadUserAgent('procedure'), revalidate: true,
                 validate: validatePdfFile, validationKey: 'pdf-v1' });
         } else {
-            try { await fs.access(file); } catch (error: any) { if (error.code === 'ENOENT') continue; throw error; }
+            try { await fs.access(file); } catch (error) { if (hasErrorCode(error, 'ENOENT')) continue; throw error; }
             await validatePdfFile(file);
         }
         const id = individualSectionId(name);
@@ -259,7 +260,7 @@ async function loadCatalog(options: BuildOptions): Promise<ProcedureCatalog> {
         const contents = (await fs.readFile(file, 'utf8')).replace(/^\uFEFF/, '');
         let catalog: ProcedureCatalog;
         try { catalog = parseProcedureCatalog(contents, url, sha256(contents)); }
-        catch (error) { throw new InvalidDownloadError(error.message, { cause: error }); }
+        catch (error) { throw new InvalidDownloadError(errorMessage(error), { cause: error }); }
         const edition = expected ?? airacCycleForDate(catalog.effectiveDate);
         if (catalog.cycle !== edition.cycle || catalog.effectiveDate !== edition.effectiveDate ||
             catalog.expirationDate !== edition.expirationDate) {

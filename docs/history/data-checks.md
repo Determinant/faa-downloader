@@ -94,7 +94,7 @@ preservation of the entire previous navigation directory after build failure.
 
 ## FAR paragraph fixtures
 
-The December 2026 regression fixtures retain the old generator's trees for 11 sections where tables, notes, or prose intervene between numbered clauses. The test applies two reviewed corrections. In § 91.175, (i) follows (h) at the same level. In § 91.607, the introduction to the table no longer contains (b) through (d). Other fixtures cover footnotes, compound labels, italic subclauses, embedded definition lists, outer alphabetic clauses after a list, genuine Roman subclauses, source formatting variants, and ordinary prose that must not become a definition. The checker itself has negative tests for missing text, appendices, word boundaries, vendor changes, broken generation links, and invalid expectations.
+The December 2026 regression fixtures record expected trees for 11 sections where tables, notes, or prose intervene between numbered clauses. The fixture includes two reviewed corrections to the original baseline. In § 91.175, (i) follows (h) at the same level. In § 91.607, the introduction to the table no longer contains (b) through (d). Other fixtures cover footnotes, compound labels, italic subclauses, embedded definition lists, outer alphabetic clauses after a list, genuine Roman subclauses, source formatting variants, and ordinary prose that must not become a definition. The checker itself has negative tests for missing text, appendices, word boundaries, vendor changes, broken generation links, and invalid expectations.
 
 The pre-supplement generator used for the December 2026 comparison is
 commit `604195318bcac5d1fbbba01f577be103c92d91b8`.

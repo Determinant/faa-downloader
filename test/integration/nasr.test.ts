@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import type { NavigationManifest } from '../../lib/nav/navigation-manifest.ts';
+import { byId } from '../helpers/lookup.ts';
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -11,7 +13,8 @@ import { promisify } from 'node:util';
 import { pruneChartCycles } from '../../lib/charts/chart-retention.ts';
 import { buildNasrData, parseArgs, pruneNasrCycles } from '../../download-nasr.ts';
 import { discoverCurrentNasrCycle, discoverNasrGroupUrls, downloadNasrFile } from '../../lib/nav/nasr-source.ts';
-import { buildNasrProducts } from '../../lib/nav/nasr.ts';
+import type { buildTerminalBundle } from '../../lib/nav/terminal-bundle.ts';
+import { buildNasrProducts, type NasrFeatureCollection } from '../../lib/nav/nasr.ts';
 import {
     csv, preferredSegmentHeaders, segmentRow,
     frequencyHeaders, frequencyRow, recordCsv, preferredRouteInput
@@ -251,20 +254,20 @@ test('NASR cycle build packages navigation, CIFP approaches, magnetic model and 
     const cycleDir = path.join(options.output, 'charts', options.cycle);
     const nav = path.join(cycleDir, 'nav');
     const originalManifest = await fs.readFile(path.join(nav, 'manifest.json'), 'utf8');
-    const manifest = JSON.parse(originalManifest);
-    const airportData = JSON.parse(await fs.readFile(path.join(nav, manifest.products.find(p => p.id === 'airports').file), 'utf8'));
+    const manifest: NavigationManifest = JSON.parse(originalManifest);
+    const airportData: NasrFeatureCollection = JSON.parse(await fs.readFile(path.join(nav, byId(manifest.products, 'airports').file), 'utf8'));
     assert.deepEqual(airportData.features.map(feature => feature.properties.frequencies), [
         [{ type: 'TOWER', frequencyMHz: 119.7, use: 'LCL/P' }], []
     ]);
     assert.deepEqual(airportData.features.map(feature => feature.properties.terminalFrequencies), [
         [{ type: 'CLEARANCE', frequencyMHz: 132.9, use: 'CD/P' }], undefined
     ]);
-    assert.equal(manifest.sourceArchives.find(source => source.group === 'FRQ').filename, 'FRQ_CSV.zip');
-    const fixesProduct = manifest.products.find(product => product.id === 'fixes');
-    const fixesData = JSON.parse(await fs.readFile(path.join(nav, fixesProduct.file), 'utf8'));
+    assert.equal(manifest.sourceArchives.find(source => source.group === 'FRQ')?.filename, 'FRQ_CSV.zip');
+    const fixesProduct = byId(manifest.products, 'fixes');
+    const fixesData: NasrFeatureCollection = JSON.parse(await fs.readFile(path.join(nav, fixesProduct.file), 'utf8'));
     assert.equal(fixesProduct.vfrWaypointCount,
-        fixesData.features.filter((feature: any) => feature.properties.kind === 'vfr-waypoint').length);
-    const magneticProduct = manifest.products.find(product => product.id === 'magnetic-model');
+        fixesData.features.filter(feature => feature.properties.kind === 'vfr-waypoint').length);
+    const magneticProduct = byId(manifest.products, 'magnetic-model');
     assert.match(magneticProduct.file, /^magnetic-model\.[a-f0-9]{64}\.json$/);
     assert.equal(magneticProduct.count, 90);
     assert.equal(magneticProduct.model, 'WMM-2025');
@@ -282,21 +285,22 @@ test('NASR cycle build packages navigation, CIFP approaches, magnetic model and 
     assert.deepEqual(magneticProduct.source, magneticModel.source);
     assert.equal(magneticModel.source.sha256,
         'dfa8597825af4e0b87ff4198a5b4fb661b3c49f4cd090cd0164e0259b075582f');
-    const navaidProduct = manifest.products.find(product => product.id === 'navaids');
+    const navaidProduct = byId(manifest.products, 'navaids');
     assert.equal(navaidProduct.count, 4);
     assert.match(navaidProduct.file, /^navaids\.[a-f0-9]{64}\.geojson$/);
-    const navaidData = JSON.parse(await fs.readFile(path.join(nav, navaidProduct.file), 'utf8'));
+    const navaidData: NasrFeatureCollection = JSON.parse(await fs.readFile(path.join(nav, navaidProduct.file), 'utf8'));
     assert.deepEqual(navaidData.features.map(feature => feature.properties.stationDeclinationDeg), [15, -10, 0, undefined]);
     assert.equal(Object.hasOwn(navaidData.features[3].properties, 'stationDeclinationDeg'), false);
-    const terminalProduct = manifest.products.find(product => product.id === 'terminal-procedures');
+    const terminalProduct = byId(manifest.products, 'terminal-procedures');
     const terminalBytes = await fs.readFile(path.join(nav, terminalProduct.file));
     assert.equal(terminalProduct.count, 2);
     assert.equal(terminalProduct.bytes, terminalBytes.length);
     assert.equal(terminalProduct.sha256, createHash('sha256').update(terminalBytes).digest('hex'));
     const cifpSource = manifest.sourceArchives.find(source => source.group === 'CIFP');
+    assert.ok(cifpSource);
     assert.equal(cifpSource.recordFile.sha256, createHash('sha256')
         .update(await fs.readFile(path.join(sourceDir, 'FAACIFP18'))).digest('hex'));
-    const procedureData = JSON.parse(await fs.readFile(path.join(nav, terminalProduct.file), 'utf8'));
+    const procedureData: ReturnType<typeof buildTerminalBundle> = JSON.parse(terminalBytes.toString('utf8'));
     assert.deepEqual(procedureData.procedures.map(procedure => procedure.ident), ['SPTNS1', 'OHSEA3']);
     assert.equal(procedureData.approaches.type, 'ZLayerApproachRoutes');
     assert.equal(procedureData.approaches.metadata.effectiveDate, '2026-09-03');
@@ -305,12 +309,13 @@ test('NASR cycle build packages navigation, CIFP approaches, magnetic model and 
     assert.ok(procedureData.codedProcedures.procedures.some(procedure => procedure.kind === 'departure'));
     assert.ok(procedureData.codedProcedures.procedures.some(procedure => procedure.kind === 'arrival'));
     assert.deepEqual(terminalProduct.coverage, procedureData.coverage);
-    assert.equal(procedureData.approaches.procedures.find(procedure => procedure.id === 'KSFO:I28R').final.at(-1).fix.ident, 'VIKYU');
-    const arc = procedureData.approaches.procedures.find(procedure => procedure.id === 'KSNS:I31')
-        .transitions.find(transition => transition.id === 'SNS2').legs.find(leg => leg.path === 'AF');
+    assert.equal(byId(procedureData.approaches.procedures, 'KSFO:I28R').final.at(-1)?.fix?.ident, 'VIKYU');
+    const approach = byId(procedureData.approaches.procedures, 'KSNS:I31');
+    const arc = byId(approach.transitions, 'SNS2').legs.find(leg => leg.path === 'AF');
+    assert.ok(arc);
     assert.equal(arc.radiusNm, 22);
     assert.deepEqual(arc.center, [-121.60318333333333, 36.66383888888889]);
-    const historyProduct = manifest.products.find(product => product.id === 'route-history');
+    const historyProduct = byId(manifest.products, 'route-history');
     assert.match(historyProduct.file, /^route-history\.json\.[a-f0-9]{64}\.gz$/);
     assert.equal(historyProduct.compression, 'gzip');
     assert.equal(historyProduct.count, 2);
@@ -322,13 +327,14 @@ test('NASR cycle build packages navigation, CIFP approaches, magnetic model and 
     assert.equal(history.effectiveDate, options.cycle);
     assert.equal(history.countBasis, 'source-filed-route-use-count');
     assert.equal(history.observationRange.lastSeen, '2026-01-25');
-    assert.equal(manifest.products.find(product => product.id === 'preferred-routes').count, 1);
+    assert.equal(byId(manifest.products, 'preferred-routes').count, 1);
     const source = manifest.sourceArchives.find(source => source.group === 'PFR');
+    assert.ok(source);
     assert.equal(source.filename, 'PFR_CSV.zip');
     assert.match(source.url, /PFR_CSV\.zip$/);
     const bytes = await fs.readFile(path.join(options.output, 'sources', options.cycle, 'nav', source.filename));
     assert.equal(source.sha256, createHash('sha256').update(bytes).digest('hex'));
-    const originalRoutes = await fs.readFile(path.join(nav, manifest.products.find(p => p.id === 'preferred-routes').file), 'utf8');
+    const originalRoutes = await fs.readFile(path.join(nav, byId(manifest.products, 'preferred-routes').file), 'utf8');
     assert.deepEqual(JSON.parse(originalRoutes), buildNasrProducts(input).preferredRoutes);
     const snapshot = new Map(await Promise.all((await fs.readdir(nav)).map(async name =>
         [name, await fs.readFile(path.join(nav, name))] as const)));
@@ -399,7 +405,7 @@ test('NASR cycle build packages navigation, CIFP approaches, magnetic model and 
     await assertUnchanged();
     await fs.writeFile(cifpFile, cifp.slice(0, 35) + '2610' + cifp.slice(39));
     await buildNasrData(noticeOptions);
-    const noticeManifest = JSON.parse(await fs.readFile(path.join(noticeNav, 'manifest.json'), 'utf8'));
+    const noticeManifest: NavigationManifest = JSON.parse(await fs.readFile(path.join(noticeNav, 'manifest.json'), 'utf8'));
     assert.equal(noticeManifest.effectiveDate, '2026-10-01');
     assert.deepEqual(Object.fromEntries(noticeManifest.sourceArchives.filter(source => source.group !== 'CIFP')
         .map(source => [source.group, source.effectiveDate])), {
@@ -407,7 +413,7 @@ test('NASR cycle build packages navigation, CIFP approaches, magnetic model and 
         AWY: '2026-09-03', PFR: '2026-09-03', DP: '2026-09-03', STAR: '2026-09-03'
     });
     const noticeTerminal = JSON.parse(await fs.readFile(path.join(noticeNav,
-        noticeManifest.products.find(product => product.id === 'terminal-procedures').file), 'utf8'));
+        byId(noticeManifest.products, 'terminal-procedures').file), 'utf8'));
     assert.equal(noticeTerminal.approaches.metadata.effectiveDate, '2026-10-01');
     assert.deepEqual(noticeTerminal.procedures, procedureData.procedures);
     await assertUnchanged();

@@ -7,24 +7,25 @@ import { pathToFileURL } from 'node:url';
 import { acquireChartBuildLock } from './lib/shared/chart-build-lock.ts';
 import { migrateChartSources } from './lib/charts/chart-source-layout.ts';
 import { buildFingerprint } from './lib/shared/build-cache.ts';
-import { sha256File, writeFileAtomic } from './lib/shared/fs-utils.ts';
+import { fileExists, sha256File, writeFileAtomic } from './lib/shared/fs-utils.ts';
 import { linkLegacyPdfBooks, pdfBookFolder, pdfVolumesNeedRelocation, relocatedPdfVolumes } from './lib/charts/pdf-layout.ts';
 import { migrateNavSources, navSourceDirectory } from './lib/nav/nav-source-layout.ts';
 import { pruneGeneration, publishGeneration, stageJson } from './lib/shared/publication.ts';
-import { SUPPLEMENT_BUILDER_VERSION } from './lib/charts/chart-supplements.ts';
+import type { NavigationManifest } from './lib/nav/navigation-manifest.ts';
+import { pruneChartPackages } from './lib/charts/chart-package-layout.ts';
+import type { ChartPackageManifest } from './lib/charts/chart-packager.ts';
+import type { ProcedureCatalog } from './lib/charts/procedures.ts';
+import type { ObstacleManifest } from './lib/obstacles/obstacle-builder.ts';
+import { pruneTerrainFiles, type TerrainManifest, type TerrainArchive } from './lib/terrain/terrain.ts';
+import { SUPPLEMENT_BUILDER_VERSION, type SupplementCatalog } from './lib/charts/chart-supplements.ts';
 import { extractZipEntry } from './lib/shared/zip.ts';
 import { cleanGlide } from './lib/glide/glide.ts';
 
 type Artifact = { file: string; sha256: string; bytes?: number; byteLength?: number };
 const digest = (value: string) => createHash('sha256').update(value).digest('hex');
 
-async function readJson(file: string): Promise<any> {
+async function readJson<T>(file: string): Promise<T> {
     return JSON.parse(await fs.readFile(file, 'utf8'));
-}
-
-async function exists(file: string): Promise<boolean> {
-    try { await fs.access(file); return true; }
-    catch (error: any) { if (error.code === 'ENOENT') return false; throw error; }
 }
 
 async function checkArtifact(directory: string, artifact: Artifact, hash = false): Promise<void> {
@@ -37,37 +38,36 @@ async function checkArtifact(directory: string, artifact: Artifact, hash = false
 
 async function cleanNavigation(output: string, cycle: string): Promise<void> {
     const directory = path.join(output, 'charts', cycle, 'nav');
-    const manifest = await readJson(path.join(directory, 'manifest.json'));
+    const manifest = await readJson<NavigationManifest>(path.join(directory, 'manifest.json'));
     const omitted = new Set(['vfr-waypoints', 'nasr-coverage', 'cifp-source']);
-    const coverage = manifest.products.find((product: any) => product.id === 'nasr-coverage');
+    const coverage = manifest.products.find(product => product.id === 'nasr-coverage');
     const sourceDirectory = navSourceDirectory(output, cycle);
     if (coverage) {
         await checkArtifact(directory, coverage, true);
         await writeFileAtomic(path.join(sourceDirectory, 'coverage.json'),
             await fs.readFile(path.join(directory, coverage.file)));
     }
-    manifest.products = manifest.products.filter((product: any) => !omitted.has(product.id));
+    manifest.products = manifest.products.filter(product => !omitted.has(product.id));
     manifest.schemaVersion = 3;
     for (const product of manifest.products) await checkArtifact(directory, product, true);
-    const fixes = manifest.products.find((product: any) => product.id === 'fixes');
+    const fixes = manifest.products.find(product => product.id === 'fixes');
     if (fixes && fixes.vfrWaypointCount === undefined) {
-        const collection = await readJson(path.join(directory, fixes.file));
+        const collection = await readJson<{ features: { properties?: { kind?: string } }[] }>(path.join(directory, fixes.file));
         if (!Array.isArray(collection.features) || collection.features.length !== fixes.count) {
             throw new Error(`Invalid fixes collection for ${cycle}`);
         }
-        fixes.vfrWaypointCount = collection.features.filter((feature: any) =>
+        fixes.vfrWaypointCount = collection.features.filter(feature =>
             feature.properties?.kind === 'vfr-waypoint').length;
     }
     await writeFileAtomic(path.join(directory, 'manifest.json'), `${JSON.stringify(manifest)}\n`);
-    await pruneGeneration(directory, manifest.products.map((product: Artifact) => product.file));
+    await pruneGeneration(directory, manifest.products.map(product => product.file));
 
     // A cached CIFP ZIP already holds the exact decoded record file. Keep one source copy.
-    if (!await exists(sourceDirectory)) return;
+    if (!await fileExists(sourceDirectory)) return;
     const zip = (await fs.readdir(sourceDirectory)).find(name => /^CIFP_\d{6}\.zip$/.test(name));
     const raw = path.join(sourceDirectory, 'FAACIFP18');
     if (zip) {
-        try { await fs.access(raw); }
-        catch (error: any) { if (error.code === 'ENOENT') return; throw error; }
+        if (!await fileExists(raw)) return;
         const extracted = path.join(sourceDirectory, `.FAACIFP18.verify-${process.pid}`);
         try {
             await extractZipEntry(path.join(sourceDirectory, zip), 'FAACIFP18', extracted);
@@ -83,8 +83,8 @@ async function cleanProcedures(output: string, cycle: string, relocateOnly = fal
     const directory = path.join(output, 'charts', cycle, 'tpp');
     const release = await acquireChartBuildLock(path.join(output, 'charts', cycle, '.tpp'));
     try {
-        const manifest = await readJson(path.join(directory, 'manifest.json'));
-        const catalog = await readJson(path.join(directory, manifest.file));
+        const manifest = await readJson<Artifact>(path.join(directory, 'manifest.json'));
+        const catalog = await readJson<ProcedureCatalog>(path.join(directory, manifest.file));
         if (relocateOnly && !pdfVolumesNeedRelocation(directory, catalog.volumes)) return;
         await checkArtifact(directory, manifest, true);
         const volumes = await relocatedPdfVolumes(directory, catalog.volumes);
@@ -106,7 +106,7 @@ async function cleanSupplements(output: string, cycle: string, relocateOnly = fa
     const file = path.join(output, 'charts', cycle, 'cs', 'catalog.json');
     const release = await acquireChartBuildLock(path.join(output, 'charts', cycle, '.cs'));
     try {
-        const catalog = await readJson(file);
+        const catalog = await readJson<SupplementCatalog & { expected?: unknown }>(file);
         if (relocateOnly && !pdfVolumesNeedRelocation(path.dirname(file), catalog.volumes)) return;
         const volumes = await relocatedPdfVolumes(path.dirname(file), catalog.volumes);
         if (!('expected' in catalog) && catalog.builderVersion === SUPPLEMENT_BUILDER_VERSION &&
@@ -120,7 +120,7 @@ async function cleanSupplements(output: string, cycle: string, relocateOnly = fa
         const inputSha256 = buildFingerprint({
             schemaVersion: catalog.schemaVersion, builderVersion: SUPPLEMENT_BUILDER_VERSION,
             revision: cycle, sourceXml: catalog.sourceXml,
-            volumes: catalog.volumes.map(({ pageCount: _pageCount, ...volume }: any) => volume)
+            volumes: catalog.volumes.map(({ pageCount: _pageCount, ...volume }) => volume)
         });
         await writeFileAtomic(file, contents);
         await writeFileAtomic(path.join(output, 'supplements', `${cycle}.build.json`),
@@ -132,18 +132,12 @@ async function cleanPackages(output: string, cycle: string): Promise<void> {
     const directory = path.join(output, 'charts', cycle, 'mbtiles');
     const release = await acquireChartBuildLock(path.join(directory, 'packages'));
     try {
-        const manifest = await readJson(path.join(directory, 'manifest.json'));
-        const keep = new Set<string>();
-        for (const archive of manifest.archives) {
-            await checkArtifact(directory, archive);
-            keep.add(archive.file);
-        }
-        for (const name of await fs.readdir(directory)) {
-            if (/-[a-f0-9]{64}\.mbtiles$/.test(name) && !keep.has(name)) await fs.rm(path.join(directory, name));
-        }
+        const manifest = await readJson<ChartPackageManifest>(path.join(directory, 'manifest.json'));
+        for (const archive of manifest.archives) await checkArtifact(directory, archive);
+        await pruneChartPackages(directory, manifest.archives);
         const cache = path.join(output, 'mbtiles', cycle);
         const currentReceipt = `chart-packages-${buildFingerprint(path.relative(cache, directory)).slice(0, 16)}.build.json`;
-        if (await exists(path.join(cache, currentReceipt))) {
+        if (await fileExists(path.join(cache, currentReceipt))) {
             const current = await fs.readFile(path.join(cache, currentReceipt), 'utf8');
             for (const name of await fs.readdir(cache)) {
                 if (name !== currentReceipt && /^chart-packages-[a-f0-9]{16}\.build\.json$/.test(name) &&
@@ -160,24 +154,23 @@ async function cleanTerrain(output: string): Promise<void> {
     const cache = path.join(output, 'terrain-cache');
     const release = await acquireChartBuildLock(cache);
     try {
-        const manifest = await readJson(path.join(directory, 'manifest.json'));
-        const keep = new Set<string>([manifest.provenance.file]);
-        await checkArtifact(directory, manifest.provenance);
+        const manifest = await readJson<TerrainManifest>(path.join(directory, 'manifest.json'));
+        const keep = new Set<string>();
+        async function retain(artifact: Artifact) {
+            await checkArtifact(directory, artifact);
+            keep.add(artifact.file);
+        }
+        await retain(manifest.provenance);
         for (const shard of manifest.shards) {
-            await checkArtifact(directory, shard);
-            keep.add(shard.file);
-            const index = await readJson(path.join(directory, shard.file));
-            for (const archive of index.archives) for (const artifact of [archive, archive.surface].filter(Boolean)) {
-                await checkArtifact(directory, artifact);
-                keep.add(artifact.file);
+            await retain(shard);
+            const index = await readJson<{ archives: TerrainArchive[] }>(path.join(directory, shard.file));
+            for (const archive of index.archives) {
+                await retain(archive);
+                if (archive.surface) await retain(archive.surface);
             }
         }
-        for (const name of await fs.readdir(directory)) {
-            if (/^[a-f0-9]{64}\.(?:dem|terrain|terrain-sources\.json)$/.test(name) && !keep.has(name)) {
-                await fs.rm(path.join(directory, name));
-            }
-        }
-        if (await exists(cache)) {
+        await pruneTerrainFiles(directory, keep);
+        if (await fileExists(cache)) {
             for (const name of await fs.readdir(cache)) {
                 if (/^\.work-[A-Za-z0-9]+$/.test(name)) await fs.rm(path.join(cache, name), { recursive: true, force: true });
             }
@@ -189,7 +182,7 @@ async function cleanObstacles(output: string): Promise<void> {
     const directory = path.join(output, 'charts', 'obstacles');
     const release = await acquireChartBuildLock(path.join(output, 'obstacles'));
     try {
-        const manifest = await readJson(path.join(directory, 'manifest.json'));
+        const manifest = await readJson<ObstacleManifest>(path.join(directory, 'manifest.json'));
         await checkArtifact(directory, { file: manifest.dataset.path, sha256: manifest.dataset.sha256,
             bytes: manifest.dataset.bytes }, true);
         for (const name of await fs.readdir(directory)) {
@@ -203,7 +196,7 @@ async function cleanObstacles(output: string): Promise<void> {
 export async function cleanGenerated(output = 'dist'): Promise<void> {
     const root = path.resolve(output);
     const charts = path.join(root, 'charts');
-    if (!await exists(charts)) return;
+    if (!await fileExists(charts)) return;
     const release = await acquireChartBuildLock(path.join(charts, '.navigation'));
     try {
         await migrateChartSources(charts);
@@ -214,14 +207,14 @@ export async function cleanGenerated(output = 'dist'): Promise<void> {
             .map(entry => entry.name);
         for (const cycle of cycles) {
             const directory = path.join(charts, cycle);
-            if (await exists(path.join(directory, 'nav', 'manifest.json'))) await cleanNavigation(root, cycle);
-            if (await exists(path.join(directory, 'tpp', 'manifest.json'))) await cleanProcedures(root, cycle);
-            if (await exists(path.join(directory, 'cs', 'catalog.json'))) await cleanSupplements(root, cycle);
-            if (await exists(path.join(directory, 'mbtiles', 'manifest.json'))) await cleanPackages(root, cycle);
+            if (await fileExists(path.join(directory, 'nav', 'manifest.json'))) await cleanNavigation(root, cycle);
+            if (await fileExists(path.join(directory, 'tpp', 'manifest.json'))) await cleanProcedures(root, cycle);
+            if (await fileExists(path.join(directory, 'cs', 'catalog.json'))) await cleanSupplements(root, cycle);
+            if (await fileExists(path.join(directory, 'mbtiles', 'manifest.json'))) await cleanPackages(root, cycle);
         }
-        if (await exists(path.join(charts, 'terrain', 'manifest.json'))) await cleanTerrain(root);
-        if (await exists(path.join(charts, 'glide', 'manifest.json'))) await cleanGlide(root);
-        if (await exists(path.join(charts, 'obstacles', 'manifest.json'))) await cleanObstacles(root);
+        if (await fileExists(path.join(charts, 'terrain', 'manifest.json'))) await cleanTerrain(root);
+        if (await fileExists(path.join(charts, 'glide', 'manifest.json'))) await cleanGlide(root);
+        if (await fileExists(path.join(charts, 'obstacles', 'manifest.json'))) await cleanObstacles(root);
     } finally { await release(); }
 }
 
@@ -229,7 +222,7 @@ export async function cleanGenerated(output = 'dist'): Promise<void> {
 export async function migratePdfBooks(output = 'dist'): Promise<void> {
     const root = path.resolve(output);
     const charts = path.join(root, 'charts');
-    if (!await exists(charts)) return;
+    if (!await fileExists(charts)) return;
     const oldPdfBooks = await linkLegacyPdfBooks(charts);
     // Normal rebuilds repair current catalogs themselves. Migration must not
     // audit unrelated old publications before that recovery can happen.
@@ -239,8 +232,8 @@ export async function migratePdfBooks(output = 'dist'): Promise<void> {
         .map(entry => entry.name);
     for (const cycle of cycles) {
         const directory = path.join(charts, cycle);
-        if (await exists(path.join(directory, 'tpp', 'manifest.json'))) await cleanProcedures(root, cycle, true);
-        if (await exists(path.join(directory, 'cs', 'catalog.json'))) await cleanSupplements(root, cycle, true);
+        if (await fileExists(path.join(directory, 'tpp', 'manifest.json'))) await cleanProcedures(root, cycle, true);
+        if (await fileExists(path.join(directory, 'cs', 'catalog.json'))) await cleanSupplements(root, cycle, true);
     }
     for (const file of oldPdfBooks) await fs.rm(file);
 }

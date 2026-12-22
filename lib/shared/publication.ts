@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { hasErrorCode } from './errors.ts';
 import { sha256File, writeFileAtomic } from './fs-utils.ts';
 
 export type Artifact = { file: string; bytes: number; sha256: string; jsonSha256?: string };
@@ -43,8 +44,8 @@ export async function publishGeneration(staging: string, target: string, manifes
         const source = path.join(staging, name), destination = path.join(target, name);
         if (await sha256File(source) !== hash) throw new Error(`Artifact changed before publication: ${name}`);
         try { await fs.link(source, destination); }
-        catch (error: any) {
-            if (error.code !== 'EEXIST') throw error;
+        catch (error) {
+            if (!hasErrorCode(error, 'EEXIST')) throw error;
             if (await sha256File(destination) !== hash) throw new Error(`Published artifact is corrupt: ${name}`);
         }
     }

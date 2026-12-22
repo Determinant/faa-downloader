@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { hasErrorCode, sha256File, writeFileAtomic } from './fs-utils.ts';
+import { hasErrorCode } from './errors.ts';
+import { sha256File, writeFileAtomic } from './fs-utils.ts';
 
 export type FileIdentity = { bytes: number; sha256: string };
 

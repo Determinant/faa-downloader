@@ -1,7 +1,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
+import { hasErrorCode } from '../shared/errors.ts';
 import { approachIdent } from './approach-ident.ts';
+import type { NavigationManifest } from './navigation-manifest.ts';
+import type { buildTerminalBundle } from './terminal-bundle.ts';
 import type { ProcedureCatalog } from '../charts/procedures.ts';
 import type { projectApproachRoutes } from './approach-routes.ts';
 
@@ -64,25 +67,26 @@ export function associateApproachCharts(catalog: ProcedureCatalog, routes: Route
 /** A standalone plate build may precede navigation publication. A subsequent
  * incremental build joins the exact navigation generation without reindexing PDFs. */
 export async function publishedApproachAssociations(catalog: ProcedureCatalog, navDirectory: string): Promise<ApproachAssociations | undefined> {
-    let manifest;
+    let manifest: NavigationManifest;
     try { manifest = JSON.parse(await fs.readFile(path.join(navDirectory, 'manifest.json'), 'utf8')); }
-    catch (error: any) { if (error.code === 'ENOENT') return; throw error; }
+    catch (error) { if (hasErrorCode(error, 'ENOENT')) return; throw error; }
     if (manifest.schemaVersion !== 2 && manifest.schemaVersion !== 3) return;
     const product = manifest.products?.find(p => p.id === 'terminal-procedures');
     if (manifest.effectiveDate !== catalog.effectiveDate || !product || !/^terminal-procedures\.[a-f0-9]{64}\.json$/.test(product.file)) {
         throw new Error('Invalid navigation generation for chart associations');
     }
-    const bytes = await fs.readFile(path.join(navDirectory, product.file)), terminal = JSON.parse(bytes.toString('utf8'));
+    const bytes = await fs.readFile(path.join(navDirectory, product.file));
+    const terminal: ReturnType<typeof buildTerminalBundle> = JSON.parse(bytes.toString('utf8'));
     if (hash(bytes) !== product.sha256 || hash(JSON.stringify(terminal)) !== product.jsonSha256 ||
         terminal.metadata.effectiveDate !== catalog.effectiveDate) throw new Error('Navigation identity mismatch for chart associations');
     let reviewed: { effectiveDate: string; sources: { cifpSha256: string; chartXmlSha256: string }; entries: Review[] } | undefined, reviewsSha256: string | undefined;
     try {
         const bytes = await fs.readFile(new URL(`../../data/approach-associations/${catalog.effectiveDate}.json`, import.meta.url));
         reviewed = JSON.parse(bytes.toString('utf8')); reviewsSha256 = hash(bytes);
-    } catch (error: any) { if (error.code !== 'ENOENT') throw error; }
+    } catch (error) { if (!hasErrorCode(error, 'ENOENT')) throw error; }
     if (reviewed && reviewed.effectiveDate !== catalog.effectiveDate) throw new Error('Reviewed chart associations belong to another edition');
     const cifpSha256 = terminal.sources?.find(s => s.group === 'CIFP')?.recordFile.sha256;
-    if (!/^[a-f0-9]{64}$/.test(cifpSha256 ?? '')) throw new Error('Missing CIFP identity for chart associations');
+    if (!cifpSha256 || !/^[a-f0-9]{64}$/.test(cifpSha256)) throw new Error('Missing CIFP identity for chart associations');
     if (reviewed && (reviewed.sources.cifpSha256 !== cifpSha256 || reviewed.sources.chartXmlSha256 !== catalog.sourceXml.sha256)) {
         throw new Error('Reviewed chart associations require another source comparison before publication');
     }

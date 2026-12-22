@@ -1,6 +1,6 @@
 import type { Element } from '@xmldom/xmldom';
 
-export function normalizeWhitespace(value: string) {
+export function normalizeWhitespace(value: string | null | undefined) {
     return (value || '').replace(/\s+/g, ' ').trim();
 }
 

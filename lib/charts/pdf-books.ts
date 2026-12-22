@@ -1,6 +1,7 @@
 import { constants } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { hasErrorCode } from '../shared/errors.ts';
 import { sha256File, toPosixPath } from '../shared/fs-utils.ts';
 import { pdfBookFolder } from './pdf-layout.ts';
 import { matchesFile } from '../shared/build-cache.ts';
@@ -9,7 +10,7 @@ type PdfBookSource = { cycle: string; name: string; file: string };
 
 async function entries(directory: string) {
     try { return await fs.readdir(directory, { withFileTypes: true }); }
-    catch (error: any) { if (error.code === 'ENOENT') return []; throw error; }
+    catch (error) { if (hasErrorCode(error, 'ENOENT')) return []; throw error; }
 }
 
 /** Include raw-only editions and catalog-only notice cycles. */
@@ -65,8 +66,8 @@ export async function publishPdfBook(output: string, source: PdfBookSource, cata
         const byteLength = (await fs.stat(snapshot)).size;
         const filePath = path.join(directory, `${source.name.slice(0, -4)}.${sha256}.pdf`);
         try { await fs.link(snapshot, filePath); }
-        catch (error: any) {
-            if (error.code !== 'EEXIST') throw error;
+        catch (error) {
+            if (!hasErrorCode(error, 'EEXIST')) throw error;
             if ((await fs.stat(filePath)).size !== byteLength || await sha256File(filePath) !== sha256) {
                 throw new Error(`Published PDF identity mismatch: ${filePath}`);
             }

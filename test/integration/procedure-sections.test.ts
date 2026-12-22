@@ -37,7 +37,7 @@ test('captured misplaced EC3 section recovers every XML target from the separate
     assert.equal(recovered.length, 165);
     assert.ok(recovered.every(item => item.pageIndex >= 0 && item.pageIndex < 77));
     assert.equal(new Set(recovered.map(item => item.procedure.id)).size, 165);
-    assert.ok(catalog.airports.every(airport => airport.procedures.every(p => p.volumeTarget.pageIndex === null)), 'proof planning does not mutate source metadata');
+    assert.ok(catalog.airports.every(airport => airport.procedures.every(p => p.volumeTarget?.pageIndex === null)), 'proof planning does not mutate source metadata');
     assert.deepEqual(resolveIndividualSection(catalog, 'OTHER.PDF', individual), []);
 });
 
@@ -171,6 +171,7 @@ test('offline section recovery publishes immutable source bytes, preserves failu
     const metadata = '/Names << /Dests << /Names [<2858595A29> [9 0 R /Fit]] >> >>';
     await fs.writeFile(source, sectionPdf({ metadata }));
     const first = await buildProcedureCatalog(options), target = first.airports[0].procedures[0].volumeTarget;
+    assert.ok(target);
     assert.equal(target.volumeId, individualSectionId('SW2TO.PDF')); assert.equal(target.pageIndex, 0);
     assert.deepEqual(first.volumes.map(v => v.resolvedTargetCount).sort(), [1, 2]);
     const section = first.volumes.find(v => v.id === target.volumeId)!;
@@ -183,7 +184,7 @@ test('offline section recovery publishes immutable source bytes, preserves failu
     assert.equal(await sha256File(path.join(published, section.url)), section.sha256, 'failed source correction cannot change published bytes');
     await fs.writeFile(path.join(root, 'tpp-sw2.pdf'), book);
     const repaired = await buildProcedureCatalog(options);
-    assert.equal(repaired.volumes.length, 1); assert.equal(repaired.airports[0].procedures[0].volumeTarget.volumeId, 'SW2');
+    assert.equal(repaired.volumes.length, 1); assert.equal(repaired.airports[0].procedures[0].volumeTarget?.volumeId, 'SW2');
 });
 
 test('online recovery revalidates the XML-listed section and publishes same-edition corrections', async t => {
@@ -201,6 +202,9 @@ test('online recovery revalidates the XML-listed section and publishes same-edit
     const options = { output, effectiveDate: '2026-09-03' };
     const first = await buildProcedureCatalog(options); revision = ' CORRECTED';
     const corrected = await buildProcedureCatalog(options); assert.equal(reads, 2);
-    assert.notEqual(first.volumes.find(v => v.id.startsWith('DTPP')).sha256, corrected.volumes.find(v => v.id.startsWith('DTPP')).sha256);
+    const original = first.volumes.find(v => v.id.startsWith('DTPP'));
+    const replacement = corrected.volumes.find(v => v.id.startsWith('DTPP'));
+    assert.ok(original && replacement);
+    assert.notEqual(original.sha256, replacement.sha256);
     assert.deepEqual(first.airports, corrected.airports, 'source correction does not rewrite procedure records');
 });

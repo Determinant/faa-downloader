@@ -2,6 +2,7 @@ import { createReadStream, createWriteStream } from 'node:fs';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { createGzip } from 'node:zlib';
+import { errorMessage } from '../shared/errors.ts';
 import { createObstacleIndexWriter } from './obstacle-index.ts';
 import { parseCsvRows, type CsvRecord } from '../shared/csv.ts';
 
@@ -82,7 +83,7 @@ async function* sourceLines(file: string) {
 }
 
 async function* readObstacles(file: string) {
-    let headers: string[];
+    let headers: string[] | undefined;
     let lineNumber = 0;
     const ids = new Set<string>();
     for await (const line of sourceLines(file)) {
@@ -95,10 +96,11 @@ async function* readObstacles(file: string) {
             if (!values) throw new Error('Empty CSV record');
             if (!headers) {
                 headers = values.map(value => value.trim());
-                if (headers.some(value => !value) || new Set(headers).size !== headers.length) {
+                const columns = new Set(headers);
+                if (headers.some(value => !value) || columns.size !== headers.length) {
                     throw new Error('Empty or duplicate CSV headers');
                 }
-                const missing = REQUIRED_COLUMNS.filter(column => !headers.includes(column));
+                const missing = REQUIRED_COLUMNS.filter(column => !columns.has(column));
                 if (missing.length) throw new Error(`Missing CSV columns: ${missing.join(', ')}`);
                 continue;
             }
@@ -111,7 +113,7 @@ async function* readObstacles(file: string) {
             ids.add(feature.id);
             yield feature;
         } catch (error) {
-            throw new Error(`DOF.CSV line ${lineNumber}: ${error.message}`, { cause: error });
+            throw new Error(`DOF.CSV line ${lineNumber}: ${errorMessage(error)}`, { cause: error });
         }
     }
     if (!ids.size) throw new Error('DOF.CSV contains no obstacles');

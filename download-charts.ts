@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
+import { hasErrorCode } from './lib/shared/errors.ts';
 import { airacCycleForDate, majorCycleEffectiveDate, faaEffectiveDate } from './lib/shared/faa-effective-date.ts';
 import { pdfBookFolder } from './lib/charts/pdf-layout.ts';
 import { acquireChartBuildLock } from './lib/shared/chart-build-lock.ts';
@@ -255,7 +256,7 @@ export async function downloadChartFiles(
                 // Seed existing validators without another full transfer. downloadFile
                 // replaces sources by rename; it never writes through this legacy link.
                 try { await fs.link(legacy, download.localPath); }
-                catch (error: any) { if (!['EEXIST', 'ENOENT'].includes(error.code)) throw error; }
+                catch (error) { if (!hasErrorCode(error, 'EEXIST', 'ENOENT')) throw error; }
             }
             const result = await downloadFile(download.candidate.url, download.localPath, {
                 userAgent: downloadUserAgent('chart'), validate: validateChartDownload, revalidate: true,
@@ -277,7 +278,9 @@ export async function buildCharts(options: Options): Promise<void> {
     finally { await release(); }
 }
 
-async function buildChartsLocked(options: Options): Promise<void> {
+type BuildOptions = Options & { retainCycles: number };
+
+async function buildChartsLocked(options: BuildOptions): Promise<void> {
     // Select every cycle-dependent feed at the same 0901Z cutoff, even across a cycle boundary.
     const today = faaEffectiveDate();
     const outputRoot = path.resolve(options.output);
@@ -326,7 +329,7 @@ async function buildChartsLocked(options: Options): Promise<void> {
     console.log(`Charts are ready under ${chartRoot}`);
 }
 
-async function buildRaster(options: Options, today: string, groups: ChartGroup[]) {
+async function buildRaster(options: BuildOptions, today: string, groups: ChartGroup[]) {
     const outputRoot = path.resolve(options.output);
     const chartRoot = path.join(outputRoot, 'charts');
     const rasterEditions = groups.flatMap(group => Object.values(group.files)

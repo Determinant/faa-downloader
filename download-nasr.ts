@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
+import { hasErrorCode } from './lib/shared/errors.ts';
 import { buildFingerprint, matchesArtifacts, readCachedJson, recordCachedJson } from './lib/shared/build-cache.ts';
 import { faaEffectiveDate } from './lib/shared/faa-effective-date.ts';
 import { DEFAULT_DOWNLOAD_CONCURRENCY, parseConcurrency } from './lib/shared/concurrency.ts';
@@ -13,7 +14,8 @@ import { pruneGeneration, publishGeneration, stageJson } from './lib/shared/publ
 import { migrateNavSources, navSourceDirectory } from './lib/nav/nav-source-layout.ts';
 import { buildNasrProducts } from './lib/nav/nasr.ts';
 import { nasrGroupEffectiveDate } from './lib/nav/nasr-cycle.ts';
-import { stageHistory } from './build-history.ts';
+import { stageHistory } from './lib/nav/route-history.ts';
+import { withoutHistory, type NavigationManifest, type NavigationProduct } from './lib/nav/navigation-manifest.ts';
 import { buildMagneticModel } from './lib/nav/magnetic-model.ts';
 import { buildTerminalBundle } from './lib/nav/terminal-bundle.ts';
 import { addCifpRunwayHeadings } from './lib/nav/runway-headings.ts';
@@ -135,7 +137,7 @@ export async function pruneNasrCycles(
         try {
             entries = await fs.readdir(root, { withFileTypes: true });
         } catch (error) {
-            if (error.code === 'ENOENT') continue;
+            if (hasErrorCode(error, 'ENOENT')) continue;
             throw error;
         }
         for (const entry of entries) {
@@ -144,14 +146,14 @@ export async function pruneNasrCycles(
             try {
                 if ((await fs.lstat(directory)).isDirectory()) stale.push(directory);
             } catch (error) {
-                if (error.code !== 'ENOENT') throw error;
+                if (!hasErrorCode(error, 'ENOENT')) throw error;
             }
         }
     }
     for (const directory of stale) {
         await fs.rm(directory, { recursive: true, force: true });
         await fs.rmdir(path.dirname(directory)).catch(error => {
-            if (!['ENOENT', 'ENOTEMPTY', 'EEXIST'].includes(error.code)) throw error;
+            if (!hasErrorCode(error, 'ENOENT', 'ENOTEMPTY', 'EEXIST')) throw error;
         });
         console.log(`removed stale NASR directory "${directory}"`);
     }
@@ -208,11 +210,8 @@ async function buildNavigationCycle(buildOptions: Options, outputRoot: string, c
             filename: path.basename(file), sha256: await sha256File(file)
         }))), cifp.source];
         const inputSha256 = buildFingerprint({ builder: NAVIGATION_BUILDER_VERSION, cycle, sourceArchives });
-        type Product = { id: string; file: string; bytes: number; sha256: string; [key: string]: unknown };
-        type Manifest = { schemaVersion: number; effectiveDate: string; generatedAt: string; source: string;
-            sourceArchives: typeof sourceArchives; products: Product[] };
-        const previous = await readCachedJson<Manifest>(manifestFile, receipt, inputSha256);
-        let artifacts = previous?.products.filter(product => product.id !== 'route-history');
+        const previous = await readCachedJson<NavigationManifest>(manifestFile, receipt, inputSha256);
+        let artifacts = previous && withoutHistory(previous).products;
         if (!artifacts || !await matchesArtifacts(navigationDirectory, artifacts)) {
             const inputs = await readNasrInputs(archives, outputRoot);
             const products = buildNasrProducts(inputs);
@@ -254,7 +253,7 @@ async function buildNavigationCycle(buildOptions: Options, outputRoot: string, c
             console.log(`NASR navigation products for ${cycle} are already current`);
         }
 
-        let history: Product | undefined = await stageHistory(stagingDirectory, {
+        let history: NavigationProduct | undefined = await stageHistory(stagingDirectory, {
             outputRoot, effectiveDate: cycle, sourceFile: buildOptions.routeHistorySource,
             offline: Boolean(buildOptions.sourceDir), preparedOnly: buildOptions.preparedHistory
         });
@@ -266,7 +265,7 @@ async function buildNavigationCycle(buildOptions: Options, outputRoot: string, c
             console.warn(`No prepared AQ for ${cycle}: ${history ? 'retaining verified history' : 'omitting optional history'}`);
         }
 
-        const manifest: Manifest = {
+        const manifest: NavigationManifest = {
             schemaVersion: 3,
             effectiveDate: cycle,
             generatedAt: new Date().toISOString(),

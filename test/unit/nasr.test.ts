@@ -142,12 +142,12 @@ test('NASR normalization classifies VFR waypoints within the complete fixes prod
     assert.equal(new Set(products.airways.airways.map(airway => airway.id)).size, 2);
     assert.equal(products.airways.airways[0].regulatory, true);
     assert.deepEqual(products.airways.airways[0].points, ['SNS', 'ENI']);
-    assert.equal((products.airways.airways[0].segments as any[])[0].meaFt, 5000);
-    assert.equal((products.airways.airways[0].segments as any[])[0].gap, false);
+    assert.equal(products.airways.airways[0].segments[0].meaFt, 5000);
+    assert.equal(products.airways.airways[0].segments[0].gap, false);
     assert.equal(products.airways.airways[1].regulatory, false);
     assert.deepEqual(products.airways.airways[1].points, ['OAK', 'SFO']);
-    assert.equal((products.airways.airways[1].segments as any[])[0].meaFt, 3000);
-    assert.equal((products.airways.airways[1].segments as any[])[0].gap, true);
+    assert.equal(products.airways.airways[1].segments[0].meaFt, 3000);
+    assert.equal(products.airways.airways[1].segments[0].gap, true);
 });
 
 test('VOR station declination retains published east/west alignment and never treats missing variation as zero', () => {
@@ -314,8 +314,8 @@ test('preferred routes retain directional variants, coded restrictions, NAR fiel
             icaoRegion: 'K2', navaidType: 'VOR/DME', next: 'VNY' }
     ]);
     assert.equal(second.altitude, 'J110M90');
-    assert.equal((second.segments as any[])[0].value, 'HENER');
-    assert.equal((low.segments as any[])[0].value, 'LOWRT');
+    assert.equal(second.segments[0].value, 'HENER');
+    assert.equal(low.segments[0].value, 'LOWRT');
     assert.equal(low.aircraft, 'PROPS LESS THAN 210 KTS IAS');
     assert.equal(low.hours, '1100-0400');
     assert.equal(low.direction, 'EAST FLOW');

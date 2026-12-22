@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { hasErrorCode } from '../shared/errors.ts';
 import { hash, intersects, DELIVERY_LIMITS as L, type Archive, type Artifact, type Page } from './glide-delivery.ts';
 import { validateDeliveryManifest, validateDependencyPage, validateIndex, validateRegionInventory } from './glide-package-validation.ts';
 import { decodeDetail, inflateBlock, readArchiveDirectory } from './glide-package-archive.ts';
@@ -113,7 +114,7 @@ export async function exportGlidePackages(output: string, destination: string, l
     const source = path.join(path.resolve(output), 'charts/glide'), target = path.join(path.resolve(destination), 'charts/glide');
     await checkPackagePaths(path.join(source, 'manifest.json'), destination);
     try { await fs.stat(target); throw new Error('Active export requires a new output directory'); }
-    catch (error) { if (error.code !== 'ENOENT') throw error; }
+    catch (error) { if (!hasErrorCode(error, 'ENOENT')) throw error; }
     const artifacts: Artifact[] = [], result = await verifyGlidePackages(output, log, item => artifacts.push(item));
     await fs.mkdir(path.dirname(target), { recursive: true });
     const staging = await fs.mkdtemp(path.join(path.dirname(target), '.glide-export-'));

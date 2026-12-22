@@ -5,6 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+import { commandFailure } from './errors.ts';
 
 const exec = promisify(execFile);
 function environment(): NodeJS.ProcessEnv {
@@ -29,7 +30,7 @@ export async function gdalCli(command: string, args: string[]): Promise<string> 
     try {
         return (await exec(command, args, { maxBuffer: 16 * 1024 * 1024, env: environment() })).stdout;
     } catch (error) {
-        throw new Error(`${command} failed: ${String(error.stderr || error.message).trim()}`, { cause: error });
+        throw commandFailure(command, [], error);
     }
 }
 

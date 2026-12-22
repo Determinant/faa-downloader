@@ -187,7 +187,8 @@ export class GlideElevationDownloader {
             const objects = new Map<string, DemObject>();
             for (const object of xmlElements(root, 'Contents')) {
                 const key = text(object, 'Key'), etag = text(object, 'ETag'), date = text(object, 'LastModified'), bytes = Number(text(object, 'Size'));
-                if (!key?.startsWith(prefix) || !/^"[^"\r\n]+"$/.test(etag ?? '') || !Number.isFinite(Date.parse(date)) || !Number.isSafeInteger(bytes) || bytes <= 0) {
+                if (!key?.startsWith(prefix) || !date || !etag || !/^"[^"\r\n]+"$/.test(etag) ||
+                    !Number.isFinite(Date.parse(date)) || !Number.isSafeInteger(bytes) || bytes <= 0) {
                     throw new Error('Invalid USGS DEM object identity');
                 }
                 objects.set(path.posix.basename(key), { url: USGS_ROOT + key, etag, date, bytes });

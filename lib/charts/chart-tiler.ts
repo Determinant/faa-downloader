@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
+import { hasErrorCode } from '../shared/errors.ts';
 import { includesCycle, isCycle, type CycleWindow } from '../shared/cycle-retention.ts';
 import path from 'node:path';
 import { gdalCommand, withGdal } from '../shared/gdal.ts';
@@ -15,7 +16,7 @@ import {
     mapWithConcurrency
 } from '../shared/concurrency.ts';
 import { readChartMetadata, type ChartMetadata } from './chart-metadata.ts';
-import { fileExists, hasErrorCode, writeFileAtomic } from '../shared/fs-utils.ts';
+import { fileExists, writeFileAtomic } from '../shared/fs-utils.ts';
 import { chartLayoutForCycleDirectory, chartMbtilesPath } from './chart-paths.ts';
 import { migrateChartSources } from './chart-source-layout.ts';
 import { flattenChartPackages } from './chart-package-layout.ts';

@@ -5,6 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { promisify } from 'node:util';
 import test from 'node:test';
+import { element } from '../helpers/dom.ts';
+import { mockFetch } from '../helpers/fetch.ts';
 import { JSDOM } from 'jsdom';
 import { prepareReader } from '../../tools/build-reader.ts';
 import { checkUpdates } from '../../tools/check-updates.ts';
@@ -16,8 +18,8 @@ import { indexFarParts } from '../../lib/readers/xml-index.ts';
 
 const execFileAsync = promisify(execFile);
 const repository = new URL('../../', import.meta.url).pathname;
-function headingLines(element) {
-    const copy = element.cloneNode(true);
+function headingLines(heading: Element) {
+    const copy = heading.cloneNode(true) as Element;
     copy.querySelectorAll('[hidden], .heading-break').forEach(node => node.remove());
     return [...copy.children].map(node => node.textContent.trim());
 }
@@ -27,21 +29,23 @@ const fixtures = [
     { part: '1552', section: '1552.31', heading: 'Flight training security program', subject: 'Security threat assessment', text: 'Flight training security fixture.', volume: '9' }
 ];
 
-function ecfrPart(fixture) {
+type Fixture = typeof fixtures[number];
+
+function ecfrPart(fixture: Fixture) {
     return `<DIV5 TYPE="PART" N="${fixture.part}" VOLUME="${fixture.volume}"><HEAD>PART ${fixture.part}—${fixture.heading}</HEAD>`
         + `<DIV6 TYPE="SUBPART" N="A"><HEAD>Subpart A—General</HEAD>`
         + `<DIV8 TYPE="SECTION" N="${fixture.section}"><HEAD>§ ${fixture.section} ${fixture.subject}.</HEAD>`
         + `<P>(a) ${fixture.text}</P></DIV8></DIV6></DIV5>`;
 }
 
-function annualPart(fixture) {
+function annualPart(fixture: Fixture) {
     return `<PART><EAR>Pt. ${fixture.part}</EAR><HD>PART ${fixture.part}—${fixture.heading}</HD>`
         + `<CONTENTS><SUBPART><HD>Subpart A—General</HD><SECTNO>${fixture.section}</SECTNO><SUBJECT>${fixture.subject}.</SUBJECT></SUBPART></CONTENTS>`
         + `<SUBPART><HD>Subpart A—General</HD><SECTION><SECTNO>§ ${fixture.section}</SECTNO>`
         + `<SUBJECT>${fixture.subject}.</SUBJECT><P>(a) ${fixture.text}</P></SECTION></SUBPART></PART>`;
 }
 
-function annualSource(fixture, title = 49, date = '2025-10-01') {
+function annualSource(fixture: Fixture, title = 49, date = '2025-10-01') {
     return `<CFRGRANULE><FDSYS><CFRTITLE>${title}</CFRTITLE><DATE>${date}</DATE></FDSYS>${annualPart(fixture)}</CFRGRANULE>`;
 }
 
@@ -68,9 +72,9 @@ test('default supplements match ASA FAR/AIM and local builds cannot silently fet
 
 test('eCFR supplements fetch only the requested parts using Title 49 publication dates', async t => {
     const urls: string[] = [];
-    t.mock.method(globalThis, 'fetch', async url => {
-        urls.push(String(url));
-        if (String(url).endsWith('titles.json')) {
+    mockFetch(t, async url => {
+        urls.push(url);
+        if (url.endsWith('titles.json')) {
             return Response.json({ titles: [{ number: 14, up_to_date_as_of: '2026-08-06' }, { number: 49, up_to_date_as_of: '2026-08-05' }] });
         }
         const part = new URL(url).searchParams.get('part');
@@ -92,9 +96,9 @@ test('eCFR supplements fetch only the requested parts using Title 49 publication
 
 test('annual supplements use part granules in the selected year and retain October edition dates', async t => {
     const urls: string[] = [];
-    t.mock.method(globalThis, 'fetch', async url => {
-        urls.push(String(url));
-        const fixture = String(url).includes('part830') ? fixtures[1] : fixtures[2];
+    mockFetch(t, async url => {
+        urls.push(url);
+        const fixture = url.includes('part830') ? fixtures[1] : fixtures[2];
         return new Response(annualSource(fixture), { headers: { 'Content-Type': 'application/xml' } });
     });
     const result = await loadFarSupplements(selected(), { sourceType: 'annual', explicitDate: null, year: '2025' });
@@ -141,37 +145,38 @@ for (const sourceType of ['ecfr', 'annual']) {
         const dom = new JSDOM(html, { url: 'https://example.test/index.html', runScripts: 'dangerously' });
         t.after(() => dom.window.close());
         const document = dom.window.document;
-        const payload = JSON.parse(document.getElementById('partPayload').textContent);
-        assert.deepEqual(headingLines(document.querySelector('.toc-part-title a')), ['PART 61', 'Certification']);
-        assert.deepEqual(headingLines(document.querySelector('.toc-subpart-title')), ['Subpart A', 'General']);
+        const payload: { search: { sectno: string; partHeading: string }[] } =
+            JSON.parse(element(document, '#partPayload').textContent);
+        assert.deepEqual(headingLines(element(document, '.toc-part-title a')), ['PART 61', 'Certification']);
+        assert.deepEqual(headingLines(element(document, '.toc-subpart-title')), ['Subpart A', 'General']);
         for (const [index, agency] of ['NTSB', 'TSA'].entries()) {
             const fixture = fixtures[index + 1];
             const label = `${agency} — 49 CFR Part ${fixture.part}`;
-            const nav = document.querySelector(`.toc-part-title a[href*="part-${fixture.part}.html"]`);
+            const nav = element<HTMLAnchorElement>(document, `.toc-part-title a[href*="part-${fixture.part}.html"]`);
             assert.match(nav.textContent, new RegExp(label));
             const expected = [`${agency} 49 CFR PART ${fixture.part}`, fixture.heading];
             assert.deepEqual(headingLines(nav), expected);
-            const href = new URL(nav.getAttribute('href'), 'https://example.test/');
+            const href = new URL(nav.href);
             assert.ok(worker.includes(href.pathname.slice(1)), 'part is precached');
             const page = new JSDOM(await fs.readFile(path.join(output, href.pathname), 'utf8'));
-            assert.match(page.window.document.querySelector('article h1').textContent, new RegExp(`${agency} — 49 CFR`));
-            assert.deepEqual(headingLines(page.window.document.querySelector('article h1')), expected);
-            assert.deepEqual(headingLines(page.window.document.querySelector('article h2')), ['Subpart A', 'General']);
-            assert.match(page.window.document.querySelector('#meta').textContent, /Title 49/);
+            assert.match(element(page.window.document, 'article h1').textContent, new RegExp(`${agency} — 49 CFR`));
+            assert.deepEqual(headingLines(element(page.window.document, 'article h1')), expected);
+            assert.deepEqual(headingLines(element(page.window.document, 'article h2')), ['Subpart A', 'General']);
+            assert.match(element(page.window.document, '#meta').textContent, /Title 49/);
             assert.ok(page.window.document.getElementById(`seqnum${fixture.section}`));
             page.window.close();
             assert.ok(payload.search.some(entry => entry.sectno === `§ ${fixture.section}` && entry.partHeading.startsWith(label)));
-            const input = document.getElementById('searchInput') as HTMLInputElement;
+            const input = element<HTMLInputElement>(document, '#searchInput');
             input.value = `${agency} ${fixture.part}`;
             input.dispatchEvent(new dom.window.Event('input'));
             await new Promise(resolve => dom.window.setTimeout(resolve, 150));
-            assert.equal(document.querySelector('.search-result-context').textContent,
+            assert.equal(element(document, '.search-result-context').textContent,
                 `${agency} 49 CFR Part ${fixture.part} · ${fixture.heading} · Subpart A · General`);
             assert.match(document.querySelector('.search-result-title')?.textContent || '', new RegExp(fixture.section.replace('.', '\\.')));
             assert.equal(await fs.readFile(path.join(output, 'sources', FAR_SUPPLEMENTS[index].filename), 'utf8'), await fs.readFile(files[index + 1], 'utf8'));
         }
-        assert.match(document.getElementById('meta').textContent, sourceType === 'annual' ? /2025-10-01/ : /snapshot date not specified/);
-        assert.match(document.getElementById('meta').textContent, /Scope: Volumes 1; parts 61\s/);
+        assert.match(element(document, '#meta').textContent, sourceType === 'annual' ? /2025-10-01/ : /snapshot date not specified/);
+        assert.match(element(document, '#meta').textContent, /Scope: Volumes 1; parts 61\s/);
     });
 }
 
@@ -183,7 +188,7 @@ test('monthly FAR runs the production CLI using checked sources and suppresses u
         + parts.join('') + '</DIV3></DIV1>';
     const graphics = Buffer.from([80, 75, 3, 4]);
     let downloads = 0;
-    t.mock.method(globalThis, 'fetch', async (input, init) => {
+    mockFetch(t, async (input, init) => {
         const url = new URL(input);
         if (url.pathname.endsWith('titles.json')) return Response.json({ titles: [
             { number: 14, up_to_date_as_of: '2026-11-26' }, { number: 49, up_to_date_as_of: '2026-11-25' }
@@ -192,7 +197,9 @@ test('monthly FAR runs the production CLI using checked sources and suppresses u
             { headers: { 'last-modified': 'Tue, 24 Nov 2026 00:00:00 GMT', 'content-length': String(graphics.length) } });
         downloads++;
         if (url.pathname.endsWith('title-14.xml')) return new Response(chapter);
-        return new Response(ecfrPart(fixtures.find(row => row.part === url.searchParams.get('part'))));
+        const fixture = fixtures.find(row => row.part === url.searchParams.get('part'));
+        assert.ok(fixture);
+        return new Response(ecfrPart(fixture));
     });
     const candidate = await prepareReader(root, 'far');
     assert.equal(candidate.changed, true);

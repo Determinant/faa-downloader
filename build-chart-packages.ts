@@ -2,6 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { hasErrorCode } from './lib/shared/errors.ts';
 import { packageChartCycle } from './lib/charts/chart-packager.ts';
 import { validateRegions, type OfflineRegionDefinition } from './lib/shared/offline-regions.ts';
 import { chartCyclePaths } from './lib/charts/chart-paths.ts';
@@ -16,7 +17,7 @@ export async function buildChartPackages(output = 'dist', regionsFile?: string, 
         if (window && !includesCycle(window, entry.name)) continue;
         const directory = chartCyclePaths(path.dirname(root), entry.name).cacheDirectory;
         try { await fs.access(path.join(directory, 'chart-manifest.json')); }
-        catch (error) { if (error.code === 'ENOENT') continue; throw error; }
+        catch (error) { if (hasErrorCode(error, 'ENOENT')) continue; throw error; }
         console.log(`Checking chart packages for ${entry.name}`);
         const manifest = await packageChartCycle(directory, path.join(root, entry.name, 'mbtiles'), { regions, force });
         cycles += 1;

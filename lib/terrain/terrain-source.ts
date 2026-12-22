@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { DOMParser, type Element } from '@xmldom/xmldom';
+import { hasErrorCode } from '../shared/errors.ts';
 import { buildFingerprint, readCachedJson, writeCachedJson } from '../shared/build-cache.ts';
 import { mapWithConcurrency, parseConcurrency } from '../shared/concurrency.ts';
 import { sha256File } from '../shared/fs-utils.ts';
@@ -26,18 +27,20 @@ export type TerrainInput = {
     file: string;
 };
 
-function parseXml(text: string) {
+function terrainXmlRoot(text: string) {
     // USGS FGDC sidecars declare an external DTD. No DTD fetch or entity expansion is needed.
     text = text.replace(/<!DOCTYPE\s+metadata\s+SYSTEM\s+("[^"]*"|'[^']*')\s*>/gi, '');
     if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error('Unexpected XML document type');
-    return new DOMParser({ onError: (_level, message) => { throw new Error(`Invalid terrain XML: ${message}`); } })
-        .parseFromString(text, 'application/xml');
+    const root = new DOMParser({ onError: (_level, message) => { throw new Error(`Invalid terrain XML: ${message}`); } })
+        .parseFromString(text, 'application/xml').documentElement;
+    if (!root) throw new Error('Missing terrain XML root');
+    return root;
 }
 const child = (element: Element, name: string) => element.getElementsByTagName(name)[0]?.textContent?.trim();
 const isHash = (value: unknown): value is string => typeof value === 'string' && /^[a-f0-9]{64}$/.test(value);
 
 export function parseTerrainListing(xml: string): { objects: TerrainObject[]; next?: string } {
-    const root = parseXml(xml).documentElement;
+    const root = terrainXmlRoot(xml);
     if (root.tagName !== 'ListBucketResult' || child(root, 'Prefix') !== USGS_TERRAIN_PREFIX ||
         !['true', 'false'].includes(child(root, 'IsTruncated') ?? '')) throw new Error('Invalid USGS terrain object listing');
     const objects: TerrainObject[] = [];
@@ -121,7 +124,7 @@ export async function discoverTerrainProducts(regions: OfflineRegionDefinition[]
 }
 
 export function parseTerrainMetadata(xml: string): { verticalDatum: string; units: 'metres' } {
-    const root = parseXml(xml).documentElement;
+    const root = terrainXmlRoot(xml);
     const verticalDatum = child(root, 'altdatum'), units = child(root, 'altunits');
     if (!verticalDatum || /^(unknown|unspecified|not specified|none|n\/a)$/i.test(verticalDatum) ||
         !/^m(eters?|etres?)?$/i.test(units ?? '')) {
@@ -132,7 +135,7 @@ export function parseTerrainMetadata(xml: string): { verticalDatum: string; unit
 }
 
 function parseTerrainMetadataBounds(xml: string): TerrainBounds {
-    const bounding = parseXml(xml).documentElement.getElementsByTagName('bounding')[0];
+    const bounding = terrainXmlRoot(xml).getElementsByTagName('bounding')[0];
     const values = ['westbc', 'southbc', 'eastbc', 'northbc'].map(name => bounding && child(bounding, name));
     const bounds = values.map(Number) as TerrainBounds;
     if (values.some(value => !value) || !bounds.every(Number.isFinite) ||
@@ -154,7 +157,7 @@ async function cachedObject(object: TerrainObject, cache: string, extension: str
     const file = path.join(cache, 'objects', `${identity}.${extension}`), metadata = `${file}.json`, receipt = `${file}.build.json`;
     const saved = await readCachedJson<{ sha256: string }>(metadata, receipt, identity);
     if (saved && isHash(saved.sha256) && await fs.stat(file).then(stat => stat.size === object.byteLength).catch(error => {
-        if (error.code !== 'ENOENT') throw error; return false;
+        if (!hasErrorCode(error, 'ENOENT')) throw error; return false;
     }) && await sha256File(file) === saved.sha256) {
         // Recover measured bounds and apply current validation to reused files too.
         await validate(file);
@@ -230,7 +233,7 @@ async function loadLocalTerrainSources(sourceDirectory: string, cache: string): 
         const original = path.join(directory, name), sha256 = await sha256File(original);
         const file = path.join(cache, 'local', `${sha256}.tif`);
         await fs.mkdir(path.dirname(file), { recursive: true });
-        if (await sha256File(file).catch(error => { if (error.code !== 'ENOENT') throw error; return ''; }) !== sha256) {
+        if (await sha256File(file).catch(error => { if (!hasErrorCode(error, 'ENOENT')) throw error; return ''; }) !== sha256) {
             const work = await fs.mkdtemp(path.join(cache, '.import-'));
             try {
                 const temporary = path.join(work, 'source.tif');
@@ -264,7 +267,7 @@ async function loadRemoteTerrainSources(regions: OfflineRegionDefinition[], cach
         if (!footprintMatchesTile(declaredBounds, product)) {
             throw new Error(`USGS metadata footprint disagrees with its tile identifier: ${product.id}`);
         }
-        let bounds: TerrainBounds;
+        let bounds: TerrainBounds | undefined;
         const raster = await cachedObject(product, cache, 'tif', async file => {
             bounds = await inspectTerrainRaster(file);
             // Some sidecars retain wider legacy borders. The raster is authoritative for coverage.
@@ -272,6 +275,7 @@ async function loadRemoteTerrainSources(regions: OfflineRegionDefinition[], cach
                 throw new Error(`USGS raster footprint disagrees with its tile identifier: ${product.id}`);
             }
         }, fetcher, logger);
+        if (!bounds) throw new Error(`Missing inspected bounds for ${product.id}`);
         if (raster.reused) reused++;
         checked++;
         if (checked % 100 === 0 || checked === products.length) {

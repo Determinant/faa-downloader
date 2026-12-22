@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { hasErrorCode } from '../shared/errors.ts';
 import { moveVerifiedFile } from '../shared/fs-utils.ts';
 
 export function navSourceDirectory(outputRoot: string, cycle: string): string {
@@ -11,13 +12,13 @@ export async function migrateNavSources(outputRoot: string): Promise<void> {
     const chartRoot = path.resolve(outputRoot, 'charts');
     let cycles;
     try { cycles = await fs.readdir(chartRoot, { withFileTypes: true }); }
-    catch (error: any) { if (error.code === 'ENOENT') return; throw error; }
+    catch (error) { if (hasErrorCode(error, 'ENOENT')) return; throw error; }
     for (const cycle of cycles) {
         if (!cycle.isDirectory() || !/^\d{4}-\d{2}-\d{2}$/.test(cycle.name)) continue;
         const oldDirectory = path.join(chartRoot, cycle.name, 'nasr');
         let files;
         try { files = await fs.readdir(oldDirectory, { withFileTypes: true }); }
-        catch (error: any) { if (error.code === 'ENOENT') continue; throw error; }
+        catch (error) { if (hasErrorCode(error, 'ENOENT')) continue; throw error; }
         const destinationDirectory = navSourceDirectory(outputRoot, cycle.name);
         await fs.mkdir(destinationDirectory, { recursive: true });
         for (const entry of files) {

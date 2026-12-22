@@ -3,6 +3,7 @@ import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { DOMParser, type Element } from '@xmldom/xmldom';
+import { hasErrorCode } from '../shared/errors.ts';
 import { buildFingerprint, matchesFile, readCachedJson, writeCachedJson } from '../shared/build-cache.ts';
 import { sha256File } from '../shared/fs-utils.ts';
 import type { ResolvedAsset } from './glide-model.ts';
@@ -37,6 +38,7 @@ export function glideXml(text: string): Element {
     if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error('Unexpected glide service XML declaration');
     const root = new DOMParser({ onError: (_level, message) => { throw new Error(`Invalid glide service XML: ${message}`); } })
         .parseFromString(text, 'application/xml').documentElement;
+    if (!root?.localName) throw new Error('Missing glide service XML root');
     if (/Exception/.test(root.localName)) throw new Error(`Glide service rejected request: ${root.textContent?.slice(0, 500)}`);
     return root;
 }
@@ -59,7 +61,7 @@ async function verifySource(file: string, asset: ResolvedAsset): Promise<boolean
     if (!verified) return matchesFile(file, asset);
     let stat: Awaited<ReturnType<typeof fs.stat>>;
     try { stat = await fs.stat(file); }
-    catch (error) { if (error.code === 'ENOENT') return false; throw error; }
+    catch (error) { if (hasErrorCode(error, 'ENOENT')) return false; throw error; }
     const key = JSON.stringify([file, asset.sha256, asset.bytes, stat.dev, stat.ino, stat.size, stat.mtimeMs, stat.ctimeMs]);
     let check = verified.get(key);
     if (!check) {

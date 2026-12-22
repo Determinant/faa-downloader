@@ -12,15 +12,26 @@ const ENDPOINT = 'https://imagery.geoplatform.gov/iipp/rest/services/Vegetation/
 export type GlideCanopyService = { id: number; year: number; revision: string;
     srs: string; origin: [number, number]; spacing: [number, number] };
 
-function latestCanopy(catalog: any) {
-    const entries = catalog?.features?.map((feature: any) => feature.attributes);
-    if (catalog?.exceededTransferLimit || !entries?.length || entries.some((entry: any) =>
-        !Number.isSafeInteger(entry.objectid) || entry.category !== 1 ||
+type CanopyCatalog = {
+    features: { attributes: { objectid: number; name: string; category: number; beginyear: number; endyear: number } }[];
+    exceededTransferLimit?: boolean;
+};
+type RasterInfo = {
+    pixelSizeX: number; pixelSizeY: number; bandCount: number; pixelType: string;
+    extent: { xmin: number; ymin: number; xmax: number; ymax: number; spatialReference: { latestWkid?: number; wkid?: number } };
+};
+
+type ProjectionParameter = { id?: { authority: string; code: number }; value: number; unit: string };
+
+function latestCanopy(catalog: CanopyCatalog) {
+    const entries = catalog?.features?.map(feature => feature.attributes);
+    if (catalog?.exceededTransferLimit || !entries?.length || entries.some(entry =>
+        !entry || !Number.isSafeInteger(entry.objectid) || entry.category !== 1 ||
         !Number.isInteger(entry.beginyear) || entry.endyear !== entry.beginyear ||
         !/^science_tcc_conus_/i.test(entry.name ?? ''))) {
         throw new Error('Incomplete USFS Science tree-canopy catalog');
     }
-    entries.sort((a: any, b: any) => b.beginyear - a.beginyear);
+    entries.sort((a, b) => b.beginyear - a.beginyear);
     const latest = entries[0];
     if (entries[1]?.beginyear === latest.beginyear || latest.beginyear < 2023 || latest.beginyear > new Date().getUTCFullYear()) {
         throw new Error('Expected a unique annual USFS Science tree-canopy raster');
@@ -28,7 +39,7 @@ function latestCanopy(catalog: any) {
     return latest;
 }
 
-export function parseGlideCanopyService(catalog: any, info: any): GlideCanopyService {
+export function parseGlideCanopyService(catalog: CanopyCatalog, info: RasterInfo): GlideCanopyService {
     const latest = latestCanopy(catalog), extent = info?.extent;
     // Inspect the locked raster, not the service's Web Mercator display grid.
     if (info?.pixelSizeX !== 30 || info?.pixelSizeY !== 30 || info?.bandCount !== 1 || info?.pixelType !== 'U16' ||
@@ -80,7 +91,7 @@ export async function downloadGlideCanopy(service: GlideCanopyService, bounds: B
                     const nativeCrs = crs?.base_crs?.id?.authority === 'EPSG' && crs.base_crs.id.code === 4269 &&
                         conversion?.method?.id?.authority === 'EPSG' && conversion.method.id.code === 9822 &&
                         conversion.parameters?.length === expected.length && expected.every(([code, value]) =>
-                            conversion.parameters.some((p: any) => p.id?.authority === 'EPSG' && p.id.code === code &&
+                            conversion.parameters.some((p: ProjectionParameter) => p.id?.authority === 'EPSG' && p.id.code === code &&
                                 p.value === value && p.unit === (code < 8826 ? 'degree' : 'metre')));
                     if (!nativeCrs || info.size?.[0] !== width || info.size?.[1] !== height ||
                         info.bands?.[0]?.type !== 'UInt16' || info.bands?.[0]?.noDataValue !== 255 ||

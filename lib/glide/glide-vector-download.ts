@@ -9,6 +9,7 @@ import type { Bounds, ResolvedAsset, VectorRole } from './glide-model.ts';
 
 const sqlString = (value: string) => `'${value.replaceAll("'", "''")}'`;
 const OVERTURE_ATTRIBUTION = '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation and upstream contributors; https://docs.overturemaps.org/attribution/';
+type StacLink = { rel: string; href: string; latest?: boolean };
 type ParquetPart = { bounds: Bounds; url: string };
 
 function glideBoundsOverlap(a: Bounds, b: Bounds): boolean {
@@ -55,7 +56,7 @@ export class GlideVectorDownloader {
     }
 
     private async acquireInputs(): Promise<{ release: string; dof: ResolvedAsset }> {
-        const catalog = JSON.parse(await glideFetchText('https://stac.overturemaps.org/catalog.json'));
+        const catalog: { latest: string; links: StacLink[] } = JSON.parse(await glideFetchText('https://stac.overturemaps.org/catalog.json'));
         if (!/^\d{4}-\d{2}-\d{2}\.\d+$/.test(catalog.latest) || !catalog.links?.some(link =>
             link.rel === 'child' && link.latest === true && link.href === `https://stac.overturemaps.org/${catalog.latest}/catalog.json`)) {
             throw new Error('Overture catalog has no unambiguous current release');
@@ -83,14 +84,14 @@ export class GlideVectorDownloader {
             const fingerprint = buildFingerprint({ version: 1, url }), file = path.join(this.cache, 'catalogs', `${fingerprint}.json`);
             const saved = await readCachedJson<ParquetPart[]>(file, `${file}.build.json`, fingerprint);
             if (saved) return saved;
-            const collection = JSON.parse(await glideFetchText(url));
+            const collection: { links: StacLink[]; 'partition:file_count': number } = JSON.parse(await glideFetchText(url));
             const items = collection.links?.filter(link => link.rel === 'item');
             if (!items?.length || items.length > 20_000 || items.length !== collection['partition:file_count']) {
                 throw new Error(`Incomplete Overture partition catalog: ${key}`);
             }
             console.log(`Glide: indexing ${items.length} ${key} map partitions (metadata only).`);
             const prefix = `https://stac.overturemaps.org/${release}/${key}/`;
-            const parts = await mapWithConcurrency(items, 8, async (link: any): Promise<ParquetPart> => {
+            const parts = await mapWithConcurrency(items, 8, async (link): Promise<ParquetPart> => {
                 if (typeof link.href !== 'string' || !link.href.startsWith(prefix)) throw new Error('Unexpected Overture partition link');
                 const item = JSON.parse(await glideFetchText(link.href)), bounds = item.bbox, asset = item.assets?.aws;
                 const dataPrefix = `https://overturemaps-us-west-2.s3.us-west-2.amazonaws.com/release/${release}/theme=${theme}/type=${type}/`;

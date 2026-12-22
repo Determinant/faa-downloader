@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { statSync } from 'node:fs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { hasErrorCode } from './errors.ts';
 
 const LEGACY_WRITE_GRACE_MS = 60_000;
 
@@ -14,11 +15,11 @@ export function processIsRunning(pid: number, lockCreatedAtMs?: number): boolean
             try {
                 const startedAt = statSync(`/proc/${pid}`).ctimeMs;
                 if (startedAt > lockCreatedAtMs + 1000) return false;
-            } catch (error: any) { if (error.code === 'ENOENT') return false; }
+            } catch (error) { if (hasErrorCode(error, 'ENOENT')) return false; }
         }
         return true;
     } catch (error) {
-        return error.code !== 'ESRCH';
+        return !hasErrorCode(error, 'ESRCH');
     }
 }
 
@@ -31,14 +32,14 @@ async function removeOwner(lockPath: string, marker: string): Promise<void> {
     try {
         await fs.unlink(path.join(lockPath, marker));
     } catch (error) {
-        if (error.code !== 'ENOENT') throw error;
+        if (!hasErrorCode(error, 'ENOENT')) throw error;
     }
     try {
         // A new owner always has a different marker and a nonempty directory.
         // A delayed release/reaper therefore cannot remove its lock.
         await fs.rmdir(lockPath);
     } catch (error) {
-        if (!['ENOENT', 'ENOTEMPTY', 'EEXIST', 'ENOTDIR'].includes(error.code)) throw error;
+        if (!hasErrorCode(error, 'ENOENT', 'ENOTEMPTY', 'EEXIST', 'ENOTDIR')) throw error;
     }
 }
 
@@ -49,24 +50,25 @@ async function recoverLegacyLock(lockPath: string, basePath: string): Promise<vo
         text = await fs.readFile(lockPath, 'utf8');
         stat = await fs.stat(lockPath);
     } catch (error) {
-        if (['ENOENT', 'EISDIR'].includes(error.code)) return;
+        if (hasErrorCode(error, 'ENOENT', 'EISDIR')) return;
         throw error;
     }
     if (stat.isDirectory()) return;
     let owner: { pid?: number; token?: string } | undefined;
     try { owner = JSON.parse(text); }
     catch (error) { if (!(error instanceof SyntaxError)) throw error; }
-    const valid = owner && Number.isSafeInteger(owner.pid) && owner.pid > 0 &&
-        typeof owner.token === 'string' && owner.token.length > 0;
-    if (valid ? processIsRunning(owner.pid, stat.mtimeMs) : Date.now() - stat.mtimeMs < LEGACY_WRITE_GRACE_MS) {
-        throw busy(basePath, valid ? owner.pid : undefined);
+    const pid = owner?.pid;
+    if (pid !== undefined && Number.isSafeInteger(pid) && pid > 0 && typeof owner?.token === 'string' && owner.token) {
+        if (processIsRunning(pid, stat.mtimeMs)) throw busy(basePath, pid);
+    } else if (Date.now() - stat.mtimeMs < LEGACY_WRITE_GRACE_MS) {
+        throw busy(basePath);
     }
     try {
         // Updated builders publish directories. unlink cannot remove one even
         // if another contender replaced this legacy file after we read it.
         await fs.unlink(lockPath);
     } catch (error) {
-        if (!['ENOENT', 'EISDIR'].includes(error.code)) throw error;
+        if (!hasErrorCode(error, 'ENOENT', 'EISDIR')) throw error;
     }
 }
 
@@ -74,7 +76,7 @@ async function recoverLegacyLock(lockPath: string, basePath: string): Promise<vo
 export async function recoverPendingChartLock(lockPath: string): Promise<void> {
     let entries: string[], stat: Awaited<ReturnType<typeof fs.stat>>;
     try { entries = await fs.readdir(lockPath); stat = await fs.stat(lockPath); }
-    catch (error) { if (error.code === 'ENOENT') return; throw error; }
+    catch (error) { if (hasErrorCode(error, 'ENOENT')) return; throw error; }
     if (!entries.length) {
         if (Date.now() - stat.mtimeMs < LEGACY_WRITE_GRACE_MS) throw busy(lockPath);
         await fs.rmdir(lockPath);
@@ -105,14 +107,14 @@ export async function acquireChartBuildLock(basePath: string): Promise<() => Pro
                 acquired = true;
                 return () => removeOwner(lockPath, marker);
             } catch (error) {
-                if (!['EEXIST', 'ENOTEMPTY', 'ENOTDIR'].includes(error.code)) throw error;
+                if (!hasErrorCode(error, 'EEXIST', 'ENOTEMPTY', 'ENOTDIR')) throw error;
             }
             let entries: string[];
             try {
                 entries = await fs.readdir(lockPath);
             } catch (error) {
-                if (error.code === 'ENOENT') continue;
-                if (error.code !== 'ENOTDIR') throw error;
+                if (hasErrorCode(error, 'ENOENT')) continue;
+                if (!hasErrorCode(error, 'ENOTDIR')) throw error;
                 await recoverLegacyLock(lockPath, basePath);
                 continue;
             }

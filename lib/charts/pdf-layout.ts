@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { hasErrorCode } from '../shared/errors.ts';
 import { sha256File, toPosixPath } from '../shared/fs-utils.ts';
 
 export function pdfBookFolder(filename: string): 'tpp' | 'cs' | undefined {
@@ -21,8 +22,8 @@ export async function linkLegacyPdfBooks(chartsRoot: string): Promise<string[]> 
             const destination = path.join(cycleDirectory, folder, entry.name);
             await fs.mkdir(path.dirname(destination), { recursive: true });
             try { await fs.link(source, destination); }
-            catch (error: any) {
-                if (error.code !== 'EEXIST') throw error;
+            catch (error) {
+                if (!hasErrorCode(error, 'EEXIST')) throw error;
                 const [oldStat, newStat] = await Promise.all([fs.stat(source), fs.stat(destination)]);
                 if (oldStat.size !== newStat.size || await sha256File(source) !== await sha256File(destination)) {
                     throw new Error(`Conflicting PDF book: ${source} and ${destination}`);

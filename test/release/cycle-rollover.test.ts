@@ -2,12 +2,16 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { hasErrorCode } from '../../lib/shared/errors.ts';
+import type { NavigationManifest } from '../../lib/nav/navigation-manifest.ts';
+import { byId } from '../helpers/lookup.ts';
 import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
 import sharp from 'sharp';
 import { downloadChartFiles } from '../../download-charts.ts';
 import { migratePdfBooks } from '../../clean-generated.ts';
 import { buildNasrData } from '../../download-nasr.ts';
+import type { ProcedureCatalog } from '../../lib/charts/procedures.ts';
 import { prepareProcedureCatalog } from '../../build-procedures.ts';
 import { buildChartSupplements } from '../../build-chart-supplements.ts';
 import { buildChartPackages } from '../../build-chart-packages.ts';
@@ -26,7 +30,7 @@ test('an interrupted same-edition correction preserves published books and recov
     const f = await fixture(t);
     const first = editions[0];
     const before = await f.run(first.date);
-    const book = before.procedures.volumes.find(volume => volume.id === 'SW2');
+    const book = byId(before.procedures.volumes, 'SW2');
     // Upgrade from the old fixed-name layout without overwriting a saved URL.
     const source = path.join(f.output, 'sources', first.date, 'tpp', 'tpp-sw2.pdf');
     await fs.link(source, f.file(first.date, 'tpp/tpp-sw2.pdf'));
@@ -37,7 +41,7 @@ test('an interrupted same-edition correction preserves published books and recov
     // Same-size content edit preserves this tiny fixture's PDF stream/xref offsets.
     f.feed.responses.set(url, Buffer.from(Buffer.from(bytes).toString('latin1').replace('Approach', 'Correct!'), 'latin1'));
     const rename = fs.rename.bind(fs);
-    const interrupted = t.mock.method(fs, 'rename', async (from, to) => {
+    const interrupted = t.mock.method(fs, 'rename', async (from: string, to: string) => {
         if (String(to) === f.file(first.date, 'tpp/manifest.json')) throw new Error('Interrupted after PDF acquisition');
         return rename(from, to);
     });
@@ -47,7 +51,7 @@ test('an interrupted same-edition correction preserves published books and recov
     await identity(f.file(first.date, 'tpp'), book);
     await identity(f.file(first.date, 'tpp'), { ...book, url: 'tpp-sw2.pdf' });
     const after = await f.run(first.date);
-    const corrected = after.procedures.volumes.find(volume => volume.id === 'SW2');
+    const corrected = byId(after.procedures.volumes, 'SW2');
     assert.notEqual(corrected.sha256, book.sha256);
     assert.notEqual(corrected.url, book.url);
     await identity(f.file(first.date, 'tpp'), book);
@@ -65,8 +69,8 @@ test('correcting a base book during a notice cycle retains both catalogs and the
     assert.ok(bytes);
     f.feed.responses.set(url, Buffer.from(Buffer.from(bytes).toString('latin1').replace('Approach', 'Correct!'), 'latin1'));
     const after = await f.run(notice.date);
-    const oldBook = before.procedures.volumes.find(volume => volume.id === 'SW2');
-    const newBook = after.procedures.volumes.find(volume => volume.id === 'SW2');
+    const oldBook = byId(before.procedures.volumes, 'SW2');
+    const newBook = byId(after.procedures.volumes, 'SW2');
     assert.notEqual(newBook.url, oldBook.url);
     assert.equal(oldBook.sha256, base.procedures.volumes[0].sha256);
     await identity(f.file(notice.date, 'tpp'), oldBook);
@@ -85,11 +89,12 @@ async function fixture(t: TestContext) {
     // Synthetic plates/routes have no manually reviewed real-world associations.
     const readFile = fs.readFile.bind(fs);
     const reviewed = new URL('../../data/approach-associations/2026-09-03.json', import.meta.url).href;
-    t.mock.method(fs, 'readFile', (file, ...args) => {
+    t.mock.method(fs, 'readFile', (...args: Parameters<typeof fs.readFile>) => {
+        const [file] = args;
         if (file instanceof URL && file.href === reviewed) {
             return Promise.reject(Object.assign(new Error('No fixture reviews'), { code: 'ENOENT' }));
         }
-        return readFile(file, ...args);
+        return readFile(...args);
     });
     const output = path.join(root, 'dist');
     const charts = path.join(output, 'charts');
@@ -107,10 +112,11 @@ async function fixture(t: TestContext) {
             Object.entries(group.files).filter(([region]) => representative[group.prefix]?.includes(region))
         ) }));
         await downloadChartFiles(selected, output, 2);
-        const raster = selected.find(group => group.prefix === 'vfr-sectional').files.San_Francisco.current;
+        const raster = selected.find(group => group.prefix === 'vfr-sectional')?.files.San_Francisco.current;
+        assert.ok(raster?.extractions?.length);
         const source = path.join(chartSourceDirectory(path.join(charts, raster.date)), raster.extractions[0].filename);
         const cache = chartMbtilesPath(source);
-        if (!await fs.stat(cache).catch(error => { if (error.code !== 'ENOENT') throw error; })) {
+        if (!await fs.stat(cache).catch(error => { if (!hasErrorCode(error, 'ENOENT')) throw error; })) {
             await fs.mkdir(path.dirname(cache), { recursive: true });
             const png = await sharp({ create: { width: 256, height: 256, channels: 4,
                 background: raster.date === editions[0].date ? '#ff0000' : '#0000ff' } }).png().toBuffer();
@@ -137,7 +143,7 @@ async function fixture(t: TestContext) {
 
 async function identity(directory: string, item: { file?: string; url?: string; byteLength?: number; bytes?: number; sha256: string }) {
     const relative = item.file ?? item.url;
-    assert.ok(!path.isAbsolute(relative) && !relative.includes('sources/') && !relative.includes('://'));
+    assert.ok(relative && !path.isAbsolute(relative) && !relative.includes('sources/') && !relative.includes('://'));
     const file = path.resolve(directory, relative);
     assert.equal((await fs.stat(file)).size, item.byteLength ?? item.bytes, file);
     assert.equal(await sha256File(file), item.sha256, file);
@@ -151,25 +157,25 @@ async function verifyPublished(charts: string) {
         for (const kind of ['nav', 'tpp', 'mbtiles']) {
             const directory = path.join(charts, cycle, kind);
             const manifest = await json(path.join(directory, 'manifest.json')).catch(error => {
-                if (error.code !== 'ENOENT') throw error;
+                if (!hasErrorCode(error, 'ENOENT')) throw error;
             });
             if (!manifest) continue; // Product dates differ; every cycle need not contain every family.
             for (const item of manifest.products ?? manifest.archives ?? [manifest]) await identity(directory, item);
             if (kind === 'tpp') {
-                const catalog = await json(path.join(directory, manifest.file));
+                const catalog: ProcedureCatalog = await json(path.join(directory, manifest.file));
                 for (const volume of catalog.volumes) await identity(directory, volume);
                 for (const airport of catalog.airports) for (const procedure of airport.procedures) {
                     if (!procedure.volumeTarget) continue;
                     const target = procedure.volumeTarget;
                     const volume = catalog.volumes.find(volume => volume.id === target.volumeId);
                     assert.ok(volume, `${procedure.name}: ${target.volumeId} is available`);
-                    assert.ok(Number.isInteger(target.pageIndex) && target.pageIndex >= 0 && target.pageIndex < volume.pageCount);
+                    assert.ok(target.pageIndex !== null && Number.isInteger(target.pageIndex) && target.pageIndex >= 0 && target.pageIndex < volume.pageCount);
                 }
             }
         }
         const directory = path.join(charts, cycle, 'cs');
         const catalog = await json(path.join(directory, 'catalog.json')).catch(error => {
-            if (error.code !== 'ENOENT') throw error;
+            if (!hasErrorCode(error, 'ENOENT')) throw error;
         });
         if (catalog) {
             for (const volume of catalog.volumes) await identity(directory, volume);
@@ -188,7 +194,7 @@ test('offline full edition → change notice → next full edition survives miss
     await verifyPublished(f.charts);
     const originalTiles = await json(f.file(first.date, 'mbtiles/manifest.json'));
     const originalNav = await fs.readFile(f.file(first.date, 'nav/manifest.json'), 'utf8');
-    const originalBook = start.procedures.volumes.find(volume => volume.id === 'SW2');
+    const originalBook = byId(start.procedures.volumes, 'SW2');
 
     // FAA has already removed September's link while this run's pinned date is
     // still September 30. The dated XML remains available independently.
@@ -211,7 +217,7 @@ test('offline full edition → change notice → next full edition survives miss
     f.feed.unavailable.clear();
 
     const rename = fs.rename;
-    const interrupted = t.mock.method(fs, 'rename', async (from, to) => {
+    const interrupted = t.mock.method(fs, 'rename', async (from: string, to: string) => {
         if (String(to) === f.file(notice.date, 'nav/manifest.json')) throw new Error('Injected publication interruption');
         return rename(from, to);
     });
@@ -226,16 +232,16 @@ test('offline full edition → change notice → next full edition survives miss
     assert.deepEqual(carried.index.cycles, [notice.date, first.date]);
     assert.equal(carried.procedures.effectiveDate, notice.date);
     assert.deepEqual(carried.procedures.volumes.map(volume => volume.id).sort(), ['CN', 'SW2']);
-    const noticeBook = carried.procedures.volumes.find(volume => volume.id === 'CN');
+    const noticeBook = byId(carried.procedures.volumes, 'CN');
     assert.equal(noticeBook.url, `tpp-cn.${noticeBook.sha256}.pdf`);
-    assert.equal(carried.procedures.volumes.find(volume => volume.id === 'SW2').url, `../../2026-09-03/tpp/${originalBook.url}`);
-    assert.equal(carried.procedures.airports[0].procedures.find(procedure => procedure.kind === 'approach').volumeTarget.volumeId, 'CN');
+    assert.equal(byId(carried.procedures.volumes, 'SW2').url, `../../2026-09-03/tpp/${originalBook.url}`);
+    assert.equal(carried.procedures.airports[0].procedures.find(procedure => procedure.kind === 'approach')?.volumeTarget?.volumeId, 'CN');
     assert.equal(carried.supplements.effectiveDate, first.date);
-    const nav = await json(f.file(notice.date, 'nav/manifest.json'));
+    const nav: NavigationManifest = await json(f.file(notice.date, 'nav/manifest.json'));
     for (const source of nav.sourceArchives.filter(source => source.group !== 'CIFP')) {
         assert.equal(source.effectiveDate, ['AWY', 'PFR', 'DP', 'STAR'].includes(source.group) ? first.date : notice.date);
     }
-    assert.equal(nav.sourceArchives.find(source => source.group === 'CIFP').filename, 'CIFP_261001.zip');
+    assert.equal(nav.sourceArchives.find(source => source.group === 'CIFP')?.filename, 'CIFP_261001.zip');
     assert.equal(nav.products.length, 8);
     await assert.rejects(fs.access(f.file(notice.date, 'mbtiles')), { code: 'ENOENT' });
     await assert.rejects(fs.access(chartSourceDirectory(path.join(f.charts, notice.date))), { code: 'ENOENT' });
@@ -247,9 +253,9 @@ test('offline full edition → change notice → next full edition survives miss
     assert.deepEqual(advanced.procedures.volumes.map(volume => volume.id), ['SW2'], 'old change notice is not carried forward');
     assert.equal(advanced.procedures.volumes[0].url, `tpp-sw2.${advanced.procedures.volumes[0].sha256}.pdf`);
     assert.equal(advanced.supplements.effectiveDate, next.date);
-    const nextNav = await json(f.file(next.date, 'nav/manifest.json'));
+    const nextNav: NavigationManifest = await json(f.file(next.date, 'nav/manifest.json'));
     for (const source of nextNav.sourceArchives.filter(source => source.group !== 'CIFP')) assert.equal(source.effectiveDate, next.date);
-    assert.equal(nextNav.sourceArchives.find(source => source.group === 'CIFP').filename, 'CIFP_261029.zip');
+    assert.equal(nextNav.sourceArchives.find(source => source.group === 'CIFP')?.filename, 'CIFP_261029.zip');
     assert.notEqual((await json(f.file(next.date, 'mbtiles/manifest.json'))).archives[0].sha256, originalTiles.archives[0].sha256);
     await identity(f.file(first.date, 'tpp'), originalBook);
     await verifyPublished(f.charts);
@@ -264,7 +270,7 @@ test('fresh change-notice install acquires the preceding base books without a pr
     assert.ok(f.feed.requested.includes(`${TPP_ROOT}2026-10-01/CN.pdf`));
     assert.equal(result.supplements.effectiveDate, editions[0].date);
     // The older directory contains base artifacts only; its own catalog is not built.
-    const nav = await json(f.file(editions[1].date, 'nav/manifest.json'));
+    const nav: NavigationManifest = await json(f.file(editions[1].date, 'nav/manifest.json'));
     for (const product of nav.products) await identity(path.join(f.charts, editions[1].date, 'nav'), product);
     for (const volume of result.procedures.volumes) await identity(path.join(f.charts, editions[1].date, 'tpp'), volume);
     assert.ok(result.procedures.airports[0].procedures.every(procedure => procedure.volumeTarget?.pageIndex !== null));
@@ -276,7 +282,7 @@ test('retention after rollover keeps two raster editions and the previous notice
     const start = await f.run(first.date, 2);
     await f.run(notice.date, 2);
     const rename = fs.rename.bind(fs);
-    const interrupted = t.mock.method(fs, 'rename', async (from, to) => {
+    const interrupted = t.mock.method(fs, 'rename', async (from: string, to: string) => {
         if (String(to) === f.file(next.date, 'tpp/manifest.json')) throw new Error('Failed TPP publication');
         return rename(from, to);
     });

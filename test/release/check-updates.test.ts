@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
+import { mockFetch } from '../helpers/fetch.ts';
 import { prepareReader } from '../../tools/build-reader.ts';
 import { aimPageDigest, checkFar, inspectAim } from '../../lib/readers/reader-sources.ts';
 import { checkUpdates, terrainChanges } from '../../tools/check-updates.ts';
@@ -18,7 +19,7 @@ test('FAR distinguishes title dates, content changes and failed checks', async t
     const output = await fixture(t);
     const check = (reviewed?: string) => checkUpdates({ output, product: 'far', reviewed });
     let date = '2026-09-03', text = 'first', downloads = 0, fail = false;
-    t.mock.method(globalThis, 'fetch', async (url, init) => {
+    mockFetch(t, async (url, init) => {
         if (url.endsWith('titles.json')) return Response.json({ titles: [
             { number: 14, up_to_date_as_of: '2026-09-03' }, { number: 49, up_to_date_as_of: date }
         ] });
@@ -58,8 +59,8 @@ test('AIM same-edition page changes require a new review', async t => {
         '<header class="header"><form id="search_form"></form></header>' +
         '<div class="navigation-container"><div data-panel="menu"></div></div>' +
         '<main>' + main + '</main></body></html>';
-    t.mock.method(globalThis, 'fetch', async url => new Response(String(url).endsWith('style.css') ? 'main{}'
-        : String(url).endsWith('index.html') ? page('<link href="style.css"><div class="publication-info-left">' +
+    mockFetch(t, async url => new Response(url.endsWith('style.css') ? 'main{}'
+        : url.endsWith('index.html') ? page('<link href="style.css"><div class="publication-info-left">' +
             '<p>Effective: 7/9/2026</p><p>Change: Change 3</p></div><a href="chapter.html">1</a>') : page(content)));
     const first = await check();
     assert.ok('fingerprint' in first);
@@ -89,7 +90,7 @@ test('terrain checks distinguish XML-only corrections, new tiles and removed til
 test('scheduled FAR shares one date lookup and repairs missing or corrupt inputs even on a warm check', async t => {
     const dir = await fixture(t);
     let titles = 0, xml = 0, graphics = 0;
-    t.mock.method(globalThis, 'fetch', async (url, init) => {
+    mockFetch(t, async (url, init) => {
         if (url.endsWith('titles.json')) {
             titles++;
             return Response.json({ titles: [14, 49].map(number => ({ number, up_to_date_as_of: '2026-11-26' })) });
@@ -114,14 +115,14 @@ test('scheduled FAR shares one date lookup and repairs missing or corrupt inputs
 test('AIM monthly scan reuses validated assets and detects a same-URL change before rendering', async t => {
     const dir = await fixture(t);
     let version = 'a', cached = 0;
-    t.mock.method(globalThis, 'fetch', async (url, init) => {
-        if (String(url).endsWith('index.html')) return new Response(
+    mockFetch(t, async (url, init) => {
+        if (url.endsWith('index.html')) return new Response(
             '<main><div class="publication-info-left"><p>Effective: 7/9/2026</p></div><a href="chapter.html">A</a></main>');
         // A generic MIME type must not hide links in an HTML page.
-        if (String(url).endsWith('chapter.html')) return new Response('<main><img src="figure.svg"></main>',
+        if (url.endsWith('chapter.html')) return new Response('<main><img src="figure.svg"></main>',
             { headers: { 'content-type': 'application/octet-stream' } });
         const etag = '"' + version + '"';
-        if (init.headers['if-none-match'] === etag) {
+        if (new Headers(init.headers).get('if-none-match') === etag) {
             cached++;
             return new Response(null, { status: 304 });
         }
@@ -131,6 +132,17 @@ test('AIM monthly scan reuses validated assets and detects a same-URL change bef
     const first = await inspectAim(dir);
     assert.deepEqual(await inspectAim(dir), first);
     assert.equal(cached, 1);
+
+    const inputs = path.join(dir, 'inputs');
+    const metadata = (await fs.readdir(inputs)).find(name => name.endsWith('.json'));
+    assert.ok(metadata);
+    const file = path.join(inputs, metadata);
+    const valid = JSON.parse(await fs.readFile(file, 'utf8'));
+    await fs.writeFile(file, JSON.stringify({ ...valid, contentType: null }));
+    assert.deepEqual(await inspectAim(dir), first);
+    assert.equal(cached, 1, 'invalid metadata must force a full fetch');
+    assert.deepEqual(JSON.parse(await fs.readFile(file, 'utf8')), valid);
+
     version = 'b';
     const updated = await inspectAim(dir);
     assert.deepEqual(first.snapshot.pages, updated.snapshot.pages);

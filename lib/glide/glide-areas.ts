@@ -41,7 +41,7 @@ export function glideAreaPolygon(area: GlideLandingArea): Polygon {
 
 export class NullGlideGeometryError extends Error {}
 
-export function encodePolygon(witness: GlideCorridor, polygon: Polygon | null, flags: number): GlideLandingArea {
+function encodePolygon(witness: GlideCorridor, polygon: Polygon | null, flags: number): GlideLandingArea {
     if (polygon === null) throw new NullGlideGeometryError('Glide union returned a null geometry');
     if (polygon.type !== 'Polygon' || !polygon.coordinates.length) throw new Error('Expected connected glide Polygon');
     const rings = polygon.coordinates.map(points => {
@@ -68,15 +68,40 @@ export function glideAreaBounds(areas: GlideLandingArea[]): Bounds {
     return bounds;
 }
 
-async function readPolygons(file: string, witness: (properties: any) => GlideCorridor, flags: (properties: any) => number): Promise<GlideLandingArea[]> {
+export const UNQUALIFIED_GLIDE_UNION = 'Glide union produced a component without a qualification';
+
+async function readPolygons<P>(file: string, encode: (properties: P, geometry: Polygon) => GlideLandingArea,
+    recover?: (error: unknown, bounds: Bounds) => Promise<GlideLandingArea[]>): Promise<GlideLandingArea[]> {
     const areas: GlideLandingArea[] = [];
     const lines = createInterface({ input: createReadStream(file), crlfDelay: Infinity });
     for await (const line of lines) {
         if (!line.trim()) continue;
-        const feature = JSON.parse(line);
-        areas.push(encodePolygon(witness(feature.properties), feature.geometry, flags(feature.properties)));
+        const { properties, geometry }: { properties: P; geometry: Polygon } = JSON.parse(line);
+        try { areas.push(encode(properties, geometry)); }
+        catch (error) {
+            if (!recover || !(error instanceof Error) || !['Glide polygon collapsed during quantization', UNQUALIFIED_GLIDE_UNION].includes(error.message)) throw error;
+            // Preserve the failed union's full bounds before quantization, so
+            // recovery cannot revert unrelated, successfully encoded polygons.
+            const bounds: Bounds = [Infinity, Infinity, -Infinity, -Infinity];
+            for (const ring of geometry.coordinates) for (const [x, y] of ring) {
+                bounds[0] = Math.min(bounds[0], x); bounds[1] = Math.min(bounds[1], y);
+                bounds[2] = Math.max(bounds[2], x); bounds[3] = Math.max(bounds[3], y);
+            }
+            areas.push(...await recover(error, bounds));
+        }
     }
     return areas;
+}
+
+type MergedProperties = { witness: GlideCorridor | string | null; flags: number };
+
+export async function readMergedPolygons(file: string, recover?: (error: unknown, bounds: Bounds) => Promise<GlideLandingArea[]>) {
+    const merged = await readPolygons<MergedProperties>(file, ({ witness, flags }, geometry) => {
+        if (witness === null) throw new Error(UNQUALIFIED_GLIDE_UNION);
+        // GDAL may preserve a JSON string's subtype as a native GeoJSON array.
+        return encodePolygon(typeof witness === 'string' ? JSON.parse(witness) : witness, geometry, flags);
+    }, recover);
+    return merged.sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1]);
 }
 
 /** Test the stored coordinates, after projection and E6 rounding. Metric-space
@@ -96,7 +121,7 @@ async function invalidQuantizedAreas(areas: GlideLandingArea[], grid: GlideGrid,
         'SELECT a.areaIndex FROM quantized a JOIN quantized w ON a.areaIndex=w.areaIndex AND w.kind=1 ' +
         'WHERE a.kind=0 AND (ST_IsValid(a.geometry) IS NOT 1 OR ST_IsEmpty(a.geometry) IS NOT 0 ' +
         'OR ST_Covers(a.geometry,w.geometry) IS NOT 1)', output, input]);
-    return JSON.parse(await fs.readFile(output, 'utf8')).features.map(feature => feature.properties.areaIndex);
+    return JSON.parse(await fs.readFile(output, 'utf8')).features.map((feature: { properties: { areaIndex: number } }) => feature.properties.areaIndex);
 }
 
 /** A failed display optimization keeps the original screened outline. Check
@@ -219,7 +244,9 @@ async function polygonizeGlideLandingGround(surface: GlideSurface, grid: GlideGr
             'AND ST_Covers(candidate,witness) THEN candidate ELSE geom END AS geom FROM candidates';
         await gdalCommand('ogr2ogr', ['-f', 'GeoJSONSeq', '-t_srs', 'EPSG:4326', '-lco', 'RS=NO', '-lco', 'COORDINATE_PRECISION=6',
             '-dialect', 'SQLite', '-sql', query, sequence, simplified]);
-        let areas = await readPolygons(sequence, p => qualifications.get(p.label)!, p => flags.get(p.label)!);
+        const encode = ({ label }: { label: number }, geometry: Polygon) =>
+            encodePolygon(qualifications.get(label)!, geometry, flags.get(label)!);
+        let areas = await readPolygons(sequence, encode);
         const invalid = await invalidQuantizedAreas(areas, grid, work);
         if (invalid.length) {
             // The clipped simplification can create sub-microdegree slivers.
@@ -229,7 +256,7 @@ async function polygonizeGlideLandingGround(surface: GlideSurface, grid: GlideGr
             await gdalCommand('ogr2ogr', ['-f', 'GeoJSONSeq', '-t_srs', 'EPSG:4326', '-lco', 'RS=NO', '-lco', 'COORDINATE_PRECISION=6',
                 '-dialect', 'SQLite', '-sql', 'SELECT a.label,a.geom FROM areas a JOIN witnesses w ON a.label=w.label ' +
                 'WHERE ST_Covers(a.geom,w.geom)', fallbackFile, simplified]);
-            const originals = await readPolygons(fallbackFile, p => qualifications.get(p.label)!, p => flags.get(p.label)!);
+            const originals = await readPolygons(fallbackFile, encode);
             const byFit = new Map(originals.map(area => [JSON.stringify(area[0]), area]));
             const fallback = invalid.map(index => byFit.get(JSON.stringify(areas[index][0]))!);
             if (fallback.some(area => !area) || (await invalidQuantizedAreas(fallback, grid, work)).length) {
@@ -284,47 +311,9 @@ export async function simplifyGlideLandingAreas(areas: GlideLandingArea[], grid:
         const output = path.join(work, 'areas.geojsonl');
         await gdalCommand('ogr2ogr', ['-f', 'GeoJSONSeq', '-t_srs', 'EPSG:4326', '-lco', 'RS=NO', '-lco', 'COORDINATE_PRECISION=6',
             '-dialect', 'SQLite', '-sql', query, output, database]);
-        const result = await readPolygons(output, p => areas[p.areaIndex][0], p => areas[p.areaIndex][2]);
+        const result = await readPolygons<{ areaIndex: number }>(output, ({ areaIndex }, geometry) =>
+            encodePolygon(areas[areaIndex][0], geometry, areas[areaIndex][2]));
         if (result.length !== areas.length) throw new Error('Glide display reduction lost a qualified area');
         return await selectQuantizedGlideAreas(result, areas, grid, work);
-    } finally { await fs.rm(work, { recursive: true, force: true }); }
-}
-
-/** Dissolve chunk overlap before publishing; retain a qualification already contained by each result. */
-export async function mergeGlideLandingAreas(areas: GlideLandingArea[], directory: string): Promise<GlideLandingArea[]> {
-    if (areas.length < 2) return areas;
-    // Cross-chunk overlap must not give a shrub patch a neighboring open field's
-    // preferred qualification, nor erase which fallback band was needed.
-    const groups = new Map<number, GlideLandingArea[]>();
-    for (const area of areas) {
-        const quality = area[2] & ~1;
-        if (!groups.has(quality)) groups.set(quality, []);
-        groups.get(quality)!.push(area);
-    }
-    if (groups.size > 1) {
-        const merged: GlideLandingArea[] = [];
-        for (const group of groups.values()) merged.push(...await mergeGlideLandingAreas(group, directory));
-        return merged.sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1]);
-    }
-    const work = await fs.mkdtemp(path.join(directory, 'merge-'));
-    try {
-        const input = path.join(work, 'patches.geojsonl'), database = path.join(work, 'areas.gpkg');
-        await fs.writeFile(input, areas.map(area => JSON.stringify({ type: 'Feature', geometry: glideAreaPolygon(area),
-            properties: { witness: JSON.stringify(area[0]), flags: area[2], lengthFt: area[0][5],
-                midpoint: `POINT(${(area[0][0] + area[0][2]) / 2e6} ${(area[0][1] + area[0][3]) / 2e6})` } })).join('\n') + '\n');
-        await gdalCommand('ogr2ogr', ['-f', 'GPKG', '-nln', 'patches', '-lco', 'GEOMETRY_NAME=geom', database, input]);
-        const dissolved = path.join(work, 'dissolved.gpkg');
-        await gdalCommand('ogr2ogr', ['-f', 'GPKG', '-nln', 'areas', '-lco', 'GEOMETRY_NAME=geom', '-dialect', 'SQLite',
-            '-sql', 'SELECT ST_Union(geom) AS geom FROM patches', '-explodecollections', '-nlt', 'POLYGON', dissolved, database]);
-        await gdalCommand('ogr2ogr', ['-update', '-nln', 'areas', database, dissolved]);
-        const result = path.join(work, 'merged.geojsonl');
-        await gdalCommand('ogr2ogr', ['-f', 'GeoJSONSeq', '-lco', 'RS=NO', '-lco', 'COORDINATE_PRECISION=6', '-dialect', 'SQLite',
-            '-sql', 'SELECT geom,witness,flags FROM (SELECT a.geom,p.witness,MAX(p.flags) OVER (PARTITION BY a.fid) AS flags,ROW_NUMBER() OVER (PARTITION BY a.fid ' +
-                'ORDER BY p.lengthFt DESC,p.witness) AS rank FROM areas a JOIN patches p ' +
-                'ON ST_Covers(a.geom,ST_GeomFromText(p.midpoint,4326))) WHERE rank=1', result, database]);
-        // GDAL can preserve a JSON string's subtype as a native GeoJSON array.
-        const merged = await readPolygons(result, p => typeof p.witness === 'string' ? JSON.parse(p.witness) : p.witness, p => p.flags);
-        if (!merged.length) throw new Error('Glide area merge lost all qualifications');
-        return merged.sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1]);
     } finally { await fs.rm(work, { recursive: true, force: true }); }
 }

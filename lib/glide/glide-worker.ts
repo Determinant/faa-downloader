@@ -64,7 +64,9 @@ if (workerData?.type === 'glide-chunk') {
             const backend = await (gdal ??= GdalPool.create(1, workerData.gdal));
             const result = await backend.run(() => analyze(message));
             parentPort!.postMessage({ result } satisfies Response, 'surface' in result ? transfers(result.surface) : []);
-        } catch (error) { parentPort!.postMessage({ error } satisfies Response); }
+        } catch (error) {
+            parentPort!.postMessage({ error: error instanceof Error ? error : new Error(String(error)) } satisfies Response);
+        }
     });
 }
 

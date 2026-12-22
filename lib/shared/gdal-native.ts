@@ -19,12 +19,15 @@ export class NativeGdal {
         }
         this.call('void GDALAllRegister()');
     }
-    private call(signature: string, ...args: unknown[]): any {
+    private call(signature: `const char *${string}`, ...args: unknown[]): string | null;
+    private call(signature: `int ${string}`, ...args: unknown[]): number;
+    private call(signature: string, ...args: unknown[]): unknown;
+    private call(signature: string, ...args: unknown[]): unknown {
         let fn = this.functions.get(signature);
         if (!fn) { fn = this.lib.func(signature); this.functions.set(signature, fn); }
         return fn(...args);
     }
-    version(): string { return this.call('const char *GDALVersionInfo(const char *)', '--version'); }
+    version(): string { return this.require(this.call('const char *GDALVersionInfo(const char *)', '--version')); }
     private error(): Error {
         return new Error(this.call('const char *CPLGetLastErrorMsg()') || 'GDAL operation failed');
     }

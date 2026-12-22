@@ -63,7 +63,8 @@ test('keeps IFR High and Low as separate layers with shared offline region depen
         const db = new DatabaseSync(path.join(f.output, archives[1].file), { readOnly: true });
         try {
             const row = db.prepare('SELECT tile_data FROM tiles WHERE zoom_level=1 AND tile_column=0 AND tile_row=1').get();
-            const pixels = await sharp(Buffer.from(row.tile_data as Uint8Array)).stats();
+            assert.ok(row?.tile_data instanceof Uint8Array);
+            const pixels = await sharp(row.tile_data).stats();
             const expectedChannel = kind === 'ifr-high' ? 2 : 0;
             const otherChannel = kind === 'ifr-high' ? 0 : 2;
             assert.ok(pixels.channels[expectedChannel].mean > 240, `${kind} retains its own imagery`);

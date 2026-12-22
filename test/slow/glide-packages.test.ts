@@ -6,12 +6,13 @@ import { test, type TestContext } from 'node:test';
 import { gzipSync } from 'node:zlib';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
-import { DELIVERY_LIMITS as L, hash, inspectArea, jsonBytes, unionBounds, type Area, type SourceManifest, type Artifact } from '../../lib/glide/glide-delivery.ts';
+import { DELIVERY_LIMITS as L, hash, inspectArea, jsonBytes, unionBounds, type Area, type SourceManifest, type Artifact, type DeliveryManifest } from '../../lib/glide/glide-delivery.ts';
 import { decodeDetail, encodeArchive, readArchiveDirectory, inflateBlock } from '../../lib/glide/glide-package-archive.ts';
 import { packageDetailShard } from '../../lib/glide/glide-package-detail.ts';
 import { addChildDensity, densityFractions, encodeDensity, rasterizeAreas } from '../../lib/glide/glide-package-overview.ts';
 import { packageGlide, cleanGlidePackages, glideRegionCoverage } from '../../lib/glide/glide-packager.ts';
 import { main } from '../../build-glide-packages.ts';
+import type { compareGlideAssemblies } from '../../lib/glide/glide-assembly-comparison.ts';
 import { freezeGlideAnalysis, freezeGlideChunk, validateFrozenAnalysis } from '../../lib/glide/glide-frozen-analysis.ts';
 import { exportGlidePackages, verifyGlidePackages } from '../../lib/glide/glide-package-verify.ts';
 import { validateDeliveryManifest, validateDependencyPage, validateIndex, validateRegionInventory } from '../../lib/glide/glide-package-validation.ts';
@@ -68,7 +69,7 @@ test('historical publication repacks exactly, shares regional files and reuses d
     }
     f.records.forEach((a, i) => assert.deepEqual(decoded.get(`${f.manifest.shards[0].sha256}:${i}`), a));
     assert.equal(decoded.size, f.records.length);
-    const inventories = await Promise.all(result.regions.map(r => fs.readFile(path.join(directory, r.file), 'utf8').then(JSON.parse)));
+    const inventories: { files: Artifact[] }[] = await Promise.all(result.regions.map(r => fs.readFile(path.join(directory, r.file), 'utf8').then(JSON.parse)));
     const shared = inventories[0].files.filter(a => a.file.startsWith('detail/') && inventories[1].files.some(b => b.file === a.file));
     assert.ok(shared.length, 'border polygons use shared archives');
     for (const inventory of inventories) for (const entry of inventory.files) assert.equal(hash(await fs.readFile(path.join(directory, entry.file))), entry.sha256);
@@ -168,9 +169,11 @@ test('explicit frozen reassembly uses historical results, records empty chunks, 
     await assert.rejects(packageGlide({ ...f.options, input: snapshot }), /schema-8\/9/);
     const result = await packageGlide({ ...f.options, input: snapshot, reassemble: true });
     assert.equal(result.source.builderVersion, 20); assert.deepEqual(result.source.rules, { historicalRule: 42 });
-    assert.equal((result.source.reassembly as any).originalAnalysisImplementation, '2'.repeat(64));
-    assert.equal((result.source.reassembly as any).inputRecords, 2);
-    const comparison = (result.source.reassembly as any).comparison;
+    const { originalAnalysisImplementation, inputRecords, comparison } = result.source.reassembly as {
+        originalAnalysisImplementation: string; inputRecords: number; comparison: ReturnType<typeof compareGlideAssemblies>;
+    };
+    assert.equal(originalAnalysisImplementation, '2'.repeat(64));
+    assert.equal(inputRecords, 2);
     assert.equal(comparison.baseline.counts.records, 2);
     assert.equal(comparison.assembled.counts.records, result.records);
     assert.equal(typeof comparison.equal.holes, 'boolean');
@@ -271,7 +274,7 @@ test('region-only edits reuse payloads, split date-line regions share both sides
     await assert.rejects(exportGlidePackages(f.output, exported, () => {}), /new output directory/);
     await verifyGlidePackages(f.output, () => {});
     const directory = path.join(f.output, 'charts/glide');
-    const inventory = JSON.parse(await fs.readFile(path.join(directory, b.regions[0].file), 'utf8'));
+    const inventory: { files: Artifact[] } = JSON.parse(await fs.readFile(path.join(directory, b.regions[0].file), 'utf8'));
     assert.equal(inventory.files.filter(f => f.file.startsWith('detail/')).length, 2);
     assert.equal(glideRegionCoverage([[0, 0, 2, 2]], [{ bounds: [0, 0, 1, 2] }, { bounds: [1, 0, 2, 2] }]), 'available');
     assert.equal(glideRegionCoverage([[0, 0, 2, 2]], [{ bounds: [0, 0, 1, 1] }]), 'partial');
@@ -334,8 +337,8 @@ test('committed v1 client fixture decodes independently and retains its exact hi
     const output = path.resolve('test/fixtures/glide-delivery-v1'), directory = path.join(output, 'charts/glide');
     const verified = await verifyGlidePackages(output, () => {});
     assert.equal(verified.records, 2); assert.equal(verified.overviewTiles, 11);
-    const expected = JSON.parse(await fs.readFile(path.join(output, 'expected-detail.json'), 'utf8'));
-    const manifest = JSON.parse(await fs.readFile(path.join(directory, 'manifest.json'), 'utf8'));
+    const expected: { source: string; indices: number[]; areas: Area[] } = JSON.parse(await fs.readFile(path.join(output, 'expected-detail.json'), 'utf8'));
+    const manifest: DeliveryManifest = JSON.parse(await fs.readFile(path.join(directory, 'manifest.json'), 'utf8'));
     const actual = new Map<number, Area>();
     for (const page of manifest.indexes.filter(p => p.kind === 'detail')) {
         const index = JSON.parse(await fs.readFile(path.join(directory, page.file), 'utf8'));

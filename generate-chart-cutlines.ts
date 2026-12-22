@@ -6,6 +6,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
+import { commandFailure } from './lib/shared/errors.ts';
 import { configuredRasterFilenames } from './lib/charts/chart-discovery.ts';
 import { mapWithConcurrency } from './lib/shared/concurrency.ts';
 import { writeFileAtomic } from './lib/shared/fs-utils.ts';
@@ -73,9 +74,8 @@ async function runCommand(command: string, args: string[]): Promise<string> {
     try {
         const result = await execFileAsync(command, args, { maxBuffer: 16 * 1024 * 1024 });
         return result.stdout;
-    } catch (error: any) {
-        const detail = String(error.stderr || error.stdout || error.message || error).trim();
-        throw new Error(`${command} ${args.join(' ')} failed${detail ? `: ${detail}` : ''}`);
+    } catch (error) {
+        throw commandFailure(command, args, error);
     }
 }
 

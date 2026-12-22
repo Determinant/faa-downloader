@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
@@ -109,7 +109,7 @@ async function readArchives(root: string, manifest: TerrainManifest) {
     return archives;
 }
 
-async function setup(t: any) {
+async function setup(t: TestContext) {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'usgs-terrain-test-'));
     t.after(() => fs.rm(root, { recursive: true, force: true }));
     const overlap = 2 / 3600;

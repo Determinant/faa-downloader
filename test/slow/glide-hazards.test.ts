@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
-import { expandBounds, GLIDE_RULES, VECTOR_ROLES, type GlideGrid, type ResolvedRegion, type VectorRole } from '../../lib/glide/glide-model.ts';
+import { expandBounds, GLIDE_RULES, VECTOR_ROLES, type GlideGrid, type ResolvedAsset, type ResolvedRegion, type VectorRole } from '../../lib/glide/glide-model.ts';
 import { hazardBuffer, readGlideHazards, readGlideHazardMasks } from '../../lib/glide/glide-raster.ts';
 import { GdalPool, gdalCommand } from '../../lib/shared/gdal.ts';
 
@@ -54,7 +54,7 @@ async function setup(t: { after: (fn: () => Promise<void>) => void }, role: Vect
     const file = path.join(work, 'source.geojson');
     const bytes = Buffer.from(JSON.stringify({ type: 'FeatureCollection', features }));
     await fs.writeFile(file, bytes);
-    const sources = Object.fromEntries(VECTOR_ROLES.map(name => [name, []])) as ResolvedRegion['sources'];
+    const sources = Object.fromEntries(VECTOR_ROLES.map(name => [name, new Array<ResolvedAsset>()])) as ResolvedRegion['sources'];
     sources[role] = [{ file, name: 'hazard fixture', date: '2026-01-01', attribution: 'fixture',
         bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), obstacleSource }];
     const region: ResolvedRegion = { id: 'fixture', bounds: grid.bounds,
@@ -131,7 +131,7 @@ hazardTest('typed footpaths use their own setback while vehicle, rail and unknow
 });
 
 hazardTest('shared and differing hazard buffers match independent complete raster passes, including overlap counts', gdalTest, async t => {
-    const point = (x: number, y: number, properties: object) => ({ type: 'Feature', properties,
+    const point = (x: number, y: number, properties: Record<string, unknown>) => ({ type: 'Feature', properties,
         geometry: { type: 'Point', coordinates: coordinate(x, y) } });
     const line = (x0: number, y0: number, x1: number, y1: number, kind: string | null) => ({ type: 'Feature',
         properties: { class: kind }, geometry: { type: 'LineString', coordinates: [coordinate(x0, y0), coordinate(x1, y1)] } });
@@ -152,7 +152,7 @@ hazardTest('shared and differing hazard buffers match independent complete raste
         await fs.writeFile(reference, JSON.stringify({ type: 'FeatureCollection', features: features.map(feature => {
             const buffers = [false, true].map(fallback => {
                 if (role === 'obstacles') return hazardBuffer(role, feature.properties, 'mapped', fallback);
-                const kind = (feature.properties as { class: string | null }).class;
+                const kind = feature.properties.class;
                 return kind === 'footway' ? (fallback ? 0 : GLIDE_RULES.pathClearanceM * GLIDE_RULES.metricMargin) :
                     kind === 'steps' ? GLIDE_RULES.pathClearanceM * GLIDE_RULES.metricMargin : hazardBuffer(role);
             });

@@ -5,8 +5,8 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
-import { glideAreaBounds, glideAreaPolygon, NullGlideGeometryError } from './glide-areas.ts';
-import { mergeGlideLandingAreasIndexed, UNQUALIFIED_GLIDE_UNION } from './glide-merge.ts';
+import { glideAreaBounds, glideAreaPolygon, NullGlideGeometryError, UNQUALIFIED_GLIDE_UNION } from './glide-areas.ts';
+import { mergeGlideLandingAreasIndexed } from './glide-merge.ts';
 import { recoverGlidePrecision } from './glide-precision.ts';
 import { gdalCommand } from '../shared/gdal.ts';
 import type { Bounds, GlideLandingArea } from './glide-model.ts';
@@ -80,7 +80,8 @@ export async function validateGlideShardPatches(records: GlideLandingArea[]): Pr
         await gdalCommand('ogr2ogr', ['-f', 'GeoJSON', '-dialect', 'SQLite', '-sql',
             'SELECT patch, ST_IsValidReason(geometry) AS reason FROM patches ' +
             'WHERE ST_IsValid(geometry) IS NOT 1 OR ST_IsEmpty(geometry) IS NOT 0', output, input]);
-        const invalid = JSON.parse(await fs.readFile(output, 'utf8')).features;
+        const invalid: { properties: { patch: number; reason: string } }[] =
+            JSON.parse(await fs.readFile(output, 'utf8')).features;
         if (invalid.length) throw new InvalidGlideGeometry(invalid.map(({ properties }) =>
             ({ index: properties.patch, reason: properties.reason })), records);
     } finally { await fs.rm(directory, { recursive: true, force: true }); }

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { mockFetch } from '../helpers/fetch.ts';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
@@ -355,7 +356,7 @@ test('online d-TPP builds honor 0901Z and explicit editions without the search p
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'faa-procedures-dates-'));
     t.after(() => fs.rm(root, { recursive: true, force: true }));
     const requests: string[] = [];
-    t.mock.method(globalThis, 'fetch', async input => {
+    mockFetch(t, async input => {
         const url = String(input);
         requests.push(url);
         if (url === xmlUrl('2609')) return new Response(XML);
@@ -385,8 +386,8 @@ test('prepared d-TPP input survives rollover and reads books only at publication
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'faa-procedures-prepared-'));
     t.after(() => fs.rm(root, { recursive: true, force: true }));
     t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-10-01T09:00:59Z') });
-    const fetch = t.mock.method(globalThis, 'fetch', async input => {
-        assert.equal(String(input), xmlUrl('2609'));
+    const fetch = mockFetch(t, async input => {
+        assert.equal(input, xmlUrl('2609'));
         return new Response(XML);
     });
     const prepared = await prepareProcedureCatalog({ output: root });
@@ -414,8 +415,8 @@ test('d-TPP corrections are revalidated and invalid inputs preserve the previous
     const options = { output: root, today: '2026-09-30' };
     let body = XML, status = 200, etag = '"first"';
     const headers: Headers[] = [];
-    t.mock.method(globalThis, 'fetch', async (input, init) => {
-        assert.equal(String(input), xmlUrl('2609'));
+    mockFetch(t, async (input, init) => {
+        assert.equal(input, xmlUrl('2609'));
         headers.push(new Headers(init?.headers));
         return new Response(status === 304 ? null : body, { status, headers: { etag } });
     });
@@ -456,8 +457,8 @@ test('d-TPP preflight retries transient server failures for the same edition', a
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'faa-procedures-retry-'));
     t.after(() => fs.rm(root, { recursive: true, force: true }));
     let attempts = 0;
-    t.mock.method(globalThis, 'fetch', async input => {
-        assert.equal(String(input), xmlUrl('2609'));
+    mockFetch(t, async input => {
+        assert.equal(input, xmlUrl('2609'));
         return ++attempts === 1 ? new Response('Unavailable', { status: 503 }) : new Response(XML);
     });
     assert.equal((await prepareProcedureCatalog({ output: root, today: '2026-09-30' })).effectiveDate, '2026-09-03');

@@ -13,7 +13,7 @@ type AimSearchEntry = {
     url: string;
 };
 
-function collapseWhitespace(value: string) {
+function collapseWhitespace(value?: string | null) {
     return String(value || '').replace(/\s+/g, ' ').trim();
 }
 

@@ -1,5 +1,6 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { hasErrorCode } from './errors.ts';
 import { isRecord, matchesArtifacts, readJson } from './build-cache.ts';
 
 export const DEFAULT_RETAIN_CYCLES = 2;
@@ -31,7 +32,7 @@ export async function productCycleWindow(output: string, product: CycleProduct, 
     if (!isCycle(through)) throw new Error(`Invalid retention cutoff: ${through}`);
     const root = path.join(output, 'charts');
     const entries = await fs.readdir(root, { withFileTypes: true }).catch(error => {
-        if (error.code === 'ENOENT') return [];
+        if (hasErrorCode(error, 'ENOENT')) return [];
         throw error;
     });
     const completed = new Set([...pending].filter(cycle => isCycle(cycle) && cycle <= through));
@@ -39,7 +40,7 @@ export async function productCycleWindow(output: string, product: CycleProduct, 
         if (!entry.isDirectory() || !isCycle(entry.name) || entry.name > through) continue;
         const pointer = path.join(root, entry.name, product, product === 'cs' ? 'catalog.json' : 'manifest.json');
         const published = await fs.lstat(pointer).catch(error => {
-            if (error.code === 'ENOENT') return undefined;
+            if (hasErrorCode(error, 'ENOENT')) return undefined;
             throw error;
         });
         if (published?.isFile()) completed.add(entry.name);
@@ -66,7 +67,7 @@ export async function verifyNavigation(directory: string, cycle: string): Promis
             typeof product.file !== 'string' || path.basename(product.file) !== product.file ||
             files.has(product.file) || !(Number(product.bytes) > 0) ||
             !(await fs.lstat(path.join(directory, product.file)).catch(error => {
-                if (error.code !== 'ENOENT') throw error;
+                if (!hasErrorCode(error, 'ENOENT')) throw error;
                 return undefined;
             }))?.isFile()) throw invalid;
         required.delete(product.id);

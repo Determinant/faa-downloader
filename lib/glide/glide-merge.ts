@@ -1,88 +1,73 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createReadStream } from 'node:fs';
-import { createInterface } from 'node:readline';
-import { encodePolygon, glideAreaPolygon, mergeGlideLandingAreas } from './glide-areas.ts';
+import { glideAreaPolygon, readMergedPolygons } from './glide-areas.ts';
 import { gdalCommand } from '../shared/gdal.ts';
-import type { Bounds, GlideCorridor, GlideLandingArea } from './glide-model.ts';
+import type { Bounds, GlideLandingArea } from './glide-model.ts';
 
 type RecoverUnion = (originals: GlideLandingArea[], error: unknown, bounds?: Bounds) => Promise<GlideLandingArea[]>;
-export const UNQUALIFIED_GLIDE_UNION = 'Glide union produced a component without a qualification';
 
-async function readPolygons(file: string, witness: (properties: any) => GlideCorridor, flags: (properties: any) => number,
-    recover?: (error: unknown, bounds: Bounds) => Promise<GlideLandingArea[]>): Promise<GlideLandingArea[]> {
-    const areas: GlideLandingArea[] = [];
-    const lines = createInterface({ input: createReadStream(file), crlfDelay: Infinity });
-    for await (const line of lines) {
-        if (!line.trim()) continue;
-        const feature = JSON.parse(line);
-        try {
-            if (feature.properties.witness === null) throw new Error(UNQUALIFIED_GLIDE_UNION);
-            areas.push(encodePolygon(witness(feature.properties), feature.geometry, flags(feature.properties)));
-        }
-        catch (error) {
-            if (!recover || !(error instanceof Error) || !['Glide polygon collapsed during quantization', UNQUALIFIED_GLIDE_UNION].includes(error.message)) throw error;
-            // Preserve the failed union's full bounds before quantization, so
-            // recovery cannot revert unrelated, successfully encoded polygons.
-            const bounds: Bounds = [Infinity, Infinity, -Infinity, -Infinity];
-            for (const ring of feature.geometry.coordinates) for (const [x, y] of ring) {
-                bounds[0] = Math.min(bounds[0], x); bounds[1] = Math.min(bounds[1], y);
-                bounds[2] = Math.max(bounds[2], x); bounds[3] = Math.max(bounds[3], y);
-            }
-            areas.push(...await recover(error, bounds));
-        }
-    }
-    return areas;
+// The reference join also handles NULL unions, which have no R-tree entry.
+const referenceJoin = 'SELECT geom,witness,flags FROM (SELECT a.geom,p.witness,MAX(p.flags) OVER (PARTITION BY a.fid) AS flags,ROW_NUMBER() OVER (PARTITION BY a.fid ' +
+    'ORDER BY p.lengthFt DESC,p.witness) AS rank FROM areas a JOIN patches p ' +
+    'ON ST_Covers(a.geom,ST_GeomFromText(p.midpoint,4326))) WHERE rank=1';
+
+// Outward-rounded R-tree bounds only shortlist candidates. CROSS JOIN keeps the
+// point → R-tree → polygon order. ST_Covers still decides the exact match.
+const indexedJoin = 'WITH matched AS (SELECT a.fid AS areaId,p.witness,MAX(p.flags) OVER (PARTITION BY a.fid) AS flags,ROW_NUMBER() OVER (PARTITION BY a.fid ' +
+    'ORDER BY p.lengthFt DESC,p.witness) AS rank FROM patches p ' +
+    'CROSS JOIN rtree_areas_geom r ON r.minx<=p.midpointX AND r.maxx>=p.midpointX ' +
+    'AND r.miny<=p.midpointY AND r.maxy>=p.midpointY ' +
+    'CROSS JOIN areas a ON a.fid=r.id AND ST_Covers(a.geom,ST_GeomFromText(p.midpoint,4326))) ' +
+    'SELECT a.geom,m.witness,m.flags FROM areas a LEFT JOIN matched m ON m.areaId=a.fid AND m.rank=1 ' +
+    'WHERE a.geom IS NOT NULL';
+
+export function mergeGlideLandingAreas(areas: GlideLandingArea[], directory: string) {
+    return mergeGroups(areas, directory, referenceJoin);
 }
 
-/** Dissolve chunk overlap before publishing; retain a qualification already contained by each result. */
-export async function mergeGlideLandingAreasIndexed(areas: GlideLandingArea[], directory: string,
-    recover?: RecoverUnion): Promise<GlideLandingArea[]> {
+export function mergeGlideLandingAreasIndexed(areas: GlideLandingArea[], directory: string, recover?: RecoverUnion) {
+    return mergeGroups(areas, directory, indexedJoin, recover);
+}
+
+async function mergeGroups(areas: GlideLandingArea[], directory: string, query: string, recover?: RecoverUnion) {
     if (areas.length < 2) return areas;
-    // Cross-chunk overlap must not give a shrub patch a neighboring open field's
-    // preferred qualification, nor erase which fallback band was needed.
-    const groups = new Map<number, GlideLandingArea[]>();
-    for (const area of areas) {
-        const quality = area[2] & ~1;
-        if (!groups.has(quality)) groups.set(quality, []);
-        groups.get(quality)!.push(area);
+    // A shrub patch cannot inherit an open field's preferred qualification.
+    // Only the crop bit may differ within a group.
+    const groups = Map.groupBy(areas, area => area[2] & ~1);
+    if (groups.size === 1) return mergeGroup(areas, directory, query, recover);
+    const merged: GlideLandingArea[] = [];
+    for (const group of groups.values()) {
+        const results = group.length === 1 ? group : await mergeGroup(group, directory, query, recover);
+        for (const area of results) merged.push(area);
     }
-    if (groups.size > 1) {
-        const merged: GlideLandingArea[] = [];
-        for (const group of groups.values()) merged.push(...await mergeGlideLandingAreasIndexed(group, directory, recover));
-        return merged.sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1]);
-    }
+    return merged;
+}
+
+async function mergeGroup(areas: GlideLandingArea[], directory: string, query: string,
+    recover?: RecoverUnion): Promise<GlideLandingArea[]> {
     const work = await fs.mkdtemp(path.join(directory, 'merge-'));
     try {
         const input = path.join(work, 'patches.geojsonl'), database = path.join(work, 'areas.gpkg');
-        await fs.writeFile(input, areas.map(area => JSON.stringify({ type: 'Feature', geometry: glideAreaPolygon(area),
-            properties: { witness: JSON.stringify(area[0]), flags: area[2], lengthFt: area[0][5],
-                midpointX: (area[0][0] + area[0][2]) / 2e6, midpointY: (area[0][1] + area[0][3]) / 2e6,
-                midpoint: `POINT(${(area[0][0] + area[0][2]) / 2e6} ${(area[0][1] + area[0][3]) / 2e6})` } })).join('\n') + '\n');
+        const patches = areas.map(area => {
+            const [witness, , flags] = area;
+            const x = (witness[0] + witness[2]) / 2e6, y = (witness[1] + witness[3]) / 2e6;
+            return JSON.stringify({ type: 'Feature', geometry: glideAreaPolygon(area), properties: {
+                witness: JSON.stringify(witness), flags, lengthFt: witness[5], midpointX: x, midpointY: y, midpoint: `POINT(${x} ${y})`
+            } });
+        }).join('\n');
+        await fs.writeFile(input, patches + '\n');
         await gdalCommand('ogr2ogr', ['-f', 'GPKG', '-nln', 'patches', '-lco', 'GEOMETRY_NAME=geom', database, input]);
         const dissolved = path.join(work, 'dissolved.gpkg');
         await gdalCommand('ogr2ogr', ['-f', 'GPKG', '-nln', 'areas', '-lco', 'GEOMETRY_NAME=geom', '-dialect', 'SQLite',
             '-sql', 'SELECT ST_Union(geom) AS geom FROM patches', '-explodecollections', '-nlt', 'POLYGON', dissolved, database]);
         await gdalCommand('ogr2ogr', ['-update', '-nln', 'areas', database, dissolved]);
         const result = path.join(work, 'merged.geojsonl');
-        // GeoPackage's outward-rounded R-tree bounds only shortlist candidates.
-        // CROSS JOIN keeps the point -> R-tree -> polygon lookup order; the exact
-        // ST_Covers test and window ordering still choose the same qualifications.
-        await gdalCommand('ogr2ogr', ['-f', 'GeoJSONSeq', '-lco', 'RS=NO', '-lco', 'COORDINATE_PRECISION=6', '-dialect', 'SQLite',
-            '-sql', 'WITH matched AS (SELECT a.fid AS areaId,p.witness,MAX(p.flags) OVER (PARTITION BY a.fid) AS flags,ROW_NUMBER() OVER (PARTITION BY a.fid ' +
-                'ORDER BY p.lengthFt DESC,p.witness) AS rank FROM patches p ' +
-                'CROSS JOIN rtree_areas_geom r ON r.minx<=p.midpointX AND r.maxx>=p.midpointX ' +
-                'AND r.miny<=p.midpointY AND r.maxy>=p.midpointY ' +
-                'CROSS JOIN areas a ON a.fid=r.id AND ST_Covers(a.geom,ST_GeomFromText(p.midpoint,4326))) ' +
-                'SELECT a.geom,m.witness,m.flags FROM areas a LEFT JOIN matched m ON m.areaId=a.fid AND m.rank=1 ' +
-                'WHERE a.geom IS NOT NULL', result, database]);
-        // GDAL can preserve a JSON string's subtype as a native GeoJSON array.
-        const merged = await readPolygons(result, p => typeof p.witness === 'string' ? JSON.parse(p.witness) : p.witness, p => p.flags,
-            recover && ((error, bounds) => recover(areas, error, bounds)));
-        // NULL unions have no R-tree entry. Replay the reference path only
-        // for an empty match set, preserving its precise errors and fallback behavior.
-        if (!merged.length) return await mergeGlideLandingAreas(areas, directory);
-        return merged.sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1]);
+        await gdalCommand('ogr2ogr', ['-f', 'GeoJSONSeq', '-lco', 'RS=NO', '-lco', 'COORDINATE_PRECISION=6',
+            '-dialect', 'SQLite', '-sql', query, result, database]);
+        const merged = await readMergedPolygons(result, recover && ((error, bounds) => recover(areas, error, bounds)));
+        if (merged.length) return merged;
+        if (query === indexedJoin) return await mergeGroup(areas, directory, referenceJoin);
+        throw new Error('Glide area merge lost all qualifications');
     } catch (error) {
         // A NULL union has no usable polygon bounds. Its recovery is still
         // confined to this quality group; completed groups remain intact.
