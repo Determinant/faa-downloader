@@ -1,30 +1,53 @@
-# FAR generation regression checks
+# FAR regression checks
 
-Compare the previous generator and the candidate using the **same XML sources and date**. Build the baseline in an isolated directory; do not overwrite the working tree or fetch a newer snapshot for either side. The pre-supplement generator used for the December 2026 comparison is commit `604195318bcac5d1fbbba01f577be103c92d91b8`.
+Compare two generators using identical XML, source dates and graphics.
+Keep the baseline in a separate directory. For a default eCFR build,
+follow the [reader guide](readers.md#far-pwa) to create a fresh candidate
+at `dist/far-site/` and retain the XML in `dist/far/`.
 
-Run the focused checks before publication:
+## Run the checks
 
 ```sh
 npm run check
-node --import=tsx --test test/unit/core.test.ts test/integration/far-definitions.test.ts test/release/far-regression.test.ts test/release/far-supplements.test.ts test/integration/far-theme.test.ts test/unit/search.test.ts test/release/site-publication.test.ts
-node tools/audit-far-paragraphs.mjs CANDIDATE_SITE
-node tools/compare-far-builds.mjs BASELINE_SITE CANDIDATE_SITE comparison.json
+node --import=tsx --test test/unit/core.test.ts test/unit/search.test.ts \
+  test/integration/far-*.test.ts test/release/far-*.test.ts \
+  test/release/site-publication.test.ts
+node tools/audit-far-paragraphs.mjs dist/far-site dist/far
+node tools/compare-far-builds.mjs /path/to/baseline dist/far-site comparison.json
 ```
 
-For a standalone release, use the same graphics archive for both builds. Run `node tools/audit-far-paragraphs.mjs dist/far-site dist/far` to compare the release pages directly with the private XML inputs. Use `dist/far-site` as the candidate in the comparison.
+## Read the paragraph audit
 
-The paragraph audit is for a default eCFR build with all selected FAA parts and both Title 49 supplements. It reads `combined.xml` and the two files under `sources/` independently of the generator's marker parser. It checks section IDs and order, section text, paragraph markers, formatted term prefixes, and unnumbered parents against the rendered site. It ignores whitespace when comparing XML with HTML and preserves word boundaries when comparing HTML before and after the page scripts run. A compound prefix can gain a space between its separate tree labels.
+The audit reads `combined.xml` and the two Title 49 inputs in `sources/`
+independently of the generator's parser. It checks section IDs and order,
+text, paragraph markers, formatted terms and unnumbered parents.
 
-Entries in `issues` fail the audit. Inspect `review` separately for breaks in sibling numbering. A gap can originate in the source. In the 2026-12-14 snapshot the first child of § 91.107(a)(3)(iii)(B)(3) is already labeled (ii). Leave source numbering intact. The audit recognizes the conventions in this snapshot. Check new formatting against the original XML before changing the audit.
+- `issues` fail the audit. Compare the rendered page with the XML.
+- `review` flags numbering gaps. In the December 14, 2026 snapshot,
+  § 91.107(a)(3)(iii)(B)(3) already starts at (ii). Preserve source numbering.
 
-The comparison follows the part links in each site's shell and executes each page's own local scripts in JSDOM. It compares the complete regulation article's source text, section IDs and order, rendered section text and trees, and rendered text outside numbered sections, including appendices, headings, and authority/source notices. It also checks navigation and search entries. Whitespace is normalized while preserving word boundaries. Generated directory names and cache-busting timestamps are normalized. NTSB 830 and TSA 1552 are permitted additions when absent from the baseline; once present, they receive the same comparisons as the FAA parts. Added parts are checked for text preservation during rendering.
+The XML comparison ignores whitespace. The before-and-after HTML comparison
+preserves word boundaries. A compound prefix can gain a space between labels.
 
-Any tree or rendered-text difference fails the comparison by default, including changes to ordinary prose with unchanged tree JSON. Review the full before/after values in the report's `changes` array. For intentional differences, a fourth argument can supply an array of exact expectations with `kind`, `file`, `section`, `before`, `after`, and a nonempty `reason`. The kinds are `tree`, `rendered-section`, and `rendered-part`; the last uses an empty `section`. Older expectations without `kind` mean `tree`. The hashes in `differences` are SHA-256 hashes of the JSON-serialized before/after values. Tree fingerprints retain their original whitespace convention, with rendered text checked separately.
+## Review the comparison
 
-Only record an expectation after checking the change against the XML source. Unexpected differences, stale or duplicate expectations, source-text changes, definition text loss, missing pages, and runtime failures all fail the comparison. A tree expectation does not excuse a rendered-text change in the same section. Check definition parents and subclauses against the XML source as well as the counts.
+The comparison runs each site's own scripts in JSDOM. It checks source and
+rendered text, section trees, appendices, headings, notices, navigation and
+search. It normalizes generated directories and cache-busting timestamps.
+If a baseline predates Parts 830 and 1552, additions are allowed and still
+checked for text preservation.
 
-The December 2026 regression fixtures retain the old generator's trees for 11 sections where tables, notes, or prose intervene between numbered clauses. The test applies two reviewed corrections. In § 91.175, (i) follows (h) at the same level. In § 91.607, the introduction to the table no longer contains (b) through (d). Other fixtures cover footnotes, compound labels, italic subclauses, embedded definition lists, outer alphabetic clauses after a list, genuine Roman subclauses, source formatting variants, and ordinary prose that must not become a definition. The checker itself has negative tests for missing text, appendices, word boundaries, vendor changes, broken generation links, and invalid expectations.
+Inspect `changes` in `comparison.json`. A rendered-text difference can fail
+even when the tree matches. Review every intentional change against the XML
+before adding an expectations file as the fourth argument.
 
-These checks compare synchronous DOM content and tree structure; they do not verify CSS layout, visibility, or all browser behavior. They are regression checks, not proof of universally correct interpretation of CFR prose. Existing ambiguous-marker behavior must be distinguished from new changes.
+Each expectation needs `kind`, `file`, `section`, `before`, `after` and a
+nonempty `reason`. Use `tree`, `rendered-section` or `rendered-part`. For a
+whole part, use an empty section. The hashes in `differences` are SHA-256
+of the JSON-serialized values. Missing kinds default to `tree`.
 
-Publish only after the comparisons and focused tests pass. Verify the public assets against the checked build and exercise the repaired client trees. Keep the previous published directory as a rollback backup.
+Unexpected changes, stale or duplicate expectations, source-text changes,
+definition loss, missing pages and runtime failures stop the comparison.
+See [regression fixtures](history/data-checks.md#far-paragraph-fixtures)
+for examples. After the checks pass, [test both layout and offline behavior](readers.md#verify-the-offline-sites)
+in a browser. JSDOM cannot verify visual layout.

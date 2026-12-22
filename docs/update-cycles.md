@@ -1,114 +1,135 @@
 # Update cycles and manual maintenance
 
-Seven independent daily jobs check raster, navigation, d-TPP, Chart Supplement,
-airspace, filed routes (AQ) and obstacles (DOF). The scheduler lives outside the
-application. All commands build local output. Publication is a separate step.
+The scheduler runs seven daily jobs, two monthly reader jobs and one monthly
+maintenance job. **Glide is entirely manual.** Local commands only prepare
+files. See the [build guide](../README.md#choose-a-build) to run one yourself.
 
-## Which date answers which question?
+## Daily checks
 
-| Question | Evidence |
-| --- | --- |
-| When did a check succeed? | The job log, airspace `checkedAt` and private `obstacles/last-check.json` and `route-history/last-check.json`. An offline airspace snapshot retains its original capture time. |
-| Which edition applies? | The product's `effectiveDate` and, where supplied, exclusive `expirationDate`. For live FAA cycle selection the cutoff is 09:01 UTC. |
-| Which source changed? | Source dates, XML and archive hashes, ETags, model validity or observation range, depending on the product. |
-| When was this output assembled? | `generatedAt`. It can remain unchanged across successful checks or advance after a rebuild of the same edition. |
-| What can a client load? | The product manifest or catalog and its exact file references. `cycles.json` lists dates with a product pointer. Its subsets are `rasterCycles`, `navCycles`, `tppCycles` and `supplementCycles`. Empty directories and bare book caches are ignored. |
+A check can finish successfully with the same edition and the same files.
+The following table describes what an online run checks before reusing work.
 
-For example, on 2026-12-21 the active AIRAC edition was 2612, starting
-November 26. Its d-TPP catalog used October 29 regional books, the November 26
-change notice and supplemental pages. Its Chart Supplement catalog referenced
-the October 29 edition. The raster edition also began October 29. The following
-AIRAC edition, 2613, starts December 24 at 09:01 UTC. Advance publication
-lets the builder validate inputs ahead of that date without activating them.
-
-## Automated checks
-
-| Product | Version and scope | What to verify |
+| Product | Edition or source | What the job checks |
 | --- | --- | --- |
-| [Airspace](airspace.md) | Independent `build:airspace`. FAA AIS normally republishes current enroute data on the 56-day schedule. Class B/C/D and SUA each have an ArcGIS edit time and object inventory. | Compare both `sources[].updatedAt` values and `checkedAt`. Reuse validated packages on unchanged checks. An edit timestamp provides no activation or expiration time. |
-| VFR, IFR and MBTiles | The latest eligible FAA listing for each raster family, normally every 56 days. ZIPs, TIFFs and sheet MBTiles stay in the build cache. | Verify the expected date and coverage of each family, then the delivery archives and region references. Overlapping regions share archives. |
-| [Navigation](terminal-data.md) | APT, FRQ, FIX, NAV and CIFP follow 28-day editions. AWY, PFR, DP and STAR rows carry the preceding 56-day edition on notice cycles. | Compare the selected cycle with CSV group dates and the CIFP header. NASR filing routes, coded legs and plate pages serve different purposes. |
-| [d-TPP](procedures.md) | A 28-day XML catalog. The 56-day regional books can be supplemented by a mid-cycle change notice. The Pacific book belongs to Chart Supplement. | Follow the manifest to the catalog and its book URLs. Check unindexed and unresolved page counts separately from approach-to-CIFP matches. |
-| Chart Supplement | The CS job writes a catalog for each 28-day revision. The XML and PDF validity interval can span two revisions. | Confirm all nine regions for national coverage and check PDF dates against XML. Resolve relative URLs from the catalog directory. |
-| [Filed routes](route-history.md) | The scheduled `build:history` checks the AQ snapshot. It can change within one FAA cycle. | Use the source timestamp and `observationRange`. The cycle in the URL identifies the bundle. Older snapshots can contain different history. |
-| [Daily obstacles](obstacles.md) | The scheduled `build:obstacles` checks the FAA Daily DOF using a strong ETag and Last-Modified. The full GeoJSON and the smaller index for obstacles at least 500 ft AGL derive from one ZIP. | Compare the upstream validators and the index's source identity. Check the job log if the FAA timestamp stays unchanged. |
+| [Airspace](airspace.md) | Two independent AIS layers | ArcGIS edit times and complete object ID sets |
+| [Obstacles](obstacles.md) | Daily DOF snapshot | Strong ETag and Last-Modified for one ZIP |
+| [Filed routes](route-history.md) | Aeronautic AQ snapshot | Database ETag and matching navigation edition |
+| [Navigation](navigation.md) | 28-day AIRAC | NASR ZIPs, CIFP header and source dates |
+| [d-TPP](procedures.md) | 28-day catalog | XML, regional books, change notice and Pacific volume |
+| [Chart Supplement](procedures.md#chart-supplement-airport-pages) | 28-day catalog | XML and nine books, often valid for 56 days |
+| [VFR and IFR](charts.md) | Normally 56 days | FAA listings, ZIPs and verified tile receipts |
 
-The national builder [pins the cutoff](../download-charts.ts) before
-downloading. It requires the expected 56-day raster edition, all configured
-sheets, all 25 regional procedure books and nine supplements. On a notice
-cycle it also requires the current CN. Missing book targets stop publication.
-Individual pages without a book target remain valid. Standalone commands
-support regional subsets and XML-only procedure catalogs.
+Airspace can change independently of chart dates. Unchanged layers reuse
+verified geometry. A change triggers full acquisition of the affected data.
+Chart jobs may still transfer files when a server ignores conditional requests.
+Only changed inputs or invalid receipts require the corresponding downstream work.
 
-The scheduler uses `npm run build:charts -- --product=NAME` for
-`nav`, `cs`, `tpp` and `raster`. Each job selects its own publication date
-and saves a receipt in `dist/checks/`. Only a successful job can update its
-own slice of the public cycle index. The public union is derived from the
-four published slices. Private rehearsals and interrupted builds never
-supply other products' dates. The combined local command remains available.
+## Dates and dependencies
 
-TPP fetches only its regional books, notices and the shared Pacific book
-from Supplement. Its associations require a matching navigation edition.
-A same-date terminal correction waits for matching TPP associations.
-AQ may update only the history entry of matching navigation. A new edition
-can use a prepared AQ export or initially omit that optional feed.
+Use the **09:01 UTC** cutoff to select the effective FAA edition. A run fixes
+the cutoff at startup. A newer file can appear before it takes effect.
+
+For example, on December 21, 2026, navigation and d-TPP used the November 26
+edition. d-TPP still referenced October 29 books plus a November 26 change
+notice. The raster edition also began October 29. A client choosing November 26
+for every file would miss the charts.
+
+- **Navigation** checks the 28-day subscription. AWY, PFR, DP and STAR can
+  carry the preceding 56-day edition on a change notice.
+- **d-TPP** requires matching navigation for a scheduled release. A same-date
+  terminal data correction waits for a catalog with matching associations.
+  Follow each book URL, including references to an older edition or the
+  Pacific book under Chart Supplement.
+- **AQ** can update only the history in matching navigation. If that edition
+  is missing, the job saves the export for the next navigation run. Navigation
+  can initially ship without history.
+
+### Which timestamp should I read?
+
+| Question | Check |
+| --- | --- |
+| Did the job finish? | Job log, airspace `checkedAt` or the feed's `last-check.json` |
+| Which edition applies? | `effectiveDate` and, where present, exclusive `expirationDate` |
+| Did the source change? | Its ETag, source digest or upstream edit time |
+| How recent are the filed routes? | AQ `observationRange` |
+| When were these files built? | `generatedAt`, which can survive an unchanged check |
+| Which dates can a client load? | The product's own date list in the live `cycles.json` |
 
 ## Monthly readers
 
-Run `npm run build:reader -- --product=far` or use `--product=aim`.
-Both jobs use the [reader builders](readers.md) from the application commit.
-FAR runs on day 1 and AIM on day 2 of each month. The FAR job supplies
-`--release-dir`, `--graphics-zip` and the independent Title 49 date to the renderer.
-The host passes the fingerprint of the verified live release via
-`--published=HASH`. A match skips rendering. Staged files and the
-private input inventory live in `dist/readers/PRODUCT/`. The host validates
-precache coverage, activates the release and verifies public HTTPS content
-before recording its fingerprint. Failure restores the previous release.
-Check the service log on failure. A new month is a check opportunity.
-The displayed dates are from the upstream documents.
-
-Manual `npm run check:updates -- --product=far` and `--product=aim` remain
-available for diagnostics. Their `dist/checks/` reports and `--reviewed`
-acknowledgements cannot activate or suppress a monthly release.
-Both paths use the same source fingerprints. AIM checks crawl the publication
-and include linked assets, even when the edition and URLs stay the same.
-Verified binaries with strong ETags can be reused. A manual scan can take
-as much network work as the monthly check. It skips rendering and leaves
-the staged site intact. A prior HTML-only acknowledgement may need renewal.
-
-## Maintenance and manual work
-
-Monthly `--product=maintenance` checks the public terrain inventory, WMM
-validity and AQ storage. The scheduled `--prune-private` option applies
-retention to private dated caches after a successful check. Glide is
-entirely manual. It is never read, rebuilt or published by these jobs.
-
-| Product or input | Trigger for review | Refresh and verify |
+| UTC schedule | Source check | Network cost |
 | --- | --- | --- |
-| FAR | Compare the [eCFR title dates](https://www.ecfr.gov/api/versioner/v1/titles.json) for 14 and 49 independently. The check hashes the selected XML when dates advance and the GovInfo ZIP when its validators change. | Run `build:far` with a fresh `--release-dir`. Record the actual XML and graphics inputs, review [rendering regressions](far-regression.md) and publish only the release. Annual CFR follows the chosen year and each title's edition date. |
-| AIM | Check the FAA [effective date and change number](https://www.faa.gov/air_traffic/publications/atpubs/aim_html/index.html) and the HTML pages linked by the contents. Compare the main publication markup independently of injected delivery scripts. Both checks hash same-URL assets, reusing verified binary inputs with strong ETags. | Run `build:aim`. Check the displayed edition, search, figures and worker precache. Exclude `download-manifest.json` and sibling backups. Unchanged binary assets can share copy-on-write storage on supported filesystems. The download time records retrieval. |
-| [Terrain](terrain.md) | Compare the USGS current inventory with published provenance monthly. A missing XML validator requires review. Review changes to `data/terrain-regions.json` separately. | Run online `build:terrain` for the complete intended coverage. Check the source list, XML metadata and both maximum and surface grids. Estimate, offline and reuse modes cannot check upstream freshness. |
-| [Glide](glide.md) | Manually verify source inventories and changes to rules before starting a new analysis. Review releases of elevation, cover, vegetation, mapping and hazard inputs manually. A DOF refresh alone leaves existing candidates unchanged. | Run `build:glide` for fresh analysis. Use `--refresh-sources` for corrected cached subsets. Preserve the input inventory, review coverage and stage shared packages separately. Assembly-only and packaging runs reuse analysis. |
-| WMM | Verify the bundled coefficients monthly and flag the last 180 days of validity. WMM-2025 is valid up to 2030-01-01 exclusive in the [model export](../lib/nav/magnetic-model.ts). | Review the replacement coefficients, expected hash, model metadata and validity dates before expiry. Bump the nav builder version when changing bundled inputs and rebuild nav. |
-| [Chart cutlines](chart-seams.md) | Check each new raster edition for changed sheets, frames, insets or seams. | Review the pinned chartmaker inputs and measured IFR frames separately. Regenerate only with reviewed inputs and verify the resulting imagery. |
-| [Reviewed approach matches](../lib/nav/approach-associations.ts) | Review ambiguous and unmatched cases by edition. | Record evidence under `data/approach-associations/<date>.json` for the matching CIFP and XML digests. Recheck after either source changes. Old reviews do not carry forward. |
+| FAR, day 1 | Independent eCFR dates for titles 14 and 49, plus GovInfo graphics | Reuse verified XML and ZIP bytes while source metadata matches |
+| AIM, day 2 | Crawl pages and linked assets, including same-URL corrections | Read the site each time. Strong ETags can save binary transfers |
+
+The host passes `--published=HASH` for the last verified live release to
+`build:reader`. An equal fingerprint skips rendering. A changed release gets
+a precache check, an atomic site switch and public HTTPS verification.
+A failed probe restores the previous release. Only a verified release
+advances the live fingerprint.
+
+For a source check without rendering, choose one command.
+
+```sh
+npm run check:updates -- --product=far
+npm run check:updates -- --product=aim
+```
+
+Inspect `dist/checks/<product>.json`. Acknowledge a reviewed fingerprint
+by repeating the check with `--reviewed=HASH`. This checks the source again,
+including the full AIM scan. The acknowledgement only affects the local
+report. See [reader builds](readers.md) for staging and offline checks.
+
+## Monthly maintenance
+
+On day 1, maintenance checks terrain source revisions, the bundled World
+Magnetic Model (WMM) and disk use by retained AQ databases. It leaves the
+public products in place.
+
+**Prerequisite** — provide a chart root containing `terrain/manifest.json`
+and the provenance file it references. The default is `dist/charts/`.
+To check an existing origin mounted elsewhere, pass its chart root.
+
+```sh
+npm run check:updates -- --product=maintenance --origin=/path/to/charts
+```
+
+Read `dist/checks/maintenance.json`. The scheduled job also passes
+`--prune-private` with a separate read-only origin. That option removes
+expired private editions after the checks succeed. Omit it for diagnosis.
+
+| Review | Action |
+| --- | --- |
+| [Terrain](terrain.md) | Check added, changed and removed tiles, including XML-only changes. Review custom region changes separately. Rebuild manually. |
+| [WMM](navigation.md#geographic-magnetic-variation) | Review warnings in the final 180 days of validity. Verify replacement coefficients and rebuild navigation. |
+| [AQ](route-history.md) | Check snapshot count and bytes. A newer snapshot can cover fewer observations. |
+
+## Manual work
+
+- [Glide](glide.md) has no automatic source check, rebuild or publication.
+  Review input inventories and screening rules before starting a full run.
+  An obstacle refresh alone leaves existing Glide results untouched.
+- [Chart cutlines](chart-seams.md) need review when sheet borders or
+  insets change. Verify the resulting imagery.
+- [Approach matches](terminal-data.md) require edition-specific evidence in
+  `data/approach-associations/<date>.json`. Recheck it after CIFP or XML changes.
 
 ## Retention and publication
 
-- A successful combined build or scheduled maintenance normally keeps two completed editions **per product**
-  locally. Follow every retained catalog across dates and product directories
-  before assessing PDF usage. An older book can still be required by a newer
-  catalog or an offline reader.
-- Use `build:chart-manifests`, `build:chart-packages` and `build:chart-cycles`
-  to regenerate derived output from existing inputs. These commands do not
-  check FAA for new editions. `clean:generated` performs local maintenance
-  and does not enforce retention on a public origin.
-- Inventory files by URL, then group identical bytes by SHA-256. A duplicate
-  digest measures potential storage savings. A missing reference from today's
-  manifests says nothing about clients holding yesterday's manifest.
-- Publish immutable payloads first, then product pointers, then the discovery
-  index. Keep independent product scopes separate. Check each public pointer
-  against the intended release and verify its dependencies.
+Running `npm run build:charts -- --product=NAME` writes `dist/checks/NAME.json`
+and leaves the local index alone. The publisher verifies that receipt, copies
+referenced files, switches product pointers and updates the live index last.
+When adding a date, the publisher keeps the two most recent dates for that
+product and preserves the other lists. Never overwrite the public `cycles.json`
+with a local copy.
+
+By default, a successful combined build or scheduled maintenance retains
+two completed local editions **per product**. The standalone navigation
+builder also prunes its own editions. Follow retained catalogs across dates
+before removing any book. Older clients can still hold earlier manifests,
+so public retention is independent. See [chart storage](charts.md#storage-and-migration).
+
+## Source references
 
 The FAA describes the [d-TPP and paper TPP schedules](https://www.faa.gov/air_traffic/flight_info/aeronav/Digital_Products/dtpp/),
 the [AIS current and pending datasets](https://aeronav.faa.gov/Open_Data_Supp/Data_Dictionary.pdf#page=2),

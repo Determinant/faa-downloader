@@ -4,147 +4,69 @@ The navigation build publishes one complete terminal edition. `download-charts.t
 and `download-nasr.ts` both use this path. An approach chart in the TPP catalog
 does not establish that its coded procedure exists in the navigation bundle.
 
+Follow the [navigation build instructions](navigation.md#rebuilding-navigation).
+A complete bundle requires the matching CIFP edition, including all three
+coded procedure families. Missing inputs stop the build before the previous
+bundle can be replaced. For chart page numbers, see [d-TPP](procedures.md).
+
 ## Ownership
 
 | Module | Responsibility |
 | --- | --- |
-| `lib/nav/cifp-source.ts` | Acquire required, dated CIFP input from the network, an extracted local file, or the matching ZIP; record archive and decoded-file hashes. |
-| `lib/nav/cifp.ts` | Validate the edition and fixed-width records; index scoped facilities; decode approach, departure and arrival branches with one leg decoder. |
-| `lib/nav/approach-routes.ts` | Project coded approaches into the existing client format; retain ambiguous/missing main branches in the unavailable ledger. |
-| `lib/nav/terminal-procedures.ts` | Validate NASR DP/STAR tables and joins; preserve filing identities, runway associations and waypoint topology. |
+| `lib/nav/cifp-source.ts` | Fetch dated CIFP online or read the matching local ZIP or text file. Record archive and decoded-file hashes. |
+| `lib/nav/cifp.ts` | Validate the edition and fixed-width records, index facilities and decode all three procedure families. |
+| `lib/nav/approach-routes.ts` | Export approaches and record missing or ambiguous main branches in the unavailable ledger. |
+| `lib/nav/terminal-procedures.ts` | Check NASR DP/STAR tables and joins. Preserve filing identities, runway associations and waypoint topology. |
 | `lib/nav/terminal-bundle.ts` | Require all three coded families, assemble the output and reconcile source/exported records. |
 | `download-nasr.ts` | Serialize builds, stage all navigation products, commit their manifest, then prune unreferenced files. |
 | `lib/charts/procedures.ts`, `build-procedures.ts` | Build the independent d-TPP chart catalog and PDF targets, including IAP, DP/ODP and STR/STAR records. |
 
-The chart parser already retains deleted-record handling, chart identity,
-amendments, FAA computer codes and edition-specific PDF targets. It is deliberately
-not used to invent coded legs or to equate similarly named NASR/CIFP procedures.
-
-## Problems addressed
-
-1. **Silent loss of every approach.** A local build without `FAACIFP18` previously
-   succeeded and replaced `nav/` with a SID/STAR-only file. CIFP is now mandatory;
-   missing input, a wrong edition, malformed coding or a missing coded family
-   fails before replacing the previous bundle. There is no implicit partial mode.
-2. **Different handling of terminal families.** CIFP PD/PE records were not
-   exported. Departures and arrivals now use the same scoped facility index and
-   leg decoder as PF/HF approaches. NASR filing topology remains unchanged and
-   separate from coded, airport-specific branches.
-3. **Unexplained source losses.** `NOT ASSIGNED` NASR rows now remain in an
-   `excluded` ledger with their original fields. Empty routes, unassociated
-   bodies, disagreements with the served-airport list and unresolved CIFP
-   references have explicit diagnostics. They are not repaired by guessing.
-4. **Insufficient validation.** All six NASR terminal tables require their
-   schemas, including header-only tables. Orphan airport/body joins, duplicate
-   associations, ambiguous bodies and duplicate point/leg sequences fail.
-   CIFP orphan continuations and malformed numeric/altitude fields also fail.
-   Conflicting facility definitions remain unresolved, independent of record
-   order; identical definitions are harmless.
-5. **Incomplete provenance and publication checks.** The manifest now records
-   CIFP provenance, terminal bytes/hash and coverage. Source/exported leg counts
-   must reconcile for every coded family; NASR rows must reach the output or the
-   exclusion ledger. A navigation build lock covers source acquisition through
-   publication and pruning.
+The chart parser handles deleted records, amendments, FAA computer codes and
+edition-specific PDF targets. Matching names alone cannot establish a link
+between NASR filing routes and CIFP coded legs.
 
 ## Output and compatibility
 
 `terminal-procedures.json` retains `type: ZLayerTerminalProcedures`, its existing
 `procedures` filing-route array, and `approaches: ZLayerApproachRoutes` schema 2.
 The manifest's `count` still counts NASR filing records, as existing clients expect.
-Additions are:
+The export also preserves the following data.
 
-- `codedProcedures`: airport-scoped SID/STAR branches with source route types,
-  transition identifiers and coded legs. No NASR-to-CIFP association is guessed.
-- `sources` and `coverage`: CIFP identity and separate family/record counts.
-- `excluded`, `sourceRows` and `diagnostics`: source accounting and unresolved data.
-- `sourceFix` on an unresolved leg: its original scoped identity survives even
-  when no trustworthy coordinates can be supplied.
-- Surveyed runway thresholds for coded departures, and PA/HA airport-reference
-  coordinates in the scoped facility index.
-- Speed, RNP, vertical angle, transition altitude, RF arc radius, turn validity,
-  GNSS/FMS and route qualifiers. Source altitude descriptions remain explicit.
-- `continuations` on their primary legs, preserving all 132 characters and
-  decoding W authorization/service names. Orphan, duplicate, mismatched and
+- `codedProcedures` contains airport-specific SID/STAR branches, route types,
+  transition identifiers and coded legs.
+- `sources` and `coverage` identify the CIFP input and count records by family.
+- `excluded`, `sourceRows` and `diagnostics` account for unresolved data.
+- `sourceFix` preserves the original identity of a leg with unresolved coordinates.
+- Coded departures retain surveyed runway thresholds. The facility index
+  includes PA/HA airport-reference coordinates.
+- Coded legs keep speed, RNP, vertical angle, transition altitude, RF arc radius,
+  turn validity, GNSS/FMS, route qualifiers and source altitude descriptions.
+- `continuations` stay with their primary legs and preserve all 132 characters
+  along with decoded W authorization and service names. Orphan, duplicate, mismatched and
   declared-but-missing continuations fail validation.
 - The original CIFP ZIP or text file is retained in `dist/sources/<cycle>/nav/`,
   with decoded-file hashes in the navigation manifest. Supporting records and
   fields beyond the current projection remain available locally for audit.
 
-The updated ZLayer client validates and uses coded SID/STAR branches in its
-runway/transition picker, map, saved routes and navlog. Existing filing topology
-remains available for older clients and pasted filing strings. The reviewed
-terminal JSON is about 55.4 MiB. The terminal file remains one shared national
-resource, and the raw input is not part of the published navigation bundle.
+ZLayer uses coded SID/STAR branches in the runway and transition picker, map,
+saved routes and navlog. Filing routes remain available for older clients and
+pasted strings. Clients share one national terminal file.
 
-This is a planning-data export, not a full avionics database. W continuations
-describe service availability, not numerical minima. Other supporting ARINC
-records and every constraint are not decoded into the client. The FAA readme
-excludes CAT II/III, PRM, GLS, visual approaches, alternate missed approaches,
-some military source data and generally converging approaches; the matching ZIP
-also contains a procedure omission workbook. Publication accounting does not
-establish chart-to-code completeness or valid geometry for every path.
+### Coverage limits
 
-## Verification against FAA cycle 2609
+This export supports planning. W continuations describe service availability.
+Numerical minima, some constraints and supporting ARINC records are outside
+the export. FAA's CIFP readme lists exclusions including CAT II/III, PRM, GLS,
+visual approaches, alternate missed approaches, some military data and
+generally converging approaches. Check the ZIP's omission workbook as well.
+Source counts alone cannot establish chart completeness or path geometry.
 
-The review used the complete local FAA sources effective 2026-09-03, not only a
-KVGT fixture. All existing fields in the current parser's 10,234 approaches and
-1,849 NASR filing records were preserved. New fields are additive.
+## Verification
 
-| Family | Procedures | Primary legs exported / in source |
-| --- | ---: | ---: |
-| Coded departures | 2,193 | 34,309 / 34,309 |
-| Coded arrivals | 1,916 | 44,563 / 44,563 |
-| Coded approaches | 10,234 | 122,204 / 122,204 |
-| NASR departures | 1,159 | Filing topology, not coded legs |
-| NASR arrivals | 690 | Filing topology, not coded legs |
-
-All 201,076 primary legs and 6,744 continuation records are exported. Indexing
-airport-reference records resolved 646 of the former 648 unresolved reference
-occurrences: these were parser omissions, not missing FAA coordinates. The two
-remaining references are PGSN Q07-Z's blank-section SN reference and KDAF R36's
-absent CMY NDB. Neither is guessed from a similar identifier.
-
-NASR diagnostics include 30 uncoded departure BASE rows (36 excluded
-rows across all tables), 117 filing records without route sequences, 11 bodies
-without airport associations and 10 airport/base-list discrepancies. The
-unavailable-approach ledger is empty for
-this edition but is exercised by regression tests.
-
-The client's national audit offers 19,927 SID paths, 10,429 STAR paths and 37,836
-approach entries. Every exported SID/STAR branch reaches a selectable path and
-all 10,234 approaches have an entry. Geometry/source review diagnostics remain
-on 93 SID choices and 201 approach choices, separately from 11,878 SID/STAR
-choices with intentional manual endings. Source accounting is not a geometry
-certification. Reproduce the report from the ZLayer repository with:
-
-```sh
-node --import=tsx tools/audit-terminal-coverage.mjs /path/to/cycle/nav /tmp/terminal-audit.json
-```
-
-Regression tests cover KVGT, real SID/STAR runway/transition branches, heliport
-scoping, separate ILS DME antennas, missing and conflicting references, duplicate
-legs, orphan continuations, incomplete families, local ZIP acquisition and
-preservation of the entire previous navigation directory after build failure.
-
-## Rebuild
-
-Online:
-
-```sh
-npm run build:nav
-```
-
-Offline, with all eight NASR ZIP groups and either `FAACIFP18` or the matching
-`CIFP_260903.zip` in the source directory:
-
-```sh
-npm run build:nav -- --source-dir=/path/to/2026-09-03/nasr --cycle=2026-09-03
-```
-
-An extracted CIFP file takes precedence over the ZIP and must match the requested
-edition. Offline builds never silently fetch missing CIFP. Supply
-`--route-history-source` as well when rebuilding a bundle that includes historical
-filed routes; that independent product retains its documented offline behavior.
+Check the current cycle's `sources/<date>/nav/coverage.json` and manifest
+against the source counts. Review excluded rows and unresolved references.
+Use [cycle 2609](history/data-checks.md#verification-against-faa-cycle-2609)
+as a worked audit example.
 
 Upload the complete generated cycle's `nav/` directory and its matching manifest.
 Do not upload only the terminal JSON. Existing pinned offline snapshots retain

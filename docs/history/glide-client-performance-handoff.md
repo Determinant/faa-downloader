@@ -1,15 +1,11 @@
-# Glide rendering and delivery handoff
+# Glide client prototype, October 2026
 
-Measurements from 2026-10-03. This is the historical client-prototype handoff,
-not physical-device validation. The prototype lives in sibling `../zlayer`.
+The measurements below describe the October 3 prototype in the sibling
+ZLayer repository. They do not establish physical-device performance.
+The publisher has since implemented [shared delivery](../glide-delivery.md).
+Use the [manual guide](../glide.md#repackage-a-completed-publication) for repacking.
 
-The publisher successor is now implemented and staged separately: see the
-[supported format and repack commands](glide.md#repackage-a-completed-publication)
-for shared region inventories, numeric overview, independently compressed detail
-blocks and decoder fixtures. ZLayer integration remains separate. The measurements
-and recommendations below describe the earlier prototype, not the new wire contract.
-
-## Recommendation
+## Original recommendation
 
 Keep gzip for detailed landing polygons. Add a small precomputed density product
 for route overview browsing, generated from the existing qualified polygons.
@@ -18,7 +14,7 @@ from phones. Smaller spatial detail shards are a possible second step, guided by
 physical-phone measurements. A new compression codec alone will not fix the
 current granularity problem.
 
-## Implemented in ZLayer
+## Prototype in ZLayer
 
 - **Route ±20 NM:** zoom-dependent density shading, not route-wide polygon unions
   or inspection targets. Only files intersecting the visible corridor are eligible.
@@ -96,7 +92,7 @@ requires whole-file SHA-256 and complete JSON validation. HTTP Range alone canno
 make a substring of these gzip JSON arrays an independently usable polygon tile.
 See [RFC 1952 §1.1](https://www.rfc-editor.org/info/rfc1952/#section-1).
 
-## Suggested next publisher work — not implemented
+## Publisher proposals at the time
 
 1. Add a companion overview manifest and compact **numeric** density artifacts,
    initially derived from the same validated published polygons. Leave existing

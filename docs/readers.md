@@ -1,115 +1,102 @@
 # FAR and AIM readers
 
-The [monthly jobs](update-cycles.md#monthly-readers) check source fingerprints. The commands below build individual sites locally.
+Choose a standalone build for a local site. For the [monthly workflow](update-cycles.md#monthly-readers),
+use a source check or a staged candidate. None of these commands switches
+the public site.
+
+| Goal | FAR | AIM |
+| --- | --- | --- |
+| Standalone site | `npm run build:far` | `npm run build:aim` |
+| Source check only | `npm run check:updates -- --product=far` | `npm run check:updates -- --product=aim` |
+| Staged candidate | `npm run build:reader -- --product=far` | `npm run build:reader -- --product=aim` |
 
 ## FAR PWA
 
-`npm run build:far` fetches the current eCFR XML for Title 14, filters it to the configured volumes and parts, and generates a split FAR site under dist/far/. The default Title 14, Chapter I build also includes the two Title 49 additions in ASA's standard FAR/AIM: **NTSB Part 830** (accident/incident notification and reporting) and **TSA Part 1552** (flight-training security).
+Build a fresh, self-contained release and audit it against its inputs.
+Install `xsltproc` and `unzip` first.
 
-These appear with their agency and Title 49 citation in navigation, page headings, and search results. They use the same full-text search and offline caching as FAA parts. Each supplemental source has its own displayed date. Current eCFR builds resolve Title 49's latest available date separately from Title 14, while an explicit `--date` applies to both titles unless `--supplement-date` overrides the Title 49 date. Annual builds fetch the same `--year` for all sources and retain Title 49's October edition date. FAA `--vols` filtering does not exclude the Title 49 supplements.
-
-The shared paragraph parser handles eCFR and annual CFR formatting. It recognizes formatted terms in definition lists, compound labels such as `(a)(1)`, and italicized subclauses below capital letters. The rendered tree uses those labels and levels directly. Footnotes, tables, and intervening prose stay in source order.
-
-Run `node tools/audit-far-paragraphs.mjs dist/far` after a default eCFR build to check the rendered sections against the retained Title 14 and Title 49 XML. Inspect any numbering gaps in the report against the source.
-
-Before publishing parser or renderer changes, follow the [FAR regression checks](far-regression.md), including a comparison against the previous generator using the same source snapshot.
-
-### Local build files
-
-- index.html, the PWA shell and entry point
-- far-parts/, with HTML part pages and retained generations for existing links
-- vendor/, locally bundled TreeView assets, B612 fonts, and the font license
-- manifest.webmanifest, icons, and service-worker.js
-- normalized and combined XML build intermediates
-- sources/ntsb-830.xml and sources/tsa-1552.xml, retained for local rebuilds
-
-The FAR reader uses ZLayer's B612 typeface and opens in light mode by default. Choose **Light** or **Dark** in the top bar to update the reader and navigation without losing your place. FAR remembers this preference separately from ZLayer when browser storage is available. Direct part links also have the appearance controls. The service worker caches the fonts for offline reading.
-
-The reader and contents show the citation above the title when a part, subpart, or appendix heading starts with a recognized identifier. The display omits repeated labels and uses a line break for the structural separator. Ranges, section subjects, and punctuation within titles and paragraphs retain their original text. Search indexes the complete headings.
-
-On phones and small tablets, open the menu at the top right for the table of contents and search. **Sources and scope** at the bottom of the sidebar lists the source dates and included parts. MiniSearch searches the embedded text locally without a search server or CDN.
-
-### FAR publication and offline use
-
-The primary site for the [FAR reader](https://far.zlayer.fly/) is `far.zlayer.fly`. Use the existing builder with a fresh release directory.
-
-~~~bash
+```sh
 npm run build:far -- --release-dir=dist/far-site
-~~~
+node tools/audit-far-paragraphs.mjs dist/far-site dist/far
+```
 
-Serve the **contents of `dist/far-site/`** at the site root. Each part has one HTML file with stable links for navigation, search and bookmarks. The XML, source archives and local build history stay in `dist/far/`. Audit the release with `node tools/audit-far-paragraphs.mjs dist/far-site dist/far`. Choose a fresh directory for each subsequent release.
+Choose a new release directory each time. Serve its **contents** at the
+[FAR site root](https://far.zlayer.fly/). Stable `far-parts/` links support
+bookmarks, navigation and search. Keep `dist/far/` private. It contains
+the XML, source archives and local history. Without `--release-dir`, open
+`dist/far/index.html` for local review.
 
-The default eCFR build takes the referenced GIFs from the [GovInfo Title 14 graphics archive](https://www.govinfo.gov/bulkdata/ECFR/title-14). The service worker caches them with the shell, part pages, embedded search index, fonts, icons and scripts. Test on localhost or HTTPS. Allow the initial install to finish online, then disconnect, reopen the root, search for a section and check a figure in Part 60. An installation on another origin needs a fresh install on the new site.
-
-FAR and AIM have separate origins and manifest IDs. If you installed either reader from the chart host, open its new site while online and install it there. Check offline access before removing your old installation. The FAR reader recognizes section bookmarks that include an older build's generation and timestamp.
+The default eCFR build selects Title 14, Chapter I, volumes 1–3 and adds
+NTSB Part 830 and TSA Part 1552 from Title 49. Each agency and source date
+appears in the reader. The builder takes referenced figures from the
+[GovInfo graphics archive](https://www.govinfo.gov/bulkdata/ECFR/title-14).
+For parser or renderer changes, run the [FAR regression checks](far-regression.md).
 
 ### FAR source options
 
-Forward options to `build-far.ts` after `--`.
+| Option | Effect |
+| --- | --- |
+| `--date=YYYY-MM-DD` | Pin both eCFR dates. By default each title uses its own latest date. |
+| `--supplement-date=YYYY-MM-DD` | Override the Title 49 eCFR date |
+| `--source=annual --year=2025` | Use annual CFR editions from the same year, retaining each title's edition date |
+| `--vols=1,2,3` | Select Title 14 volumes independently of the supplements |
+| `--no-supplements` | Build FAA parts only. Custom title or chapter selections also omit supplements. |
 
-~~~bash
-npm run build:far -- --source=ecfr --vols=1,2,3
-npm run build:far -- --source=annual --year=2025
-npm run build:far -- --source-xml=combined-ecfr.xml --ntsb-xml=ntsb-830.xml --tsa-xml=tsa-1552.xml --date=2026-04-30
-npm run build:far -- --source-xml=combined-ecfr.xml --no-supplements
-~~~
+To reproduce a local snapshot, supply matching XML and graphics. Run from
+a working directory with a separate copy of the original inputs.
 
-The builder accepts these options.
+```sh
+npm run build:far -- \
+  --source-xml=/path/to/combined.xml \
+  --ntsb-xml=/path/to/sources/ntsb-830.xml \
+  --tsa-xml=/path/to/sources/tsa-1552.xml \
+  --graphics-zip=/path/to/sources/ECFR-title14-graphics.zip \
+  --date=YYYY-MM-DD --supplement-date=YYYY-MM-DD
+```
 
-~~~text
---source=ecfr|annual
---date=YYYY-MM-DD
---supplement-date=YYYY-MM-DD
---year=YYYY
---vols=1,2,3
---title=14
---chapter=I
---source-xml=FILE
---graphics-zip=FILE
---ntsb-xml=FILE
---tsa-xml=FILE
---no-supplements
---combined=FILE
---far=FILE
---html=FILE
---xsl=FILE
---parts-dir=DIR
---release-dir=NEW_DIRECTORY
---help / -h
-~~~
-
-The default XSLT template is cfr-ecfr.xsl at the repository root. It is a source asset used during the build, not generated output.
-
-For a fully local FAR build, provide `--source-xml`, `--ntsb-xml`, and `--tsa-xml` in the selected source format (`ecfr` or `annual`). Add `--date` when the eCFR snapshot date is known. Reuse `dist/far/combined.xml`, `dist/far/sources/ntsb-830.xml` and `dist/far/sources/tsa-1552.xml` from a previous build. For snapshots with figures, the builder reads `dist/far/sources/ECFR-title14-graphics.zip` or the archive specified by `--graphics-zip`. Missing figures fail the build. Local rebuilds require no network access. Use `--no-supplements` for an intentional FAA-only build. Custom title/chapter builds omit these supplements automatically.
+Use the same source format for all XML files. For an annual snapshot, use
+the annual source and year options in place of the dates. Missing figures
+stop the build. Run `npm run build:far -- --help` for all output options.
 
 ## AIM mirror
 
-The primary site for the [AIM reader](https://aim.zlayer.fly/) is `aim.zlayer.fly`. Its aircraft and open manual distinguish it from FAR's aircraft and scales. Both apps use the same navy and ivory palette for their icons.
+```sh
+npm run build:aim
+```
 
-`npm run build:aim` downloads the FAA AIM HTML pages and same-site assets into dist/aim/. It rewrites local links so the mirror can be browsed from its index.html entry point, replaces the FAA-hosted search form with an offline full-text search of the downloaded manual, and adds install metadata, icons, and a service worker.
+The downloader follows same-site links, rewrites local references, builds
+a full-text index and retains FAA paragraph links, lists and illustrations.
+The npm command includes `--clean`. It replaces `dist/aim/` only after a
+successful staged download. Hidden sibling backups remain until you remove
+them. Use `-- --concurrency=8` to adjust parallel downloads.
 
-Each build applies the FAR reader's B612 typography, light and dark palettes, and navigation controls to the downloaded pages and local search. AIM starts in light mode and remembers its own **Light** or **Dark** setting when browser storage is available. On narrow screens, the menu opens the chapter list and search. The numbered chapter links are also on the home page.
+Serve the contents of `dist/aim/` at the [AIM site root](https://aim.zlayer.fly/).
+Exclude `download-manifest.json` and any backup directories. To create a
+mirror without replacing an existing directory, run
+`node --import=tsx download-aim.ts --output=dist/aim-trial`.
 
-The mirror keeps the FAA's paragraph anchors, list numbering, illustrations and external publication links. The service worker caches the complete manual, including the figures under `images/`, the reader stylesheet and the local fonts under `vendor/`. The reader does not request Google Fonts.
+## Candidate files and reuse
 
-Nested paragraphs start collapsed. Use **+** or **−** beside an item, or **Expand** and **Collapse** above the list to change all its branches. Opening a paragraph from search expands its contents. Links to individual items open the enclosing branches. Printing includes the full text, and all lists remain readable with JavaScript disabled.
+A diagnostic writes `dist/checks/<product>.json` and leaves any staged
+site intact. A candidate run clears the previous staging directory first.
+Under `dist/readers/<product>/` it keeps verified source files in `inputs/`,
+records the check in `candidate.json` and creates `site/` only for a changed
+candidate. Without a live fingerprint the builder renders a candidate.
 
-Type a paragraph number, topic or phrase to see matching passages in the sidebar. Press **Enter** to open the first match, or choose **×** to return to the chapter list. The magnifying glass opens a separate results page whose URL includes the query. Existing `search.html?query=…` bookmarks still work.
+For a failed check, inspect the source or validation error and rerun the
+same command. Only the host publisher can activate a candidate or update
+the live fingerprint.
 
-The sidebar loads the bundled MiniSearch library and index on the first search. Search also works when you open the files directly from disk. Service worker installation requires localhost or HTTPS.
+## Verify the offline sites
 
-### AIM download options
+Install each site separately over HTTPS or localhost. Wait for the initial
+install to finish, disconnect and reopen the root.
 
-~~~bash
-node --import=tsx download-aim.ts --help
-~~~
-
-Set the number of concurrent downloads with `--concurrency`.
-
-~~~bash
-npm run build:aim -- --concurrency=8
-~~~
-
-The `--clean` option replaces an existing mirror only after a successful staged
-download. Each replacement leaves a hidden sibling backup for manual recovery.
-The builder does not expire those backups.
+- **FAR** — search for a section, open a direct part link, check a figure in
+  Part 60 and confirm both Title 49 supplements appear. Older generation
+  bookmarks should still open the corresponding part.
+- **AIM** — search by paragraph number and phrase. Open a nested result
+  and check its enclosing branches, illustrations and table of contents.
+  The search index loads on first use. Printing includes collapsed text.
+- **Both** — verify local B612 fonts, menu and search on a narrow screen.
+  Each site stores its own light or dark preference.
