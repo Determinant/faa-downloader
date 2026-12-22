@@ -72,14 +72,21 @@ export async function prepareReader(output: string, product: string, published?:
         snapshot = far;
         fingerprint = buildFingerprint([far.xml, far.graphics.sha256]);
         if (fingerprint !== published) {
-            const { stdout } = await promisify(execFile)(process.execPath, [
-                '--import=tsx', 'build-far.ts', '--date=' + far.dates[14], '--supplement-date=' + far.dates[49],
-                '--source-xml=' + path.join(cache, '14.xml'), '--ntsb-xml=' + path.join(cache, '830.xml'),
-                '--tsa-xml=' + path.join(cache, '1552.xml'), '--graphics-zip=' + path.join(cache, 'graphics.zip'),
-                '--combined=' + path.join(root, 'combined.xml'), '--far=' + path.join(root, 'far.xml'),
-                '--html=' + path.join(root, 'index.html'), '--release-dir=' + site
-            ]);
-            console.log(stdout);
+            // Intermediate XML and copies of the supplemental inputs are only
+            // needed while rendering. The verified source cache survives.
+            const scratch = await fs.mkdtemp(path.join(root, '.xml-'));
+            try {
+                const { stdout } = await promisify(execFile)(process.execPath, [
+                    '--import=tsx', 'build-far.ts', '--date=' + far.dates[14], '--supplement-date=' + far.dates[49],
+                    '--source-xml=' + path.join(cache, '14.xml'), '--ntsb-xml=' + path.join(cache, '830.xml'),
+                    '--tsa-xml=' + path.join(cache, '1552.xml'), '--graphics-zip=' + path.join(cache, 'graphics.zip'),
+                    '--combined=' + path.join(scratch, 'combined.xml'), '--far=' + path.join(scratch, 'far.xml'),
+                    '--html=' + path.join(scratch, 'index.html'), '--release-dir=' + site
+                ]);
+                console.log(stdout);
+            } finally {
+                await fs.rm(scratch, { recursive: true, force: true });
+            }
         }
     } else {
         await downloadAim({ baseUrl, output: site, concurrency: 4, clean: false, cache,

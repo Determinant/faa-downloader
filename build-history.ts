@@ -47,8 +47,8 @@ export async function buildHistory(options: { output: string; today?: string; or
         if (recorded) await verifyNavigation(directory, effectiveDate);
         if (recorded && options.origin) {
             const live = await readJson(path.resolve(options.origin, effectiveDate, 'nav/manifest.json')) as Navigation;
-            const index = await readJson(path.resolve(options.origin, 'cycles.json')) as { cycles: string[] };
-            ready = index?.cycles?.includes(effectiveDate) && live &&
+            const index = await readJson(path.resolve(options.origin, 'cycles.json')) as { navCycles: string[] };
+            ready = index?.navCycles?.includes(effectiveDate) && live &&
                 isDeepStrictEqual(withoutHistory(live), withoutHistory(recorded.value));
         }
         if (ready) {

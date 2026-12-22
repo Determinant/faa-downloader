@@ -40,7 +40,7 @@ async function main() {
         console.log('       [--vols=1,2,3] [--title=14] [--chapter=I]');
         console.log('       [--source-xml=chapter.xml] [--combined=dist/far/combined-ecfr.xml] [--far=dist/far/far-ecfr.xml] [--html=dist/far/index.html] [--xsl=cfr-ecfr.xsl]');
         console.log('       [--parts-dir=dist/far/far-parts]');
-        console.log('       [--ntsb-xml=ntsb-830.xml] [--tsa-xml=tsa-1552.xml] [--no-supplements]');
+        console.log('       [--supplement-date=YYYY-MM-DD] [--ntsb-xml=ntsb-830.xml] [--tsa-xml=tsa-1552.xml] [--no-supplements]');
         console.log('Outputs: dist/far/combined XML, filtered FAR XML, and modern HTML site.');
         console.log('Build mode: split shell + part pages with offline PWA caching.');
         console.log('Source mode: --source=ecfr (default) or --source=annual (--year required for fetch).');
@@ -127,7 +127,13 @@ async function main() {
         console.log(`📅 Annual CFR date: ${date}`);
     }
 
-    const supplements = await loadFarSupplements(supplementalSources, { sourceType, explicitDate, year });
+    const supplementDate = parseDate(args['--supplement-date']);
+    if (supplementDate && (sourceType !== 'ecfr' || !supplementalSources.length)) {
+        throw new Error('--supplement-date requires eCFR supplements');
+    }
+    const supplements = await loadFarSupplements(supplementalSources, {
+        sourceType, explicitDate: supplementDate ?? explicitDate, year
+    });
     farXml = mergeFarSupplements(farXml, supplements);
 
     const sourceDescription = sourceType === 'annual'

@@ -3,9 +3,9 @@
 `npm run build:nav` publishes NASR navigation products and historical filed routes
 together. A default `npm run build:charts` runs that same stage. For independent
 scheduling run `npm run build:history -- --origin=/read-only/charts` before
-`npm run build:charts -- --independent-feeds`. The history job prepares a
+`npm run build:charts -- --product=nav`. The history job prepares a
 cycle-bound export under `sources/<date>/nav`. It can refresh the matching
-navigation manifest if its FAA products agree with the origin. Publish only
+navigation manifest if the date appears in `navCycles` and its FAA products agree with the origin. Publish only
 the indicated nav directory when `route-history/last-check.json` says
 `ready: true`. See [cycle rules](update-cycles.md) for fallback behavior.
 The source is the public Aeronautic AQ snapshot at

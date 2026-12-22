@@ -23,7 +23,7 @@ export const KEEP_PART_NUMBERS = new Set([
 
 const SOURCE_TYPES = new Set(['ecfr', 'annual']);
 const VALUE_OPTIONS = new Set([
-    '--source', '--date', '--year', '--vols', '--title', '--chapter',
+    '--source', '--date', '--supplement-date', '--year', '--vols', '--title', '--chapter',
     '--source-xml', '--ntsb-xml', '--tsa-xml', '--combined', '--far', '--html', '--xsl', '--parts-dir'
 ]);
 const FLAG_OPTIONS = new Set([

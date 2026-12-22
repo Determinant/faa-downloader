@@ -56,6 +56,9 @@ can use a prepared AQ export or initially omit that optional feed.
 ## Monthly readers
 
 Run `npm run build:reader -- --product=far` or use `--product=aim`.
+The FAR job needs the release renderer with `--release-dir`,
+`--graphics-zip` and `--supplement-date`. The deployment pins this
+renderer separately while it is absent from the application commit.
 The host passes the fingerprint of the verified live release via
 `--published=HASH`. A match skips rendering. Staged files and the
 private input inventory live in `dist/readers/PRODUCT/`. The host validates

@@ -191,6 +191,10 @@ test('independent AQ waits for matching navigation, reuses only same-cycle data 
     assert.equal(await buildHistory(history), '');
     assert.deepEqual(await json(file), previous);
     await fs.writeFile(live, JSON.stringify(previous));
+    const index = path.join(origin, 'cycles.json'), published = await json(index);
+    await fs.writeFile(index, JSON.stringify({ ...published, navCycles: [] }));
+    assert.equal(await buildHistory(history), '', 'an unrelated published product cannot activate navigation');
+    await fs.writeFile(index, JSON.stringify(published));
     assert.equal(await buildHistory(history), notice);
     const refreshed = await json(file);
     assert.deepEqual(refreshed.products.slice(0, -1), previous.products.slice(0, -1));
