@@ -159,16 +159,3 @@ export async function createDefaultGlideSources(output: string, options: SourceO
         }
     };
 }
-
-/** Serial iterator for callers that consume one region at a time. */
-export async function* defaultGlideSources(output: string, areas: GlideArea[],
-    options: SourceOptions): AsyncGenerator<GlideSourceRegion> {
-    const sources = await createDefaultGlideSources(output, options);
-    try {
-        await sources.prepare();
-        for (const [index, area] of areas.entries()) {
-            const region = await sources.load(area, index, areas.length);
-            if (region) yield region;
-        }
-    } finally { await sources.close(); }
-}

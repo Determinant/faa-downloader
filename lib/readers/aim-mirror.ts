@@ -1,52 +1,31 @@
+import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import sharp from 'sharp';
 import { addLocalSearchSupport } from './aim-search.ts';
 import { AIM_THEME_CSS, aimEdition, applyAimTheme } from './aim-theme.ts';
 import { AIM_TREE_JS } from './aim-tree.ts';
-import { FAR_CANVAS } from './far-theme.ts';
+import { writeAimPwaFiles } from './pwa.ts';
 import { copyReaderFonts } from './site.ts';
 import { relativeOutputReference, writeFileAtomic } from '../shared/fs-utils.ts';
 import { matchesFile, readJson } from '../shared/build-cache.ts';
-import { createHash } from 'node:crypto';
 import { mapWithConcurrency } from '../shared/concurrency.ts';
+import { downloadUserAgent } from '../shared/http-download.ts';
 
 export const AIM_BASE_URL = 'https://www.faa.gov/air_traffic/publications/atpubs/aim_html/';
 const MAX_RETRIES = 3;
-const PWA_THEME_COLOR = FAR_CANVAS.light;
-const AIM_PWA_ID = './aim-pwa';
-type DownloadResult = {
-    url: URL;
-    filePath: string;
-    bytes: number;
-    links: string[];
-};
-const AIM_ICON_SVG = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="AIM">
-  <title>Aeronautical Information Manual</title>
-  <desc>An aircraft taking off above an open flight manual.</desc>
-  <rect width="512" height="512" fill="#08111f"/>
-  <g fill="#f4f2e9">
-    <path d="M256 68C246 68 239 84 239 102V128L104 175V202L239 177L244 228L204 255V275
-             L256 262L308 275V255L268 228L273 177L408 202V175L273 128V102C273 84 266 68 256 68Z"/>
-    <path id="page" d="M98 258Q171 258 245 310V428Q175 378 98 378Z"/>
-    <use href="#page" transform="translate(512 0) scale(-1 1)"/>
-  </g>
-</svg>`;
 
-function isTextResource(url, contentType = '') {
-    const lower = `${url.pathname} ${contentType}`.toLowerCase();
-    return contentType.includes('text/') || /\.(?:html?|css|js|svg|xml)(?:$|\?)/.test(lower);
+function isTextResource(url: URL, contentType: string) {
+    return /^text\//i.test(contentType) || /\.(?:html?|css|js|svg|xml)$/i.test(url.pathname);
 }
 
-function decodeReference(raw) {
+function decodeReference(raw: string) {
     return raw
         .replace(/&amp;/g, '&')
         .replace(/&quot;/g, '"')
         .trim();
 }
 
-function localUrl(raw, sourceUrl, baseUrl) {
+function localUrl(raw: string, sourceUrl: URL, baseUrl: URL) {
     const ref = decodeReference(raw);
     if (!ref || ref.startsWith('#') || ref.startsWith('data:') || ref.startsWith('mailto:') || ref.startsWith('javascript:')) {
         return null;
@@ -70,7 +49,7 @@ function localUrl(raw, sourceUrl, baseUrl) {
     return url;
 }
 
-function relativeFilePath(url, baseUrl) {
+function relativeFilePath(url: URL, baseUrl: URL) {
     let relative = url.pathname.slice(baseUrl.pathname.length);
     if (!relative || relative.endsWith('/')) relative += 'index.html';
 
@@ -88,7 +67,7 @@ function relativeFilePath(url, baseUrl) {
     return normalized;
 }
 
-function toLocalReference(raw, sourceUrl, sourceFile, baseUrl) {
+function toLocalReference(raw: string, sourceUrl: URL, sourceFile: string, baseUrl: URL) {
     const ref = decodeReference(raw);
     let fragment = '';
     try {
@@ -104,7 +83,7 @@ function toLocalReference(raw, sourceUrl, sourceFile, baseUrl) {
     return `${relativeOutputReference(sourceFile, targetFile)}${fragment}`;
 }
 
-function mapSrcsetCandidates(raw, mapper) {
+function mapSrcsetCandidates(raw: string, mapper: (url: string) => string) {
     return String(raw || '').split(',').map((candidate) => {
         const leading = candidate.match(/^\s*/)?.[0] || '';
         const trimmed = candidate.trim();
@@ -116,7 +95,7 @@ function mapSrcsetCandidates(raw, mapper) {
     }).join(',');
 }
 
-export function rewriteLocalReferences(text, sourceUrl, sourceFile, baseUrl) {
+export function rewriteLocalReferences(text: string, sourceUrl: URL, sourceFile: string, baseUrl: URL) {
     let rewritten = text.replace(/\b(href|src|action)=(['"])(.*?)\2/gi, (_match, attribute, quote, raw) => {
         const replacement = toLocalReference(raw, sourceUrl, sourceFile, baseUrl);
         return `${attribute}=${quote}${replacement}${quote}`;
@@ -140,7 +119,7 @@ export function rewriteLocalReferences(text, sourceUrl, sourceFile, baseUrl) {
     return rewritten;
 }
 
-export function findReferences(text, sourceUrl, baseUrl): Set<string> {
+export function findReferences(text: string, sourceUrl: URL, baseUrl: URL): Set<string> {
     const references = new Set<string>();
     const add = (raw: string) => {
         const url = localUrl(raw, sourceUrl, baseUrl);
@@ -160,89 +139,11 @@ export function findReferences(text, sourceUrl, baseUrl): Set<string> {
     return references;
 }
 
-function outputPathFor(filePath, stagingDir) {
+function outputPathFor(filePath: string, stagingDir: string) {
     const absolute = path.resolve(stagingDir, filePath);
     const root = path.resolve(stagingDir) + path.sep;
     if (!absolute.startsWith(root)) throw new Error(`Refusing to write outside staging directory: ${filePath}`);
     return absolute;
-}
-
-function buildServiceWorker({ cacheName, precache }) {
-    return `/* Generated by download-aim.ts. */
-const CACHE_NAME = ${JSON.stringify(cacheName)};
-const PRECACHE_URLS = ${JSON.stringify(precache, null, 2)};
-
-self.addEventListener('install', (event) => {
-    event.waitUntil(
-        caches.open(CACHE_NAME)
-            .then((cache) => cache.addAll(PRECACHE_URLS))
-            .then(() => self.skipWaiting())
-    );
-});
-
-self.addEventListener('activate', (event) => {
-    event.waitUntil(
-        caches.keys()
-            .then((keys) => Promise.all(keys
-                .filter((key) => key.startsWith('aim-shell-') && key !== CACHE_NAME)
-                .map((key) => caches.delete(key))))
-            .then(() => self.clients.claim())
-    );
-});
-
-self.addEventListener('fetch', (event) => {
-    const request = event.request;
-    const url = new URL(request.url);
-    if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-
-    const networkFirst = request.mode === 'navigate' || request.destination === 'document';
-    const network = () => fetch(request).then((response) => {
-        if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-        }
-        return response;
-    });
-
-    event.respondWith(
-        networkFirst
-            ? network().catch(() => caches.match(request, { ignoreSearch: true }).then((cached) => cached || caches.match('./index.html')))
-            : caches.match(request).then((cached) => cached || network())
-    );
-});
-`;
-}
-
-export function buildAimManifest() {
-    return {
-        name: 'Aeronautical Information Manual',
-        short_name: 'AIM',
-        description: 'FAA basic flight information and air traffic control procedures.',
-        id: AIM_PWA_ID,
-        start_url: './index.html',
-        scope: './',
-        display: 'standalone',
-        display_override: ['standalone', 'browser'],
-        background_color: PWA_THEME_COLOR,
-        theme_color: PWA_THEME_COLOR,
-        lang: 'en-US',
-        icons: [
-            { src: 'icons/aim-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
-            { src: 'icons/aim-512.png', sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
-        ]
-    };
-}
-
-export function buildAimPrecache(downloadedFiles) {
-    return [...new Set([
-        './',
-        ...downloadedFiles.map((file) => `./${file}`),
-        './manifest.webmanifest',
-        './icons/aim-icon.svg',
-        './icons/aim-192.png',
-        './icons/aim-512.png',
-        './icons/apple-touch-icon.png'
-    ])];
 }
 
 export async function addAimPwaSupport(stagingDir: string, downloadedFiles: string[], downloadedAt: string) {
@@ -250,35 +151,7 @@ export async function addAimPwaSupport(stagingDir: string, downloadedFiles: stri
     await fs.writeFile(path.join(stagingDir, 'aim-theme.css'), AIM_THEME_CSS);
     await fs.writeFile(path.join(stagingDir, 'aim-tree.js'), AIM_TREE_JS);
     const themeFiles = ['aim-theme.css', 'aim-tree.js', ...fonts.map(file => `vendor/${path.basename(file)}`)];
-    const pwaFiles = [
-        ...themeFiles,
-        'manifest.webmanifest',
-        'service-worker.js',
-        'icons/aim-icon.svg',
-        'icons/aim-192.png',
-        'icons/aim-512.png',
-        'icons/apple-touch-icon.png'
-    ];
-    const iconDir = path.join(stagingDir, 'icons');
-    await fs.mkdir(iconDir, { recursive: true });
-    await fs.writeFile(path.join(iconDir, 'aim-icon.svg'), AIM_ICON_SVG);
-
-    const icon = sharp(Buffer.from(AIM_ICON_SVG));
-    await Promise.all([
-        icon.clone().resize(192, 192).png().toFile(path.join(iconDir, 'aim-192.png')),
-        icon.clone().resize(512, 512).png().toFile(path.join(iconDir, 'aim-512.png')),
-        icon.clone().resize(180, 180).png().toFile(path.join(iconDir, 'apple-touch-icon.png'))
-    ]);
-
-    const manifest = buildAimManifest();
-    await fs.writeFile(path.join(stagingDir, 'manifest.webmanifest'), `${JSON.stringify(manifest, null, 2)}\n`);
-
-    const precache = buildAimPrecache([...downloadedFiles, ...themeFiles]);
-    const cacheVersion = downloadedAt.replace(/\D/g, '');
-    await fs.writeFile(
-        path.join(stagingDir, 'service-worker.js'),
-        buildServiceWorker({ cacheName: `aim-shell-${cacheVersion}`, precache })
-    );
+    const assets = await writeAimPwaFiles(stagingDir, [...downloadedFiles, ...themeFiles], downloadedAt);
 
     const pwaMarker = '<!-- AIM PWA support -->';
     const edition = aimEdition(await fs.readFile(path.join(stagingDir, 'index.html'), 'utf8'));
@@ -317,10 +190,10 @@ if ('serviceWorker' in navigator) {
         await fs.writeFile(filePath, html);
     }
 
-    return pwaFiles;
+    return [...themeFiles, ...assets];
 }
 
-async function fetchResource(url, cache?: string) {
+async function fetchResource(url: URL, cache?: string) {
     // Only strong validators can substitute for fetching a binary again.
     const cacheFile = cache && /\.(png|svg|jpg|gif|woff2?)$/i.test(url.pathname)
         ? path.join(cache, createHash('sha256').update(url.href).digest('hex')) : undefined;
@@ -330,7 +203,7 @@ async function fetchResource(url, cache?: string) {
     for (let attempt = 1; attempt <= MAX_RETRIES; attempt += 1) {
         try {
             const response = await fetch(url, {
-                headers: { 'user-agent': 'faa-regs AIM mirror/1.0', ...(tag ? { 'if-none-match': tag } : {}) },
+                headers: { 'user-agent': downloadUserAgent('aim'), ...(tag ? { 'if-none-match': tag } : {}) },
                 signal: AbortSignal.timeout(60_000)
             });
             if (tag && response.status === 304) {
@@ -415,7 +288,7 @@ export async function downloadAim({ baseUrl, output, concurrency, clean, cache =
                 }
             }
 
-            const results = await mapWithConcurrency(batch, concurrency, async ({ url, filePath }): Promise<DownloadResult> => {
+            const results = await mapWithConcurrency(batch, concurrency, async ({ url, filePath }) => {
                 const resource = await fetchResource(url, cache);
                 const text = isTextResource(url, resource.contentType)
                     ? new TextDecoder().decode(resource.bytes)
@@ -429,17 +302,15 @@ export async function downloadAim({ baseUrl, output, concurrency, clean, cache =
                     outputExists && text === null ? outputPathFor(filePath, outputPath) : undefined);
 
                 return {
-                    url,
-                    filePath,
                     bytes: outputBytes.byteLength,
-                    links: text === null ? [] : [...findReferences(text, url, baseUrl)]
+                    links: text === null ? undefined : findReferences(text, url, baseUrl)
                 };
             });
 
             for (const result of results) {
                 downloaded += 1;
                 totalBytes += result.bytes;
-                pending.push(...result.links);
+                if (result.links) pending.push(...result.links);
             }
 
             console.log(`Downloaded ${downloaded} file${downloaded === 1 ? '' : 's'} (${(totalBytes / 1048576).toFixed(1)} MiB)`);

@@ -9,7 +9,7 @@ import { airacCycleForDate, faaEffectiveDate, majorCycleEffectiveDate } from './
 import { isDeepStrictEqual } from 'node:util';
 import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { acquireChartBuildLock } from './lib/shared/chart-build-lock.ts';
-import { downloadFile } from './lib/shared/http-download.ts';
+import { downloadUserAgent, downloadFile } from './lib/shared/http-download.ts';
 import { pdfBookFolder } from './lib/charts/pdf-layout.ts';
 import { pdfBookSources, publishPdfBook } from './lib/charts/pdf-books.ts';
 import { jsonArtifact, pruneGeneration, publishGeneration, stageJson } from './lib/shared/publication.ts';
@@ -202,7 +202,7 @@ async function recoverIndividualSections(outputRoot: string, catalogDirectory: s
         const file = path.join(outputRoot, 'sources', catalog.effectiveDate, 'tpp', 'individual', name);
         const url = new URL(name, catalog.faaPdfBaseUrl).href;
         if (online) {
-            await downloadFile(url, file, { userAgent: 'faa-regs-procedure-builder/1.0', revalidate: true,
+            await downloadFile(url, file, { userAgent: downloadUserAgent('procedure'), revalidate: true,
                 validate: validatePdfFile, validationKey: 'pdf-v1' });
         } else {
             try { await fs.access(file); } catch (error: any) { if (error.code === 'ENOENT') continue; throw error; }
@@ -288,7 +288,7 @@ async function loadCatalog(options: BuildOptions): Promise<ProcedureCatalog> {
     const release = await acquireChartBuildLock(directory);
     try {
         await downloadFile(url, file, {
-            userAgent: 'faa-regs-procedure-builder/1.0', revalidate: true,
+            userAgent: downloadUserAgent('procedure'), revalidate: true,
             validate: async candidate => { await readCatalog(candidate, url, edition); }
         });
         return await readCatalog(file, url, edition);

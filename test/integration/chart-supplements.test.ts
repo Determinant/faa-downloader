@@ -3,6 +3,7 @@ import test from 'node:test';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import { chartBook } from '../helpers/pdf.ts';
 import { buildChartSupplements } from '../../build-chart-supplements.ts';
 import { acquireChartBuildLock } from '../../lib/shared/chart-build-lock.ts';
 import { parseSupplementIndex, supplementDateCode, supplementPageLabel } from '../../lib/charts/chart-supplements.ts';
@@ -46,31 +47,11 @@ test('reads printed page labels only from unambiguous outer headers', () => {
 
 // Three small pages with real PDF outlines exercise indexing without FAA downloads.
 function supplementPdf(label = '174'): string {
-    const page = (contents: number) => `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 405 612]
-        /Resources << /Font << /F1 6 0 R >> >> /Contents ${contents} 0 R >>`;
-    const stream = (text: string) => `<< /Length ${Buffer.byteLength(text)} >>\nstream\n${text}endstream`;
-    const objects = [
-        '<< /Type /Catalog /Pages 2 0 R /Outlines 10 0 R >>',
-        '<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>',
-        page(7), page(8), page(9),
-        '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-        stream('BT /F1 7 Tf 30 500 Td (Effective: 0901Z 03 SEP 2026 to: 0901Z 29 OCT 2026) Tj ET\n'),
-        stream(`BT /F1 10 Tf 33 582 Td (${label}) Tj ET\n`),
-        stream('BT /F1 10 Tf 30 300 Td (Other section) Tj ET\n'),
-        '<< /Type /Outlines /First 11 0 R /Last 12 0 R /Count 2 >>',
-        '<< /Title (SECTION 2: DIRECTORY) /Parent 10 0 R /Next 12 0 R /Dest [4 0 R /Fit] >>',
-        '<< /Title (SECTION 3: OTHER) /Parent 10 0 R /Prev 11 0 R /Dest [5 0 R /Fit] >>'
-    ];
-    let pdf = '%PDF-1.4\n';
-    const offsets = [0];
-    for (const [index, object] of objects.entries()) {
-        offsets.push(Buffer.byteLength(pdf));
-        pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
-    }
-    const xref = Buffer.byteLength(pdf);
-    pdf += `xref\n0 ${offsets.length}\n0000000000 65535 f \n`;
-    for (const offset of offsets.slice(1)) pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
-    return `${pdf}trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    return chartBook([
+        'BT /F1 7 Tf 30 500 Td (Effective: 0901Z 03 SEP 2026 to: 0901Z 29 OCT 2026) Tj ET\n',
+        `BT /F1 10 Tf 33 582 Td (${label}) Tj ET\n`,
+        'BT /F1 10 Tf 30 300 Td (Other section) Tj ET\n'
+    ], true);
 }
 
 async function supplementFixture(t: import('node:test').TestContext) {

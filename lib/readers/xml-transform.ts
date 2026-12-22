@@ -13,17 +13,18 @@ const xmlParser = new DOMParser({
 });
 const xmlSerializer = new XMLSerializer();
 
-function parseXml(xml) {
+function parseXml(xml: string) {
     if (!String(xml || '').trim()) {
         throw new Error('Cannot parse empty XML input');
     }
     return xmlParser.parseFromString(xml, 'application/xml');
 }
 
-function serializeXml(doc) {
+function serializeXml(doc: Document | Element) {
     return xmlSerializer.serializeToString(doc);
 }
-function pruneEmptyContainers(doc) {
+
+function pruneEmptyContainers(doc: Document) {
     const containers = [
         xpath.select('//DIV4[@TYPE="SUBCHAP"]', doc),
         xpath.select('//DIV3[@TYPE="CHAPTER"]', doc)
@@ -38,7 +39,7 @@ function pruneEmptyContainers(doc) {
     }
 }
 
-function filterByVolumes(xml, volumeSet) {
+function filterByVolumes(xml: string, volumeSet: ReadonlySet<string>) {
     const doc = parseXml(xml);
     const parts = xpath.select('//DIV5[@TYPE="PART"]', doc);
 
@@ -53,7 +54,7 @@ function filterByVolumes(xml, volumeSet) {
     return serializeXml(doc);
 }
 
-function filterByKeepParts(xml, keepParts = KEEP_PART_NUMBERS) {
+function filterByKeepParts(xml: string, keepParts = KEEP_PART_NUMBERS) {
     const doc = parseXml(xml);
     const parts = xpath.select('//DIV5[@TYPE="PART"]', doc);
 
@@ -68,7 +69,7 @@ function filterByKeepParts(xml, keepParts = KEEP_PART_NUMBERS) {
     return serializeXml(doc);
 }
 
-function normalizePartNumber(value) {
+function normalizePartNumber(value: string) {
     const text = normalizeWhitespace(value);
     if (!text) return '';
 
@@ -82,18 +83,20 @@ function normalizePartNumber(value) {
     return candidate.replace(/^0+(?=\d)/, '');
 }
 
-function getPartNumberFromHeading(headingText) {
+function getPartNumberFromHeading(headingText: string) {
     const text = normalizeWhitespace(headingText);
     const match = text.match(/^PARTS?\s+([A-Za-z0-9]+(?:\s*-\s*[A-Za-z0-9]+)?)/i);
     return match ? match[1].replace(/\s+/g, '') : '';
 }
 
-function shouldKeepPartNumber(value, keepParts = KEEP_PART_NUMBERS) {
+function shouldKeepPartNumber(value: string, keepParts = KEEP_PART_NUMBERS) {
     const partNumber = normalizePartNumber(value);
     return partNumber ? keepParts.has(partNumber) : false;
 }
 
-function appendTextElement(doc, parent, name, text, attrs = null) {
+function appendTextElement(
+    doc: Document, parent: Element, name: string, text: string, attrs?: Record<string, string>
+) {
     const el = doc.createElement(name);
     if (attrs) {
         for (const [key, value] of Object.entries(attrs)) {
@@ -109,19 +112,19 @@ function appendTextElement(doc, parent, name, text, attrs = null) {
     return el;
 }
 
-function parseTitleText(head) {
+function parseTitleText(head: string) {
     const normalized = normalizeWhitespace(head);
     const match = normalized.match(/^Title\s+\d+\s*[—-]\s*(.+)$/i);
     return normalizeWhitespace(match ? match[1] : normalized);
 }
 
-function parseChapterTitle(head) {
+function parseChapterTitle(head: string) {
     const normalized = normalizeWhitespace(head);
     const match = normalized.match(/^CHAPTER\s+[A-Z0-9IVXLCDM]+\s*[—-]\s*(.+)$/i);
     return normalizeWhitespace(match ? match[1] : normalized);
 }
 
-function parseSectionHead(headText, fallbackNumber) {
+function parseSectionHead(headText: string, fallbackNumber: string) {
     const normalized = normalizeWhitespace(headText);
     const fallback = normalizeWhitespace(fallbackNumber).replace(/^§{1,2}\s*/u, '');
 
@@ -171,7 +174,7 @@ function parseSectionHead(headText, fallbackNumber) {
     };
 }
 
-function mapAuthOrSourceNode(srcNode, outDoc) {
+function mapAuthOrSourceNode(srcNode: Element, outDoc: Document) {
     const outNode = outDoc.createElement(srcNode.nodeName);
 
     const hedText = normalizeWhitespace(xpath.select1('string(./HED)', srcNode));
@@ -205,7 +208,7 @@ function mapAuthOrSourceNode(srcNode, outDoc) {
     return outNode;
 }
 
-function addContentsSectionEntry(sectionDiv, outDoc, parentNode) {
+function addContentsSectionEntry(sectionDiv: Element, outDoc: Document, parentNode: Element) {
     const sectionHead = normalizeWhitespace(xpath.select1('string(./HEAD)', sectionDiv));
     const parsed = parseSectionHead(sectionHead, sectionDiv.getAttribute('N') || '');
     const sectno = normalizeWhitespace(parsed.contentsNumber || parsed.sectionNumber.replace(/^§+\s*/u, ''));
@@ -215,7 +218,7 @@ function addContentsSectionEntry(sectionDiv, outDoc, parentNode) {
     if (subject) appendTextElement(outDoc, parentNode, 'SUBJECT', subject);
 }
 
-function mapSectionNode(sectionDiv, outDoc) {
+function mapSectionNode(sectionDiv: Element, outDoc: Document) {
     const sectionOut = outDoc.createElement('SECTION');
 
     const sectionHead = normalizeWhitespace(xpath.select1('string(./HEAD)', sectionDiv));
@@ -233,7 +236,7 @@ function mapSectionNode(sectionDiv, outDoc) {
     return sectionOut;
 }
 
-function mapAppendixNode(appendixDiv, outDoc) {
+function mapAppendixNode(appendixDiv: Element, outDoc: Document) {
     const appOut = outDoc.createElement('APPENDIX');
     const earText = normalizeWhitespace(appendixDiv.getAttribute('N') || '');
     const headText = normalizeWhitespace(xpath.select1('string(./HEAD)', appendixDiv));
@@ -262,7 +265,7 @@ function appendMappedChildren(source: Element, target: Element, output: Document
     }
 }
 
-function mapSubjectGroupNode(subjgrpDiv, outDoc) {
+function mapSubjectGroupNode(subjgrpDiv: Element, outDoc: Document) {
     const groupOut = outDoc.createElement('SUBJGRP');
     const headText = normalizeWhitespace(xpath.select1('string(./HEAD)', subjgrpDiv));
     if (headText) appendTextElement(outDoc, groupOut, 'HD', headText, { SOURCE: 'HED' });
@@ -275,7 +278,7 @@ function mapSubjectGroupNode(subjgrpDiv, outDoc) {
     return groupOut;
 }
 
-function mapSubpartNode(subpartDiv, outDoc) {
+function mapSubpartNode(subpartDiv: Element, outDoc: Document) {
     const subpartOut = outDoc.createElement('SUBPART');
     const headText = normalizeWhitespace(xpath.select1('string(./HEAD)', subpartDiv));
     if (headText) appendTextElement(outDoc, subpartOut, 'HD', headText, { SOURCE: 'HED' });
@@ -291,11 +294,11 @@ function mapSubpartNode(subpartDiv, outDoc) {
     return subpartOut;
 }
 
-function buildPartContents(partDiv, outDoc) {
+function buildPartContents(partDiv: Element, outDoc: Document) {
     const contents = outDoc.createElement('CONTENTS');
     appendTextElement(outDoc, contents, 'SECHD', 'Sec.');
 
-    function buildSubjectGroupContents(subjgrpDiv) {
+    function buildSubjectGroupContents(subjgrpDiv: Element) {
         const subjgrp = outDoc.createElement('SUBJGRP');
         const grpHead = normalizeWhitespace(xpath.select1('string(./HEAD)', subjgrpDiv));
         if (grpHead) appendTextElement(outDoc, subjgrp, 'HD', grpHead, { SOURCE: 'HED' });
@@ -351,7 +354,7 @@ function buildPartContents(partDiv, outDoc) {
     return contents;
 }
 
-function mapPartNode(partDiv, outDoc) {
+function mapPartNode(partDiv: Element, outDoc: Document) {
     const partOut = outDoc.createElement('PART');
     const partNumber = normalizeWhitespace(partDiv.getAttribute('N') || '');
     const partHeading = normalizeWhitespace(xpath.select1('string(./HEAD)', partDiv));
@@ -373,7 +376,7 @@ function mapPartNode(partDiv, outDoc) {
     return partOut;
 }
 
-function mapSubchapterNode(subchapDiv, outDoc) {
+function mapSubchapterNode(subchapDiv: Element, outDoc: Document) {
     const subchapOut = outDoc.createElement('SUBCHAP');
     const subchapType = normalizeWhitespace(subchapDiv.getAttribute('N') || '');
     if (subchapType) subchapOut.setAttribute('TYPE', subchapType);
@@ -391,7 +394,12 @@ function mapSubchapterNode(subchapDiv, outDoc) {
     return subchapOut;
 }
 
-function convertEcfrToGovInfoLikeXml(ecfrXml, { titleNumber, date, chapterCode, volumeSet }) {
+function convertEcfrToGovInfoLikeXml(
+    ecfrXml: string,
+    { titleNumber, date, chapterCode, volumeSet }: {
+        titleNumber: number; date: string; chapterCode: string; volumeSet: ReadonlySet<string>
+    }
+) {
     const ecfrDoc = parseXml(ecfrXml);
     const outDoc = parseXml('<CFRDOC/>');
     const root = outDoc.documentElement;
@@ -399,7 +407,7 @@ function convertEcfrToGovInfoLikeXml(ecfrXml, { titleNumber, date, chapterCode, 
     const titleHead = normalizeWhitespace(xpath.select1('string(//DIV1[@TYPE="TITLE"]/HEAD)', ecfrDoc));
     const normalizedChapterCode = normalizeWhitespace(chapterCode);
     const chapterDiv = xpath.select('//DIV3[@TYPE="CHAPTER"]', ecfrDoc)
-        .find(node => node.nodeType === 1 &&
+        .find((node: Element) => node.nodeType === 1 &&
             normalizeWhitespace(node.getAttribute('N') || '') === normalizedChapterCode);
     if (!chapterDiv) {
         throw new Error(`Could not find chapter ${chapterCode} in eCFR payload`);
@@ -440,17 +448,17 @@ function convertEcfrToGovInfoLikeXml(ecfrXml, { titleNumber, date, chapterCode, 
     return serializeXml(outDoc);
 }
 
-function getPartNumberFromEar(earText) {
+function getPartNumberFromEar(earText: string) {
     const text = normalizeWhitespace(earText);
     const match = text.match(/Pt\.\s*([A-Za-z0-9.\-]+)/i);
     return match ? match[1] : '';
 }
 
-function stripXmlDeclaration(xml) {
+function stripXmlDeclaration(xml: string) {
     return String(xml || '').replace(/^\s*<\?xml[\s\S]*?\?>\s*/i, '');
 }
 
-function pruneFarDocContainers(doc) {
+function pruneFarDocContainers(doc: Document) {
     const subchaps = xpath.select('//SUBCHAP', doc);
     for (const subchap of subchaps) {
         const partsInside = xpath.select('.//PART', subchap);
@@ -460,7 +468,7 @@ function pruneFarDocContainers(doc) {
     }
 }
 
-function filterFarXmlByKeepParts(farXml, keepParts = KEEP_PART_NUMBERS) {
+function filterFarXmlByKeepParts(farXml: string, keepParts = KEEP_PART_NUMBERS) {
     const doc = parseXml(farXml);
     const partNodes = xpath.select('//PART', doc);
 
@@ -481,7 +489,9 @@ function filterFarXmlByKeepParts(farXml, keepParts = KEEP_PART_NUMBERS) {
     return serializeXml(doc);
 }
 
-function resolveAnnualDisplayDate({ explicitDate, year, annualCombinedXml }) {
+function resolveAnnualDisplayDate({ explicitDate, year, annualCombinedXml }: {
+    explicitDate: string | null; year: string | null; annualCombinedXml: string
+}) {
     if (explicitDate) return explicitDate;
     try {
         const doc = parseXml(annualCombinedXml);
@@ -493,10 +503,10 @@ function resolveAnnualDisplayDate({ explicitDate, year, annualCombinedXml }) {
     return year ? `${year}-01-01` : 'unknown';
 }
 
-function buildSinglePartFarXmlByIndex(farXml, partIndex) {
+function buildSinglePartFarXmlByIndex(farXml: string, partIndex: number) {
     const doc = parseXml(farXml);
     const parts = xpath.select('//PART', doc);
-    const contentParts = parts.filter(part => xpath.select('./RESERVED', part).length === 0);
+    const contentParts = parts.filter((part: Element) => xpath.select('./RESERVED', part).length === 0);
     const selectedPart = contentParts[partIndex];
     for (const part of parts) {
         if (part !== selectedPart) {
@@ -515,9 +525,7 @@ export {
     serializeXml,
     filterByVolumes,
     filterByKeepParts,
-    normalizeWhitespace,
     normalizePartNumber,
-    shouldKeepPartNumber,
     getPartNumberFromHeading,
     parseSectionHead,
     convertEcfrToGovInfoLikeXml,

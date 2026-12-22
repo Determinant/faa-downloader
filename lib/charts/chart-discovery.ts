@@ -2,6 +2,7 @@ import path from 'node:path';
 import { JSDOM } from 'jsdom';
 import { SUPPLEMENT_REGIONS } from './chart-supplements.ts';
 import { airacCycleForDate, faaEffectiveDate, majorCycleEffectiveDate } from '../shared/faa-effective-date.ts';
+import { downloadUserAgent } from '../shared/http-download.ts';
 
 const CS_URL = 'https://aeronav.faa.gov/upload_313-d/supplements/';
 const TPP_URL = 'https://aeronav.faa.gov/upload_313-d/terminal/';
@@ -306,7 +307,7 @@ function publishedDirectories(
 async function fetchDom(url: string, context: DiscoveryContext): Promise<JSDOM> {
     const response = await context.fetch(url, {
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        headers: { 'user-agent': 'faa-regs-chart-builder/1.0' }
+        headers: { 'user-agent': downloadUserAgent('chart') }
     });
     if (!response.ok) {
         throw new Error(`FAA request failed (${response.status} ${response.statusText}): ${url}`);

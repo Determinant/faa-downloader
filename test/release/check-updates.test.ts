@@ -117,7 +117,9 @@ test('AIM monthly scan reuses validated assets and detects a same-URL change bef
     t.mock.method(globalThis, 'fetch', async (url, init) => {
         if (String(url).endsWith('index.html')) return new Response(
             '<main><div class="publication-info-left"><p>Effective: 7/9/2026</p></div><a href="chapter.html">A</a></main>');
-        if (String(url).endsWith('chapter.html')) return new Response('<main><img src="figure.svg"></main>');
+        // A generic MIME type must not hide links in an HTML page.
+        if (String(url).endsWith('chapter.html')) return new Response('<main><img src="figure.svg"></main>',
+            { headers: { 'content-type': 'application/octet-stream' } });
         const etag = '"' + version + '"';
         if (init.headers['if-none-match'] === etag) {
             cached++;

@@ -41,18 +41,18 @@ export async function moveVerifiedFile(source: string, destination: string, labe
     await fs.rm(source);
 }
 
-export function toPosixPath(value) {
+export function toPosixPath(value: string) {
     return String(value).split(path.sep).join('/');
 }
 
-export function relativeOutputReference(sourceFile, targetFile) {
+export function relativeOutputReference(sourceFile: string, targetFile: string) {
     let reference = path.posix.relative(path.posix.dirname(sourceFile), targetFile);
     if (!reference) reference = path.posix.basename(targetFile);
     if (!reference.startsWith('.')) reference = `./${reference}`;
     return reference;
 }
 
-export function isStrictChildPath(parent, candidate) {
+export function isStrictChildPath(parent: string, candidate: string) {
     const relative = path.relative(parent, candidate);
     return Boolean(relative)
         && relative !== '..'
@@ -74,9 +74,7 @@ export async function writeFileAtomic(
 
     await fs.mkdir(parentDir, { recursive: true });
     try {
-        // Node ignores the encoding for byte data; retain the original call
-        // shape while accommodating its overloaded TypeScript signature.
-        await fs.writeFile(temporaryPath, data as any, { encoding, flag: 'wx' });
+        await fs.writeFile(temporaryPath, data, { encoding, flag: 'wx' });
         await fs.rename(temporaryPath, absolutePath);
     } finally {
         await fs.rm(temporaryPath, { force: true }).catch(() => {});

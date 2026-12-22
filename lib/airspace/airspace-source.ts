@@ -5,6 +5,7 @@ import { AIRSPACE_LIMITS, AIRSPACE_SOURCES, isAirspaceFeature, normalizeAirspace
     type AirspaceFeature, type AirspaceSnapshot, type AirspaceSource } from './airspace.ts';
 import { buildFingerprint, isRecord, readCachedJson, writeCachedJson } from '../shared/build-cache.ts';
 import { mapWithConcurrency } from '../shared/concurrency.ts';
+import { downloadUserAgent } from '../shared/http-download.ts';
 
 type Source = typeof AIRSPACE_SOURCES[number];
 const PAGE_SIZE = 50;
@@ -20,7 +21,7 @@ async function retryDelay(interval: string | null | undefined) {
 }
 
 async function json(url: string, fetcher: typeof fetch, maxBytes: number, attempt = 0): Promise<unknown> {
-    const response = await fetcher(url, { headers: { 'user-agent': 'faa-regs-airspace-builder/1.0', 'cache-control': 'no-cache' },
+    const response = await fetcher(url, { headers: { 'user-agent': downloadUserAgent('airspace'), 'cache-control': 'no-cache' },
         signal: AbortSignal.timeout(120_000) });
     if (!response.ok) {
         await response.body?.cancel();

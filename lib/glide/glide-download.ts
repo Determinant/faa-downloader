@@ -6,12 +6,13 @@ import { DOMParser, type Element } from '@xmldom/xmldom';
 import { buildFingerprint, matchesFile, readCachedJson, writeCachedJson } from '../shared/build-cache.ts';
 import { sha256File } from '../shared/fs-utils.ts';
 import type { ResolvedAsset } from './glide-model.ts';
+import { downloadUserAgent } from '../shared/http-download.ts';
 
 export async function glideFetchText(url: string): Promise<string> {
     for (let attempt = 0; ; attempt++) {
         try {
             const response = await fetch(url, { signal: AbortSignal.timeout(60_000),
-                headers: { 'user-agent': 'faa-downloader/build-glide', 'cache-control': 'no-cache' } });
+                headers: { 'user-agent': downloadUserAgent('glide'), 'cache-control': 'no-cache' } });
             if (!response.ok) { await response.body?.cancel(); throw new Error(`Glide source HTTP ${response.status}: ${url}`); }
             const reader = response.body!.getReader(), chunks: Uint8Array[] = [];
             let bytes = 0;

@@ -15,7 +15,8 @@ import { buildChartCycles } from '../../build-chart-cycles.ts';
 import { discoverCharts, type ChartGroup } from '../../lib/charts/chart-discovery.ts';
 import { chartMbtilesPath, chartSourceDirectory } from '../../lib/charts/chart-paths.ts';
 import { pruneChartCycles } from '../../lib/charts/chart-retention.ts';
-import { sha256File, writeChartBuildReceipt, writeChartManifests } from '../../lib/charts/chart-tiler.ts';
+import { sha256File } from '../../lib/shared/fs-utils.ts';
+import { writeChartBuildReceipt, writeChartManifests } from '../../lib/charts/chart-tiler.ts';
 import { editions, rolloverFeed, TPP_ROOT } from '../helpers/rollover-fixtures.ts';
 
 const json = async (file: string) => JSON.parse(await fs.readFile(file, 'utf8'));

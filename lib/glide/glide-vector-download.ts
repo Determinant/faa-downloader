@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { DuckDBInstance, type DuckDBConnection } from '@duckdb/node-api';
-import { buildObstacles, DAILY_DOF_URL } from '../../build-obstacles.ts';
+import { buildObstacles, DAILY_DOF_URL } from '../obstacles/obstacle-builder.ts';
 import { gdalCommand } from '../shared/gdal.ts';
 import { buildFingerprint, readCachedJson, writeCachedJson } from '../shared/build-cache.ts';
 import { mapWithConcurrency, parseConcurrency } from '../shared/concurrency.ts';
@@ -11,7 +11,7 @@ const sqlString = (value: string) => `'${value.replaceAll("'", "''")}'`;
 const OVERTURE_ATTRIBUTION = '© OpenStreetMap contributors (ODbL 1.0), Overture Maps Foundation and upstream contributors; https://docs.overturemaps.org/attribution/';
 type ParquetPart = { bounds: Bounds; url: string };
 
-export function glideBoundsOverlap(a: Bounds, b: Bounds): boolean {
+function glideBoundsOverlap(a: Bounds, b: Bounds): boolean {
     return a[0] <= b[2] && a[2] >= b[0] && a[1] <= b[3] && a[3] >= b[1];
 }
 

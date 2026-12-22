@@ -9,7 +9,6 @@ import {
     TREEVIEW_VENDOR_CSS_DST,
     MINISEARCH_VENDOR_JS_SRC
 } from './config.ts';
-export { buildSplitIndexHtml } from './site-shell.ts';
 
 async function readVendorText(file: string) {
     // These upstream source maps are not shipped with the offline reader.
@@ -50,7 +49,7 @@ async function readMiniSearchVendorAsset() {
     return fs.readFile(MINISEARCH_VENDOR_JS_SRC, 'utf8');
 }
 
-function normalizeRawTextBlocks(html) {
+function normalizeRawTextBlocks(html: string) {
     return String(html || '').replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/gi, (_full, tag, attrs, body) => {
         // In raw-text elements, entity refs are not decoded by browsers.
         // Decode only angle entities that break emitted CSS/JS operators.
@@ -67,7 +66,7 @@ function normalizeRawTextBlocks(html) {
     });
 }
 
-function preparePartHtmlForSplitShell(html, vendorHref = 'vendor') {
+function preparePartHtmlForSplitShell(html: string, vendorHref = 'vendor') {
     const source = normalizeRawTextBlocks(html);
     const prefix = String(vendorHref || 'vendor').replace(/\/+$/g, '');
     const withVendorPath = source

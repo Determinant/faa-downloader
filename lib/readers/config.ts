@@ -1,7 +1,7 @@
 export const DEFAULT_TITLE = 14;
 export const DEFAULT_CHAPTER = 'I';
-export const DEFAULT_VOLUMES = [1, 2, 3];
-export const DEFAULT_SOURCE = 'ecfr';
+const DEFAULT_VOLUMES = [1, 2, 3];
+const DEFAULT_SOURCE = 'ecfr';
 export const DEFAULT_COMBINED_PATH = 'dist/far/combined-ecfr.xml';
 export const DEFAULT_FAR_PATH = 'dist/far/far-ecfr.xml';
 export const DEFAULT_HTML_PATH = 'dist/far/index.html';
@@ -21,62 +21,36 @@ export const KEEP_PART_NUMBERS = new Set([
     '137', '141', '142'
 ]);
 
-const SOURCE_TYPES = new Set(['ecfr', 'annual']);
-const VALUE_OPTIONS = new Set([
+const VALUE_OPTIONS = [
     '--source', '--date', '--year', '--vols', '--title', '--chapter',
     '--source-xml', '--ntsb-xml', '--tsa-xml', '--combined', '--far', '--html', '--xsl', '--parts-dir',
     '--graphics-zip', '--release-dir', '--supplement-date'
-]);
-const FLAG_OPTIONS = new Set([
-    '--help', '--no-supplements'
-]);
+] as const;
+const FLAG_OPTIONS = new Set(['-h', '--help', '--no-supplements']);
 
-export function parseCliArgs(argv) {
-    const args = { flags: new Set(), positionals: [] };
+export type FarArgs = Partial<Record<typeof VALUE_OPTIONS[number], string>> & { flags: Set<string> };
+export type FarSourceType = 'ecfr' | 'annual';
+
+export function parseCliArgs(argv: string[]): FarArgs {
+    const args: FarArgs = { flags: new Set() };
     for (const arg of argv) {
-        if (arg === '-h') {
-            args.flags.add('-h');
-            continue;
-        }
-        if (!arg.startsWith('--')) {
-            args.positionals.push(arg);
-            continue;
-        }
-        const eq = arg.indexOf('=');
-        if (eq === -1) {
+        if (FLAG_OPTIONS.has(arg)) {
             args.flags.add(arg);
             continue;
         }
-        args[arg.slice(0, eq)] = arg.slice(eq + 1);
+        if (!arg.startsWith('--')) throw new Error(`Unexpected positional argument: ${arg}`);
+        const eq = arg.indexOf('=');
+        const key = eq < 0 ? arg : arg.slice(0, eq);
+        const option = VALUE_OPTIONS.find(name => name === key);
+        if (!option) throw new Error(`Unknown option: ${key}`);
+        const value = eq < 0 ? '' : arg.slice(eq + 1);
+        if (!value.trim()) throw new Error(`${key} requires a value, for example ${key}=...`);
+        args[option] = value;
     }
     return args;
 }
 
-export function validateCliArgs(args) {
-    if (args.positionals?.length) {
-        throw new Error(`Unexpected positional argument(s): ${args.positionals.join(', ')}`);
-    }
-
-    for (const flag of args.flags) {
-        if (flag === '-h') continue;
-        if (VALUE_OPTIONS.has(flag)) {
-            throw new Error(`${flag} requires a value, for example ${flag}=...`);
-        }
-        if (!FLAG_OPTIONS.has(flag)) {
-            throw new Error(`Unknown option: ${flag}`);
-        }
-    }
-
-    for (const key of Object.keys(args)) {
-        if (!key.startsWith('--')) continue;
-        if (!VALUE_OPTIONS.has(key)) {
-            throw new Error(`Unknown option: ${key}`);
-        }
-        if (!args[key].trim()) throw new Error(`${key} requires a value`);
-    }
-}
-
-export function parsePositiveInteger(raw, optionName) {
+export function parsePositiveInteger(raw: string | number, optionName: string) {
     const value = String(raw ?? '').trim();
     if (!/^[1-9]\d*$/.test(value)) {
         throw new Error(`Invalid ${optionName}="${raw}". Expected a positive integer.`);
@@ -88,24 +62,18 @@ export function parsePositiveInteger(raw, optionName) {
     return parsed;
 }
 
-export function parseVolumes(raw) {
+export function parseVolumes(raw?: string) {
     if (!raw) return new Set(DEFAULT_VOLUMES.map(String));
     const values = raw
         .split(',')
         .map(v => v.trim());
 
-    if (values.length === 0) {
-        throw new Error('--vols cannot be empty. Example: --vols=1,2,3');
-    }
     if (values.some(value => value === '')) {
         throw new Error('--vols cannot contain empty values. Example: --vols=1,2,3');
     }
 
     for (const value of values) {
-        if (!/^\d+$/.test(value)) {
-            throw new Error(`Invalid volume "${value}". Expected positive integers, comma separated.`);
-        }
-        if (Number(value) < 1 || !Number.isSafeInteger(Number(value))) {
+        if (!/^\d+$/.test(value) || Number(value) < 1 || !Number.isSafeInteger(Number(value))) {
             throw new Error(`Invalid volume "${value}". Expected positive integers, comma separated.`);
         }
     }
@@ -113,16 +81,16 @@ export function parseVolumes(raw) {
     return new Set(values.map(value => String(Number(value))));
 }
 
-export function parseSourceType(raw) {
+export function parseSourceType(raw?: string): FarSourceType {
     const value = String(raw || DEFAULT_SOURCE).trim().toLowerCase();
     if (value === 'annual-cfr') return 'annual';
-    if (!SOURCE_TYPES.has(value)) {
+    if (value !== 'ecfr' && value !== 'annual') {
         throw new Error(`Unsupported --source="${raw}". Expected one of: ecfr, annual`);
     }
     return value;
 }
 
-export function parseYear(raw) {
+export function parseYear(raw?: string) {
     if (raw === undefined || raw === null || String(raw).trim() === '') return null;
     const value = String(raw).trim();
     if (!/^\d{4}$/.test(value)) {
@@ -131,7 +99,7 @@ export function parseYear(raw) {
     return value;
 }
 
-export function parseDate(raw) {
+export function parseDate(raw?: string) {
     if (raw === undefined || raw === null || String(raw).trim() === '') return null;
     const value = String(raw).trim();
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {

@@ -8,6 +8,10 @@ const DEFAULT_IDLE_TIMEOUT_MS = 120_000;
 const DEFAULT_PROGRESS_INTERVAL_MS = 10_000;
 const DEFAULT_MAX_ATTEMPTS = 3;
 
+export function downloadUserAgent(product: string): string {
+    return `faa-downloader/1.0 (${product})`;
+}
+
 type Logger = Pick<Console, 'log' | 'warn'>;
 
 export type DownloadOptions = {

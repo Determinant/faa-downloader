@@ -2,19 +2,16 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import xpath from 'xpath';
 import {
-    buildAimManifest,
-    buildAimPrecache,
     findReferences,
     rewriteLocalReferences
 } from '../../lib/readers/aim-mirror.ts';
-import { addPwaMetadata, buildFarManifest } from '../../lib/readers/pwa.ts';
+import { addPwaMetadata, buildAimPrecache, buildReaderManifest } from '../../lib/readers/pwa.ts';
 import { isStrictChildPath } from '../../lib/shared/fs-utils.ts';
 import {
     parseCliArgs,
     parseDate,
     parsePositiveInteger,
-    parseVolumes,
-    validateCliArgs
+    parseVolumes
 } from '../../lib/readers/config.ts';
 import {
     getPartNumberFromHeading,
@@ -25,8 +22,8 @@ import {
     convertEcfrToGovInfoLikeXml,
     filterFarXmlByKeepParts
 } from '../../lib/readers/xml-transform.ts';
-import { extractPartEntries, extractSearchEntries } from '../../lib/readers/xml-index.ts';
-import { buildAnnualCfrVolumeUrl, fetchAnnualCfrVolumeXml } from '../../lib/readers/sources.ts';
+import { indexFarParts } from '../../lib/readers/xml-index.ts';
+import { buildAnnualCfrVolumeUrl, fetchAnnualCfrVolumeXml, fetchEcfrChapterXml } from '../../lib/readers/sources.ts';
 import { buildSplitIndexHtml } from '../../lib/readers/site-shell.ts';
 
 const paragraphNodeNames = new Set([
@@ -65,14 +62,15 @@ test('CLI validation rejects malformed values and unknown options', () => {
     assert.throws(() => parsePositiveInteger('abc', '--title'), /positive integer/);
     assert.equal(parseDate('2026-08-06'), '2026-08-06');
     assert.throws(() => parseDate('2026-02-30'), /real calendar date/);
-    assert.throws(
-        () => validateCliArgs(parseCliArgs(['--unknown=1'])),
-        /Unknown option/
-    );
-    assert.throws(
-        () => validateCliArgs(parseCliArgs(['--portable'])),
-        /Unknown option/
-    );
+    assert.throws(() => parseCliArgs(['--unknown=1']), /Unknown option/);
+    assert.throws(() => parseCliArgs(['--portable']), /Unknown option/);
+    assert.throws(() => parseCliArgs(['--help=true']), /Unknown option/);
+    assert.throws(() => parseCliArgs(['--source-xml']), /requires a value/);
+    assert.throws(() => parseCliArgs(['--source-xml= ', '--source-xml=file.xml']), /requires a value/);
+    assert.throws(() => parseCliArgs(['a.xml']), /Unexpected positional/);
+    const args = parseCliArgs(['-h', '--no-supplements', '--source-xml=a=b.xml']);
+    assert.deepEqual([...args.flags], ['-h', '--no-supplements']);
+    assert.equal(args['--source-xml'], 'a=b.xml');
 });
 
 test('annual CFR source uses GovInfo package URLs for future editions', () => {
@@ -82,17 +80,27 @@ test('annual CFR source uses GovInfo package URLs for future editions', () => {
     );
 });
 
-test('annual CFR source explains a missing GovInfo volume', async () => {
-    const originalFetch = globalThis.fetch;
-    globalThis.fetch = async () => new Response('not found', { status: 404 });
-    try {
-        await assert.rejects(
-            fetchAnnualCfrVolumeXml({ year: '2026', title: 14, chapter: 'I', volume: '1' }),
-            /GovInfo has no annual CFR file.*annual volume may not have been published yet/
-        );
-    } finally {
-        globalThis.fetch = originalFetch;
-    }
+test('annual CFR source explains a missing GovInfo volume', async t => {
+    t.mock.method(globalThis, 'fetch', async () => new Response('not found', { status: 404 }));
+    await assert.rejects(
+        fetchAnnualCfrVolumeXml({ year: '2026', title: 14, chapter: 'I', volume: '1' }),
+        /GovInfo has no annual CFR file.*annual volume may not have been published yet/
+    );
+});
+
+test('CFR downloads reject HTML and XML from the wrong source', async t => {
+    const ecfr = () => fetchEcfrChapterXml({ date: '2026-08-06', title: 14, chapter: 'I' });
+    const annual = () => fetchAnnualCfrVolumeXml({ year: '2026', title: 14, chapter: 'I', volume: '1' });
+    const responses = [
+        new Response('<DIV5 />', { headers: { 'content-type': 'text/html' } }),
+        new Response('<ROOT/>', { headers: { 'content-type': 'TEXT/HTML' } }),
+        new Response('<CFRGRANULE/>'), new Response('<ECFR />')
+    ];
+    t.mock.method(globalThis, 'fetch', async () => responses.shift());
+    await assert.rejects(ecfr(), /Unexpected HTML/);
+    await assert.rejects(annual(), /Unexpected HTML/);
+    await assert.rejects(ecfr(), /Unexpected payload/);
+    await assert.rejects(annual(), /Unexpected payload/);
 });
 
 test('search extraction keeps boundaries between XML fields', () => {
@@ -100,7 +108,7 @@ test('search extraction keeps boundaries between XML fields', () => {
         <SECTNO>§ 61.57</SECTNO><SUBJECT>Recent flight experience.</SUBJECT>
         <P>A pilot must meet the night currency requirement.</P>
     </SECTION></PART></FAR>`;
-    const [entry] = extractSearchEntries(parseXml(xml));
+    const [entry] = indexFarParts(xml)[0].searchEntries;
     assert.equal(entry.sectno, '§ 61.57');
     assert.match(entry.text, /§ 61\.57 Recent flight experience\. A pilot/);
     assert.match(entry.text, /night currency requirement/);
@@ -183,7 +191,18 @@ test('annual part indexing survives omitted EAR and reserved PART nodes', () => 
         <PART><HD>PART 194—Special Federal Aviation Regulation</HD><SECTION><SECTNO>§ 194.1</SECTNO></SECTION></PART>
         <PART><RESERVED>PART 195—[RESERVED]</RESERVED></PART>
     </ROOT>`;
-    assert.deepEqual(extractPartEntries(xml).map(entry => entry.partNumber), ['194']);
+    assert.deepEqual(indexFarParts(xml).map(entry => entry.partNumber), ['194']);
+});
+
+test('duplicate FAR part numbers keep separate search results and page names', () => {
+    const parts = indexFarParts(`<FAR>
+        <PART><EAR>Pt. 61</EAR><SECTION><SECTNO>§ 61.1</SECTNO><P>First.</P></SECTION></PART>
+        <PART><RESERVED/></PART>
+        <PART><EAR>Pt. 61</EAR><SECTION><SECTNO>§ 61.2</SECTNO><P>Second.</P></SECTION></PART>
+    </FAR>`);
+    assert.deepEqual(parts.map(part => [part.basename, part.searchEntries[0].sectno]), [
+        ['part-61', '§ 61.1'], ['part-61-2', '§ 61.2']
+    ]);
 });
 
 test('XML parser rejects empty and malformed input', () => {
@@ -200,8 +219,8 @@ test('output path and PWA metadata helpers enforce safe output', () => {
 });
 
 test('FAR and AIM manifests have stable, distinct PWA identities', () => {
-    const far = buildFarManifest('./index.html');
-    const aim = buildAimManifest();
+    const far = buildReaderManifest('far', './index.html');
+    const aim = buildReaderManifest('aim');
 
     assert.equal(far.id, './far-pwa');
     assert.equal(aim.id, './aim-pwa');

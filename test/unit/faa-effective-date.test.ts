@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { airacCycleForDate, faaEffectiveDate } from '../../lib/shared/faa-effective-date.ts';
-import { discoverCurrentNasrCycle } from '../../download-nasr.ts';
+import { discoverCurrentNasrCycle } from '../../lib/nav/nasr-source.ts';
 
 test('online edition selection changes at 0901 UTC, including year boundaries', () => {
     const index = '<a href="/NASR_Subscription/2026-09-03/">old</a><a href="/NASR_Subscription/2026-10-01/">new</a>';

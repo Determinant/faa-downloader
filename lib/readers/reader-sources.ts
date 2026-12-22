@@ -8,12 +8,12 @@ import { aimEdition } from './aim-theme.ts';
 import { buildFingerprint, matchesFile } from '../shared/build-cache.ts';
 import { FAR_SUPPLEMENTS } from './far-supplements.ts';
 import { writeFileAtomic, sha256File } from '../shared/fs-utils.ts';
-import { fetchEcfrChapterXml, resolveTitleDates } from './sources.ts';
+import { FAR_GRAPHICS_URL, fetchEcfrChapterXml, resolveTitleDates } from './sources.ts';
+import { downloadUserAgent } from '../shared/http-download.ts';
 
 const sha = (data: string | Buffer) => createHash('sha256').update(data).digest('hex');
-const graphics = 'https://www.govinfo.gov/bulkdata/ECFR/title-14/ECFR-title14-graphics.zip';
 async function request(url: string | URL, method = 'GET') {
-    const response = await fetch(url, { method, headers: { 'user-agent': 'faa-downloader update check/1.0' },
+    const response = await fetch(url, { method, headers: { 'user-agent': downloadUserAgent('update check') },
         signal: AbortSignal.timeout(120_000) });
     if (!response.ok) throw new Error(`HTTP ${response.status} for ${url}`);
     return response;
@@ -84,7 +84,7 @@ export async function checkFar(previous?: FarSnapshot, cache?: string): Promise<
             if (file) await writeFileAtomic(file, content);
         }
     }
-    const head = await request(graphics, 'HEAD');
+    const head = await request(FAR_GRAPHICS_URL, 'HEAD');
     const modified = head.headers.get('last-modified'), bytes = Number(head.headers.get('content-length'));
     if (!modified || !Number.isFinite(Date.parse(modified)) || !Number.isSafeInteger(bytes) || bytes <= 0) {
         throw new Error('Missing GovInfo graphics metadata');
@@ -93,7 +93,7 @@ export async function checkFar(previous?: FarSnapshot, cache?: string): Promise<
     const archive = cache && path.join(cache, 'graphics.zip');
     if (!sha256 || previous.graphics.modified !== modified || previous.graphics.bytes !== bytes ||
         (archive && !await matchesFile(archive, { sha256, bytes }))) {
-        const zip = Buffer.from(await (await request(graphics)).arrayBuffer());
+        const zip = Buffer.from(await (await request(FAR_GRAPHICS_URL)).arrayBuffer());
         if (zip.length !== bytes || zip.readUInt32LE(0) !== 0x04034b50) throw new Error('Invalid GovInfo graphics archive');
         sha256 = sha(zip);
         if (archive) await writeFileAtomic(archive, zip);

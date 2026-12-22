@@ -7,7 +7,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { promisify } from 'node:util';
 import { gunzipSync } from 'node:zlib';
-import { buildObstacles, DAILY_DOF_URL } from '../../build-obstacles.ts';
+import { buildObstacles, DAILY_DOF_URL } from '../../lib/obstacles/obstacle-builder.ts';
 import { sha256File } from '../../lib/shared/fs-utils.ts';
 import { writeObstacleArtifacts, writeObstacleGeoJson } from '../../lib/obstacles/obstacles.ts';
 

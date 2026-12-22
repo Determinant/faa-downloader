@@ -3,7 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Element } from '@xmldom/xmldom';
 import { buildFingerprint } from '../shared/build-cache.ts';
-import { downloadFile, DownloadHttpError } from '../shared/http-download.ts';
+import { downloadUserAgent, downloadFile, DownloadHttpError } from '../shared/http-download.ts';
 import { InvalidDownloadError } from '../shared/download-validation.ts';
 import { gdalCommand } from '../shared/gdal.ts';
 import { parseTerrainMetadata } from '../terrain/terrain-source.ts';
@@ -14,7 +14,7 @@ import type { Bounds, ResolvedAsset } from './glide-model.ts';
 
 const USGS_ROOT = 'https://prd-tnm.s3.amazonaws.com/';
 const DEM_PREFIX = 'StagedProducts/Elevation/13/TIFF/current/';
-export const GLIDE_COVER_SERVICES = {
+const GLIDE_COVER_SERVICES = {
     landcover: 'Land-Cover', impervious: 'Fractional-Impervious-Surface',
     shrubCover: 'RCMAP shrub cover', shrubHeight: 'RCMAP mean shrub height', shrubTreeCover: 'RCMAP tree cover'
 } as const;
@@ -138,7 +138,7 @@ export async function downloadGlideCover(role: CoverRole, service: CoverService,
     }, 'tif', async file => {
         for (let attempt = 1; ; attempt++) {
             try {
-                await downloadFile(url.href, file, { userAgent: 'faa-downloader/build-glide',
+                await downloadFile(url.href, file, { userAgent: downloadUserAgent('glide'),
                     metadataFile: path.join(cache, 'http', `${buildFingerprint(url.href)}.json`),
                     validate: async candidate => {
                         await validateCoverResponse(candidate, role);

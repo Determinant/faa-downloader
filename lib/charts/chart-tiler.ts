@@ -24,9 +24,6 @@ import { buildReceiptPath, currentBuildReceipt, withChartOutput, writeBuildRecei
     type ChartBuildConfiguration, type ChartBuildReceipt } from './chart-build-cache.ts';
 export type { ChartBuildReceipt } from './chart-build-cache.ts';
 
-export { sha256File } from '../shared/fs-utils.ts';
-export { acquireChartBuildLock } from '../shared/chart-build-lock.ts';
-
 const RESAMPLING = 'lanczos';
 const WEBP_QUALITY = 92;
 const OVERVIEW_FACTORS = ['2', '4', '8', '16', '32', '64', '128'] as const;

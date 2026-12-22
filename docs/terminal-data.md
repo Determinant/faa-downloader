@@ -13,6 +13,7 @@ bundle can be replaced. For chart page numbers, see [d-TPP](procedures.md).
 
 | Module | Responsibility |
 | --- | --- |
+| `lib/nav/nasr-source.ts` | Select the subscription, validate all eight ZIPs and extract the required CSV tables. |
 | `lib/nav/cifp-source.ts` | Fetch dated CIFP online or read the matching local ZIP or text file. Record archive and decoded-file hashes. |
 | `lib/nav/cifp.ts` | Validate the edition and fixed-width records, index facilities and decode all three procedure families. |
 | `lib/nav/approach-routes.ts` | Export approaches and record missing or ambiguous main branches in the unavailable ledger. |

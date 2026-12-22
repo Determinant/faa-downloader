@@ -10,7 +10,7 @@ import { acquireChartBuildLock } from '../shared/chart-build-lock.ts';
 import { copyFileAtomic, sha256File } from '../shared/fs-utils.ts';
 import { buildFingerprint, matchesFile, readCachedJson, readRecordedJson, writeCachedJson } from '../shared/build-cache.ts';
 import { InvalidDownloadError } from '../shared/download-validation.ts';
-import { downloadFile } from '../shared/http-download.ts';
+import { downloadUserAgent, downloadFile } from '../shared/http-download.ts';
 
 const HISTORY_BUILDER_VERSION = 1;
 
@@ -167,7 +167,7 @@ export async function buildRouteHistory(options: BuildOptions) {
             const key = createHash('sha256').update(etag).digest('hex');
             cachedDownload = path.join(options.outputRoot, 'route-history', `${key}.sqlite.zst`);
             await downloadFile(ROUTE_HISTORY_URL, cachedDownload, {
-                userAgent: 'faa-regs-route-history-builder/1.0',
+                userAgent: downloadUserAgent('route-history'),
                 // Each cache filename belongs to one upstream version. If-Match also
                 // prevents a resumed transfer from mixing different source versions.
                 fetch: (url, init) => {

@@ -5,7 +5,8 @@ import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { flattenChartPackages } from '../../lib/charts/chart-package-layout.ts';
 import { chartCacheDirectory, chartLayoutForCycleDirectory, chartMbtilesPath, chartSourceDirectory } from '../../lib/charts/chart-paths.ts';
-import { sha256File, writeChartBuildReceipt, writeChartManifests } from '../../lib/charts/chart-tiler.ts';
+import { sha256File } from '../../lib/shared/fs-utils.ts';
+import { writeChartBuildReceipt, writeChartManifests } from '../../lib/charts/chart-tiler.ts';
 
 test('chart layout resolves standard cycles and retains ad-hoc cycle directories', () => {
     const root = path.resolve('/tmp/chart-layout-example');

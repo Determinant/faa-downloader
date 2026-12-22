@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { matchesFile } from '../shared/build-cache.ts';
 import { InvalidDownloadError } from '../shared/download-validation.ts';
-import { downloadFile } from '../shared/http-download.ts';
+import { downloadUserAgent, downloadFile } from '../shared/http-download.ts';
 import { fileExists, sha256File } from '../shared/fs-utils.ts';
 import { gdalCommand } from '../shared/gdal.ts';
 import { cachedGlideSource } from './glide-download.ts';
@@ -24,7 +24,7 @@ export async function resolveGlideSources(inventory: GlideInventory, sourceFile:
                 }
                 file = path.join(cache, 'sources', `${asset.sha256}${extension}`);
                 if (!await matchesFile(file, asset)) {
-                    await downloadFile(asset.url, file, { userAgent: 'faa-downloader/build-glide',
+                    await downloadFile(asset.url, file, { userAgent: downloadUserAgent('glide'),
                         validationKey: asset.sha256, validate: async candidate => {
                             if (!await matchesFile(candidate, asset)) throw new InvalidDownloadError(`Glide input identity mismatch: ${asset.name}`);
                         } });

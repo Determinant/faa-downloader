@@ -5,7 +5,7 @@ import { DOMParser, type Element } from '@xmldom/xmldom';
 import { buildFingerprint, readCachedJson, writeCachedJson } from '../shared/build-cache.ts';
 import { mapWithConcurrency, parseConcurrency } from '../shared/concurrency.ts';
 import { sha256File } from '../shared/fs-utils.ts';
-import { downloadFile } from '../shared/http-download.ts';
+import { downloadUserAgent, downloadFile } from '../shared/http-download.ts';
 import type { OfflineRegionDefinition } from '../shared/offline-regions.ts';
 import { TERRAIN_MAX_ZOOM, terrainGridBounds, terrainRegionBlocks } from './terrain-grid.ts';
 import { inspectTerrainRaster, intersects, type TerrainBounds } from './terrain-raster.ts';
@@ -13,7 +13,7 @@ import { inspectTerrainRaster, intersects, type TerrainBounds } from './terrain-
 export const USGS_TERRAIN_ROOT = 'https://prd-tnm.s3.amazonaws.com/';
 export const USGS_TERRAIN_PREFIX = 'StagedProducts/Elevation/1/TIFF/current/';
 export const USGS_TERRAIN_SOURCE = 'https://www.usgs.gov/3d-elevation-program';
-const USER_AGENT = 'faa-regs-terrain-builder/1.0';
+const USER_AGENT = downloadUserAgent('terrain');
 // Raster and XML borders vary by edition; allow a small margin around the named one-degree tile.
 const USGS_TILE_BORDER_MARGIN = 1 / 60;
 type Logger = Pick<Console, 'log' | 'warn'>;

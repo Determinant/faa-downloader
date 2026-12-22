@@ -7,7 +7,7 @@ import { AIM_BASE_URL, downloadAim } from './lib/readers/aim-mirror.ts';
 const DEFAULT_OUTPUT = 'dist/aim';
 const DEFAULT_CONCURRENCY = 6;
 
-function parseArgs(argv) {
+function parseArgs(argv: string[]) {
     const args = {
         baseUrl: AIM_BASE_URL,
         output: DEFAULT_OUTPUT,
@@ -56,7 +56,7 @@ Example:
 `);
 }
 
-function normalizeBaseUrl(raw) {
+function normalizeBaseUrl(raw: string) {
     const url = new URL(raw);
     if (!['http:', 'https:'].includes(url.protocol)) {
         throw new Error(`Unsupported base URL protocol: ${url.protocol}`);

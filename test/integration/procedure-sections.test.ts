@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import os from 'node:os';
+import { pdfDocument, pdfStream } from '../helpers/pdf.ts';
 import { buildProcedureCatalog } from '../../build-procedures.ts';
 import { parseProcedureCatalog, resolveVolumePageIndexes } from '../../lib/charts/procedures.ts';
 import { sectionLayout } from '../../lib/charts/procedure-section-layout.ts';
@@ -132,17 +133,13 @@ BT /F1 7 Tf 37 25 Td (TAKEOFF MINS) Tj ET
 BT /F1 7 Tf 0 -1 1 0 6 344 Tm (${stamp}) Tj ET
 BT /F1 7 Tf 0 1 -1 0 381 246 Tm (${stamp}) Tj ET
 `;
-    const objects = [
+    return pdfDocument([
         `<< /Type /Catalog /Pages 2 0 R ${metadata} >>`,
         '<< /Type /Pages /Kids [4 0 R] /Count 1 >>',
         '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
         '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 387 594] /Resources << /Font << /F1 3 0 R >> >> /Contents 5 0 R >>',
-        `<< /Length ${Buffer.byteLength(text)} >>\nstream\n${text}endstream`];
-    let pdf = '%PDF-1.4\n'; const offsets = [0];
-    for (const [i, object] of objects.entries()) { offsets.push(Buffer.byteLength(pdf)); pdf += `${i + 1} 0 obj\n${object}\nendobj\n`; }
-    const xref = Buffer.byteLength(pdf);
-    pdf += `xref\n0 ${offsets.length}\n0000000000 65535 f \n` + offsets.slice(1).map(n => `${String(n).padStart(10, '0')} 00000 n \n`).join('');
-    return `${pdf}trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+        pdfStream(text)
+    ]);
 }
 
 test('embedded M13 cannot turn printed takeoff page L13 into alternate minimums', async t => {

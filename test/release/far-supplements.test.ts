@@ -8,11 +8,11 @@ import test from 'node:test';
 import { JSDOM } from 'jsdom';
 import { prepareReader } from '../../tools/build-reader.ts';
 import { checkUpdates } from '../../tools/check-updates.ts';
-import { KEEP_PART_NUMBERS, parseCliArgs, validateCliArgs } from '../../lib/readers/config.ts';
+import { KEEP_PART_NUMBERS, parseCliArgs } from '../../lib/readers/config.ts';
 import {
     FAR_SUPPLEMENTS, loadFarSupplements, normalizeFarSupplement, selectFarSupplements
 } from '../../lib/readers/far-supplements.ts';
-import { extractPartEntries } from '../../lib/readers/xml-index.ts';
+import { indexFarParts } from '../../lib/readers/xml-index.ts';
 
 const execFileAsync = promisify(execFile);
 const repository = new URL('../../', import.meta.url).pathname;
@@ -46,14 +46,12 @@ function annualSource(fixture, title = 49, date = '2025-10-01') {
 }
 
 function selected(args: string[] = []) {
-    const parsed = parseCliArgs(args);
-    validateCliArgs(parsed);
-    return selectFarSupplements(parsed, 14, 'I');
+    return selectFarSupplements(parseCliArgs(args), 14, 'I');
 }
 
 test('empty FAR paths cannot silently fall back to downloads or the working directory', () => {
     for (const option of ['--source-xml', '--graphics-zip', '--release-dir']) {
-        assert.throws(() => validateCliArgs(parseCliArgs([option + '='])), /requires a value/);
+        assert.throws(() => parseCliArgs([option + '=']), /requires a value/);
     }
 });
 
@@ -109,13 +107,13 @@ test('annual supplements use part granules in the selected year and retain Octob
 
 test('wrong, empty, and mismatched-edition sources fail instead of publishing a partial supplement', () => {
     const source = FAR_SUPPLEMENTS[0];
-    const options = { sourceType: 'ecfr', date: 'local source', year: null };
+    const options = { sourceType: 'ecfr', date: 'local source', year: null } as const;
     assert.throws(() => normalizeFarSupplement(ecfrPart(fixtures[2]), source, options), /exactly one NTSB Part 830/);
     assert.throws(() => normalizeFarSupplement('<DIV5 TYPE="PART" N="830"><HEAD>Part 830</HEAD></DIV5>', source, options), /Missing or empty/);
     assert.throws(() => normalizeFarSupplement(annualSource(fixtures[1], 14), source, { ...options, sourceType: 'annual' }), /must be Title 49/);
     assert.throws(() => normalizeFarSupplement(annualSource(fixtures[1]), source, { ...options, sourceType: 'annual', year: '2026' }), /does not match annual year/);
     const annual = annualSource(fixtures[1]).replace('</CFRGRANULE>', `${annualPart(fixtures[2])}</CFRGRANULE>`);
-    assert.deepEqual(extractPartEntries(normalizeFarSupplement(annual, source, { ...options, sourceType: 'annual' })).map(part => part.partNumber), ['830']);
+    assert.deepEqual(indexFarParts(normalizeFarSupplement(annual, source, { ...options, sourceType: 'annual' })).map(part => part.partNumber), ['830']);
 });
 
 for (const sourceType of ['ecfr', 'annual']) {

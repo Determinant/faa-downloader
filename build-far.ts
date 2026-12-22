@@ -8,7 +8,6 @@ import {
     DEFAULT_HTML_PATH,
     DEFAULT_XSL_PATH,
     parseCliArgs,
-    validateCliArgs,
     parseSourceType,
     parsePositiveInteger,
     parseYear,
@@ -33,7 +32,6 @@ import { loadFarSupplements, mergeFarSupplements, selectFarSupplements } from '.
 
 async function main() {
     const args = parseCliArgs(process.argv.slice(2));
-    validateCliArgs(args);
 
     if (args.flags.has('--help') || args.flags.has('-h')) {
         console.log('Usage: node --import=tsx build-far.ts [--source=ecfr|annual] [--date=YYYY-MM-DD] [--year=YYYY]');

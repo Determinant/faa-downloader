@@ -2,9 +2,23 @@ import { FAR_APPEARANCE, farThemeHead } from './far-theme.ts';
 import { FAR_NARROW_BREAKPOINT } from './config.ts';
 import { READER_BACKDROP, READER_DRAWER_JS, READER_MENU_BUTTON, READER_MENU_CLOSE, READER_SHELL_CSS, readerSearchControls } from './reader-shell.ts';
 import { LOCAL_SEARCH_CLIENT_CORE_JS } from './local-search-client.ts';
-import { seqnumIdFromSectno } from './xml-index.ts';
+import { type FarSearchEntry, seqnumIdFromSectno } from './xml-index.ts';
 
-function escapeHtml(value) {
+type Section = { sectno: string; subject?: string };
+type SubjectGroup = { title: string; sections: Section[] };
+type SidebarPart = {
+    href: string; ear: string; heading?: string; label?: string; partNumber?: string;
+    agency?: string; cfrTitle?: string; sourceDescription?: string;
+    topSections: Section[]; topSubjectGroups?: SubjectGroup[];
+    subparts: (SubjectGroup & { subjgrps: SubjectGroup[] })[];
+};
+type Edition = { title: string; chapter: string; sourceDescription: string; scopeDescription: string };
+type ShellOptions = Edition & {
+    parts: SidebarPart[]; defaultSrc: string;
+    searchEntries?: (FarSearchEntry & { target: string })[]; searchVendorJs?: string;
+};
+
+function escapeHtml(value: string) {
     return String(value || '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
@@ -12,21 +26,22 @@ function escapeHtml(value) {
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
 }
-function inlineScript(code) {
+
+function inlineScript(code: string) {
     return `<script type="text/javascript">\n${String(code || '').replace(/<\/script/gi, '<\\/script')}\n</script>`;
 }
 
-function renderNavSectionLink(href, section, className = '') {
+function renderNavSectionLink(href: string, section: Section, className = '') {
     const subjectTail = section.subject ? ` ${section.subject}` : '';
     return `<li${className ? ` class="${className}"` : ''}><a href="${escapeHtml(href)}#seqnum${escapeHtml(seqnumIdFromSectno(section.sectno))}" target="partView">${escapeHtml(section.sectno + subjectTail)}</a></li>`;
 }
 
-function agencyPrefix(part) {
+function agencyPrefix(part: SidebarPart) {
     if (!part.agency) return '';
     return `<span class="heading-agency">${escapeHtml(part.agency)}</span> <span hidden>— </span>${escapeHtml(part.cfrTitle)} CFR `;
 }
 
-function renderPartHeading(part) {
+function renderPartHeading(part: SidebarPart) {
     const agency = agencyPrefix(part);
     const alias = part.agency ? `Part ${part.partNumber}` : part.label || part.ear;
     if (!part.heading) return agency + escapeHtml(alias);
@@ -39,7 +54,7 @@ function renderPartHeading(part) {
     return `<span class="heading-ref">${agency}${prefix}</span><span class="heading-name">${escapeHtml(split ? match[3] : part.heading)}</span>`;
 }
 
-function renderSubpartHeading(title) {
+function renderSubpartHeading(title: string) {
     const match = /^(Subpart [A-Z0-9]+)—(.+)$/.exec(title);
     if (!match) return escapeHtml(title);
     return `<span class="heading-ref">${escapeHtml(match[1])}<span class="heading-break">—</span></span><span class="heading-name">${escapeHtml(match[2])}</span>`;
@@ -66,7 +81,9 @@ ${READER_SHELL_CSS}
     }
 `;
 
-function buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescription, itemHtml, supplementalParts }) {
+function buildShellSidebarHtml({
+    title, chapter, sourceDescription, scopeDescription, itemHtml, supplementalParts
+}: Edition & { itemHtml: string; supplementalParts: SidebarPart[] }) {
     return `
       <header class="topbar">
         <strong class="brand"><img src="./icons/far-192.png" alt="FAR"><span><span class="full-name">Federal Aviation </span>Regulations</span></strong>
@@ -309,25 +326,24 @@ ${LOCAL_SEARCH_CLIENT_CORE_JS}
     }());
   </script>`;
 
-function buildSidebarItemsHtml(parts) {
+function renderSubjectGroups(href: string, groups: SubjectGroup[], indent: string) {
+    return groups.map(group => {
+        const links = group.sections.map(section =>
+            indent + '    ' + renderNavSectionLink(href, section, 'toc-subjgrp-section')).join('\n');
+        return `${indent}<li class="toc-subjgrp-block">\n` +
+            `${indent}  <div class="toc-subjgrp-title">${escapeHtml(group.title)}</div>\n` +
+            `${indent}  <ul class="toc-subjgrp-list">\n${links}\n${indent}  </ul>\n` +
+            `${indent}</li>`;
+    }).join('\n');
+}
+
+function buildSidebarItemsHtml(parts: SidebarPart[]) {
     return parts.map(part => {
         const topSectionItems = part.topSections.map(sec => `              ${renderNavSectionLink(part.href, sec)}`).join('\n');
-        const topSubjectGroupItems = (part.topSubjectGroups || []).map(group => {
-            const groupSections = group.sections.map(sec => `                  ${renderNavSectionLink(part.href, sec, 'toc-subjgrp-section')}`).join('\n');
-            return `              <li class="toc-subjgrp-block">\n` +
-                `                <div class="toc-subjgrp-title">${escapeHtml(group.title)}</div>\n` +
-                `                <ul class="toc-subjgrp-list">\n${groupSections}\n                </ul>\n` +
-                `              </li>`;
-        }).join('\n');
+        const topSubjectGroupItems = renderSubjectGroups(part.href, part.topSubjectGroups || [], ' '.repeat(14));
         const subpartItems = part.subparts.map(subpart => {
             const sections = subpart.sections.map(sec => `                  ${renderNavSectionLink(part.href, sec, 'toc-subpart-section')}`).join('\n');
-            const subjgrpItems = subpart.subjgrps.map(group => {
-                const groupSections = group.sections.map(sec => `                      ${renderNavSectionLink(part.href, sec, 'toc-subjgrp-section')}`).join('\n');
-                return `                  <li class="toc-subjgrp-block">\n` +
-                    `                    <div class="toc-subjgrp-title">${escapeHtml(group.title)}</div>\n` +
-                    `                    <ul class="toc-subjgrp-list">\n${groupSections}\n                    </ul>\n` +
-                    `                  </li>`;
-            }).join('\n');
+            const subjgrpItems = renderSubjectGroups(part.href, subpart.subjgrps, ' '.repeat(18));
             return `              <li class="toc-subpart-block">\n` +
                 `                <div class="toc-subpart-title">${renderSubpartHeading(subpart.title)}</div>\n` +
                 `                <ul class="toc-subpart-list">\n` +
@@ -345,7 +361,9 @@ function buildSidebarItemsHtml(parts) {
     }).join('\n');
 }
 
-function buildSplitIndexHtml({ title, chapter, sourceDescription, scopeDescription, parts, defaultSrc, searchEntries = [], searchVendorJs = '' }) {
+export function buildSplitIndexHtml({
+    title, chapter, sourceDescription, scopeDescription, parts, defaultSrc, searchEntries = [], searchVendorJs = ''
+}: ShellOptions) {
     const itemHtml = buildSidebarItemsHtml(parts);
     const supplementalParts = parts.filter(part => part.cfrTitle && part.cfrTitle !== String(title));
     const payloadJson = JSON.stringify({ search: searchEntries }).replace(/<\/script/gi, '<\\/script');
@@ -563,7 +581,3 @@ ${SHELL_SEARCH_SCRIPT}
 </body>
 </html>`;
 }
-
-export {
-    buildSplitIndexHtml
-};

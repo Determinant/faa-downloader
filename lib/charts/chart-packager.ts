@@ -17,8 +17,6 @@ import { buildFingerprint, readCachedJson, writeCachedJson } from '../shared/bui
 import type { ChartKind } from './chart-definitions.ts';
 import { validateRegions, type OfflineRegionDefinition } from '../shared/offline-regions.ts';
 
-export { validateRegions } from '../shared/offline-regions.ts';
-export type { OfflineRegionDefinition } from '../shared/offline-regions.ts';
 export type ChartPackageManifest = Omit<ChartManifest, 'schemaVersion'> & {
     schemaVersion: 2;
     packagingVersion: 1;
@@ -27,7 +25,7 @@ export type ChartPackageManifest = Omit<ChartManifest, 'schemaVersion'> & {
     regions: ChartOfflineRegion[];
 };
 type EncodedTile = Tile & { data: Buffer };
-export const MAXIMUM_ARCHIVE_BYTES = 4 * 1024 * 1024;
+const MAXIMUM_ARCHIVE_BYTES = 4 * 1024 * 1024;
 // Bump when packaging algorithms or encoding settings change.
 const PACKAGING_VERSION = 1;
 

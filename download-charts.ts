@@ -12,7 +12,7 @@ import { prepareProcedureCatalog } from './build-procedures.ts';
 import { buildChartSupplements } from './build-chart-supplements.ts';
 import { buildChartPackages, readOfflineRegions } from './build-chart-packages.ts';
 import { buildNasrData } from './download-nasr.ts';
-import { buildObstacles } from './build-obstacles.ts';
+import { buildObstacles } from './lib/obstacles/obstacle-builder.ts';
 import { buildChartCycles } from './build-chart-cycles.ts';
 import {
     configuredRasterFilenames, discoverCharts,
@@ -31,7 +31,7 @@ import {
     tileMbtilesFromTiff,
     verifyGdalTools
 } from './lib/charts/chart-tiler.ts';
-import { downloadFile } from './lib/shared/http-download.ts';
+import { downloadUserAgent, downloadFile } from './lib/shared/http-download.ts';
 import { validatePdfFile } from './lib/charts/pdf.ts';
 import { extractZipEntry, listZipEntries, validateZipArchive } from './lib/shared/zip.ts';
 import { chartCyclePaths } from './lib/charts/chart-paths.ts';
@@ -40,8 +40,6 @@ import { buildFingerprint, isRecord, matchesArtifacts, readJson } from './lib/sh
 import { sha256File, writeFileAtomic } from './lib/shared/fs-utils.ts';
 import { DEFAULT_RETAIN_CHART_CYCLES, parseRetainChartCycles, pruneChartCycles } from './lib/charts/chart-retention.ts';
 import { productCycleWindow } from './lib/shared/cycle-retention.ts';
-
-export { chartCutlineForFilename, tileMbtilesFromTiff } from './lib/charts/chart-tiler.ts';
 
 const DEFAULT_OUTPUT = 'dist';
 
@@ -260,7 +258,7 @@ export async function downloadChartFiles(
                 catch (error: any) { if (!['EEXIST', 'ENOENT'].includes(error.code)) throw error; }
             }
             const result = await downloadFile(download.candidate.url, download.localPath, {
-                userAgent: 'faa-regs-chart-builder/1.0', validate: validateChartDownload, revalidate: true,
+                userAgent: downloadUserAgent('chart'), validate: validateChartDownload, revalidate: true,
                 validationKey: download.candidate.extractions ? 'zip-v1' : 'pdf-v1',
                 metadataFile: path.join(outputRoot, 'sources', download.candidate.date, `${path.basename(download.localPath)}.http.json`)
             });

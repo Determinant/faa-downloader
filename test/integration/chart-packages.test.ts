@@ -9,9 +9,11 @@ import { DatabaseSync } from 'node:sqlite';
 import test, { type TestContext } from 'node:test';
 import sharp from 'sharp';
 
-import { packageChartCycle, validateRegions, type ChartPackageManifest } from '../../lib/charts/chart-packager.ts';
+import { validateRegions } from '../../lib/shared/offline-regions.ts';
+import { packageChartCycle, type ChartPackageManifest } from '../../lib/charts/chart-packager.ts';
 import { tileBounds, type Bounds, type Tile } from '../../lib/charts/chart-package-grid.ts';
-import { sha256File, type ChartManifest } from '../../lib/charts/chart-tiler.ts';
+import { sha256File } from '../../lib/shared/fs-utils.ts';
+import type { ChartManifest } from '../../lib/charts/chart-tiler.ts';
 import { CHARTMAKER_COMMIT } from '../../lib/charts/chartmaker-cutlines.ts';
 import { PackageSource } from '../../lib/charts/chart-package-source.ts';
 import type { ChartKind } from '../../lib/charts/chart-definitions.ts';

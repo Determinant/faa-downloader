@@ -80,7 +80,7 @@ export async function saveGlideAssemblyInput(cache: string, manifest: GlideManif
 /** One-time adoption of the user's completed pre-inventory run. Pin exact local
  * checkpoint receipts, require every chunk of each included region, and leave
  * regions with no saved analysis unassessed. Never infer their empty coverage. */
-export async function readCompletedGlideChunks(cache: string, sourceFile?: string, bounds?: Bounds) {
+async function readCompletedGlideChunks(cache: string, sourceFile?: string, bounds?: Bounds) {
     const areas = sourceFile ? validateGlideInventory(JSON.parse(await fs.readFile(sourceFile, 'utf8'))).regions : await defaultGlideAreas(bounds);
     const directory = `analysis-v${GLIDE_VERSION}`;
     const list = async (kind: string) => {

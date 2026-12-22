@@ -2,7 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createHash } from 'node:crypto';
-import { downloadFile } from '../shared/http-download.ts';
+import { downloadUserAgent, downloadFile } from '../shared/http-download.ts';
 import { extractZipEntry, listZipEntries, validateZipArchive } from '../shared/zip.ts';
 import { copyFileAtomic, sha256File, writeFileAtomic } from '../shared/fs-utils.ts';
 import { isRecord, matchesFile, readJson } from '../shared/build-cache.ts';
@@ -43,7 +43,7 @@ export async function acquireCifp(effectiveDate: string, cacheDirectory: string,
     } else {
         sourceFile = path.join(cacheDirectory, filename);
         url = `https://aeronav.faa.gov/Upload_313-d/cifp/${filename}`;
-        await downloadFile(url, sourceFile, { userAgent: 'faa-regs-terminal-builder/1.0',
+        await downloadFile(url, sourceFile, { userAgent: downloadUserAgent('terminal'),
             validate: validateZipArchive, validationKey: 'zip-v1', revalidate: true });
         raw = await readArchive(sourceFile, cacheDirectory);
     }

@@ -1,6 +1,6 @@
 export const DEFAULT_DOWNLOAD_CONCURRENCY = 4;
 export const DEFAULT_TILE_CONCURRENCY = 4;
-export const MAX_CONCURRENCY = 16;
+const MAX_CONCURRENCY = 16;
 
 export function parseConcurrency(
     raw: string | number,

@@ -5,7 +5,8 @@ import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import vm from 'node:vm';
 import { JSDOM } from 'jsdom';
-import { addAimPwaSupport, buildAimManifest, writeAimAsset } from '../../lib/readers/aim-mirror.ts';
+import { buildReaderManifest } from '../../lib/readers/pwa.ts';
+import { addAimPwaSupport, writeAimAsset } from '../../lib/readers/aim-mirror.ts';
 import { addLocalSearchSupport } from '../../lib/readers/aim-search.ts';
 import { AIM_THEME_CSS, applyAimTheme } from '../../lib/readers/aim-theme.ts';
 import { AIM_TREE_JS } from '../../lib/readers/aim-tree.ts';
@@ -291,8 +292,8 @@ test('AIM bundles the same fonts and appearance on the cover, direct links and l
     const { root, files } = await buildAimFixture(t);
     const read = (file: string) => fs.readFile(path.join(root, file), 'utf8');
     const worker = await read('service-worker.js');
-    assert.equal(buildAimManifest().background_color, FAR_CANVAS.light);
-    assert.equal(buildAimManifest().theme_color, FAR_CANVAS.light);
+    assert.equal(buildReaderManifest('aim').background_color, FAR_CANVAS.light);
+    assert.equal(buildReaderManifest('aim').theme_color, FAR_CANVAS.light);
     assert.match(await read('vendor/B612-LICENSE.txt'), /SIL Open Font License/);
     assert.match(await read('aim-theme.css'), /var\(--text-prose\)/);
     for (const file of [...files, 'search.html']) {
@@ -320,20 +321,41 @@ test('AIM bundles the same fonts and appearance on the cover, direct links and l
     assert.ok(worker.includes('"./aim-theme.css"'));
     assert.ok(worker.includes('"./aim-tree.js"'));
     assert.equal(await read('aim-tree.js'), AIM_TREE_JS);
-    const listeners = {};
+    const listeners = new Map<string, (event: object) => void>();
     const origin = 'https://example.test';
-    let response;
+    const keys = new Set(['aim-shell-old', 'far-shell-active']);
+    const cached = new Set<string>();
     vm.runInNewContext(worker, {
-        self: { location: { origin }, addEventListener(event, handler) { listeners[event] = handler; } },
+        self: {
+            location: { origin }, skipWaiting() {}, clients: { claim() {} },
+            addEventListener: (event: string, handler: (event: object) => void) => listeners.set(event, handler)
+        },
         URL, fetch: async () => { throw new Error('offline'); },
-        caches: { match: async (request, options) => options?.ignoreSearch && request.url === origin + '/search.html?query=VOR'
-            ? 'search page' : undefined }
+        caches: {
+            async open(key: string) {
+                keys.add(key);
+                return { addAll: (refs: string[]) => refs.forEach(ref => cached.add(new URL(ref, origin).href)) };
+            },
+            keys: async () => [...keys],
+            delete: async (key: string) => keys.delete(key),
+            async match(request: Request, options?: CacheQueryOptions) {
+                const url = new URL(request.url);
+                if (options?.ignoreSearch) url.search = '';
+                if (cached.has(url.href)) return url.pathname;
+            }
+        }
     });
-    listeners['fetch']({
+    for (const event of ['install', 'activate']) {
+        await new Promise(resolve => listeners.get(event)({ waitUntil: resolve }));
+    }
+    assert.equal(keys.size, 2);
+    assert.ok(keys.has('far-shell-active'));
+    assert.ok(!keys.has('aim-shell-old'));
+    const response = await new Promise(resolve => listeners.get('fetch')({
         request: { url: origin + '/search.html?query=VOR', method: 'GET', mode: 'navigate' },
-        respondWith(result) { response = result; }
-    });
-    assert.equal(await response, 'search page');
+        respondWith: resolve
+    }));
+    assert.equal(response, '/search.html');
 });
 
 test('AIM figures can reuse storage while backups and equal-length revisions stay independent', async t => {

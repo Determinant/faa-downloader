@@ -1,6 +1,6 @@
 import { buildFingerprint } from '../shared/build-cache.ts';
 import { cachedGlideSource, glideFetchText } from './glide-download.ts';
-import { downloadFile } from '../shared/http-download.ts';
+import { downloadUserAgent, downloadFile } from '../shared/http-download.ts';
 import { glideNativeWindow } from './glide-raster-download.ts';
 import { inspectGlideRaster } from './glide-sources.ts';
 import { gdalCommand } from '../shared/gdal.ts';
@@ -69,7 +69,7 @@ export async function downloadGlideCanopy(service: GlideCanopyService, bounds: B
             assets.push(await cachedGlideSource(cache, { kind: 'science-tcc-v1', service, url: url.href }, {
                 name: `USFS Science TCC ${service.year} (unmasked 30 m subset)`, date: `${service.year}-12-31`,
                 url: url.href, revision: service.revision, attribution: 'USDA Forest Service Science Tree Canopy Cover; public domain'
-            }, 'tif', file => downloadFile(url.href, file, { userAgent: 'faa-downloader/build-glide',
+            }, 'tif', file => downloadFile(url.href, file, { userAgent: downloadUserAgent('glide'),
                 validate: async candidate => {
                     await inspectGlideRaster(candidate, 'canopy');
                     const info = JSON.parse(await gdalCommand('gdalinfo', ['-json', '-noct', '-norat', candidate]));

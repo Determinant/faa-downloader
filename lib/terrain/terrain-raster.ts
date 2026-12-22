@@ -7,7 +7,7 @@ import { TERRAIN_NODATA, terrainSpacing, terrainGridBounds } from './terrain-gri
 export type TerrainBounds = [west: number, south: number, east: number, north: number];
 export type TerrainBlock = { zoom: number; x: number; y: number };
 export type TerrainBatch = TerrainBlock & { span: number; blocks: TerrainBlock[] };
-export const TERRAIN_BATCH_SPAN = 8;
+const TERRAIN_BATCH_SPAN = 8;
 
 export async function terrainGdalVersion(): Promise<string> {
     const versions = [];

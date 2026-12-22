@@ -1,4 +1,5 @@
 import xpath from 'xpath';
+import type { FarArgs, FarSourceType } from './config.ts';
 import {
     loadAnnualSourceXml,
     loadEcfrSourceXml,
@@ -17,9 +18,13 @@ import { normalizeWhitespace } from './xml-utils.ts';
 export const FAR_SUPPLEMENTS = [
     { agency: 'NTSB', agencyName: 'National Transportation Safety Board', chapter: 'VIII', part: '830', volume: '7', option: '--ntsb-xml', filename: 'ntsb-830.xml' },
     { agency: 'TSA', agencyName: 'Transportation Security Administration', chapter: 'XII', part: '1552', volume: '9', option: '--tsa-xml', filename: 'tsa-1552.xml' }
-];
+] as const;
 
-export function selectFarSupplements(args, title, chapter) {
+type Supplement = typeof FAR_SUPPLEMENTS[number];
+type SupplementSource = Supplement & { sourceXmlPath?: string };
+type Edition = { sourceType: FarSourceType; year: string | null };
+
+export function selectFarSupplements(args: FarArgs, title: number, chapter: string): SupplementSource[] {
     const localSources = FAR_SUPPLEMENTS.filter(source => args[source.option]);
     if (args.flags.has('--no-supplements')) {
         if (localSources.length) throw new Error('--no-supplements cannot be combined with --ntsb-xml or --tsa-xml.');
@@ -35,7 +40,9 @@ export function selectFarSupplements(args, title, chapter) {
     return FAR_SUPPLEMENTS.map(source => ({ ...source, sourceXmlPath: args[source.option] }));
 }
 
-export function normalizeFarSupplement(sourceXml, source, { sourceType, date, year }) {
+export function normalizeFarSupplement(
+    sourceXml: string, source: Supplement, { sourceType, date, year }: Edition & { date: string }
+) {
     const sourceDoc = parseXml(sourceXml);
     const title = normalizeWhitespace(xpath.select1('string(//FDSYS/CFRTITLE | //DIV1[@TYPE="TITLE"]/@N)', sourceDoc));
     if (title && title !== '49') throw new Error(`${source.agency} source must be Title 49, received Title ${title}.`);
@@ -84,7 +91,9 @@ export function normalizeFarSupplement(sourceXml, source, { sourceType, date, ye
     return serializeXml(output);
 }
 
-export async function loadFarSupplements(sources, { sourceType, explicitDate, year }) {
+export async function loadFarSupplements(
+    sources: SupplementSource[], { sourceType, explicitDate, year }: Edition & { explicitDate: string | null }
+) {
     if (!sources.length) return [];
     const date = sourceType === 'ecfr'
         ? explicitDate || (sources.some(source => !source.sourceXmlPath) ? await resolveLatestDateForTitle(49) : 'local source')
@@ -106,7 +115,7 @@ export async function loadFarSupplements(sources, { sourceType, explicitDate, ye
     }));
 }
 
-export function mergeFarSupplements(farXml, supplements) {
+export function mergeFarSupplements(farXml: string, supplements: { farXml: string }[]) {
     if (!supplements.length) return farXml;
     const doc = parseXml(farXml);
     for (const supplement of supplements) {

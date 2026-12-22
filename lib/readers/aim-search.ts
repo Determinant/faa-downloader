@@ -13,11 +13,11 @@ type AimSearchEntry = {
     url: string;
 };
 
-function collapseWhitespace(value) {
+function collapseWhitespace(value: string) {
     return String(value || '').replace(/\s+/g, ' ').trim();
 }
 
-export function extractAimSearchEntries(html, filePath): AimSearchEntry[] {
+export function extractAimSearchEntries(html: string, filePath: string): AimSearchEntry[] {
     const dom = new JSDOM(html);
     try {
         const document = dom.window.document;
@@ -65,7 +65,7 @@ export function extractAimSearchEntries(html, filePath): AimSearchEntry[] {
     }
 }
 
-export function rewriteAimSearchForm(html, sourceFile) {
+export function rewriteAimSearchForm(html: string, sourceFile: string) {
     const searchRef = relativeOutputReference(sourceFile, 'search.html');
     return html.replace(
         /<form\b(?=[^>]*\bid=(['"])search_form\1)[^>]*>[\s\S]*?<\/form>/i,
@@ -302,7 +302,7 @@ ${LOCAL_SEARCH_CLIENT_CORE_JS}
 }();
 `;
 
-export async function addLocalSearchSupport(stagingDir, downloadedFiles) {
+export async function addLocalSearchSupport(stagingDir: string, downloadedFiles: string[]) {
     const htmlFiles = downloadedFiles
         .filter((candidate) => candidate.endsWith('.html') && candidate !== 'search.html')
         .sort();

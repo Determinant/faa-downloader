@@ -4,6 +4,7 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { DatabaseSync } from 'node:sqlite';
+import { chartBook } from './pdf.ts';
 
 export const editions = [
     { date: '2026-09-03', expires: '2026-10-01', major: '2026-09-03', majorExpires: '2026-10-29', code: '2609', archive: '03_Sep_2026' },
@@ -24,34 +25,14 @@ const csv = (row: Record<string, string | number>) => Object.keys(row).join(',')
 // Tiny real PDFs, with printed page labels and optional Chart Supplement outlines.
 // They exercise the production PDF parser without gigabytes of FAA books.
 function book(start: string, end: string, supplement = false) {
-    const stream = (text: string) => `<< /Length ${Buffer.byteLength(text)} >>\nstream\n${text}endstream`;
     const text = (value: string, x: number, y: number) =>
         `BT /F1 7 Tf ${x} ${y} Td (${value.replaceAll('(', '\\(').replaceAll(')', '\\)')}) Tj ET\n`;
-    const page = (contents: number) => `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 405 612] /Resources << /Font << /F1 6 0 R >> >> /Contents ${contents} 0 R >>`;
-    const objects = [
-        `<< /Type /Catalog /Pages 2 0 R${supplement ? ' /Outlines 10 0 R' : ''} >>`,
-        '<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 >>',
-        page(7), page(8), page(9), '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
-        stream(text(`Effective: 0901Z ${coverDate(start)} to: 0901Z ${coverDate(end)}`, 20, 500) +
-            (supplement ? '' : text('L13', 197, 600) + text('HAYWARD EXEC (HWD)', 20, 300))),
-        stream(supplement ? text('174', 33, 582) : text('94', 197, 600) + text(`Approach ${start}`, 20, 300)),
-        stream(supplement ? text('Other section', 20, 300) : text('95', 197, 600)),
-        ...(supplement ? [
-            '<< /Type /Outlines /First 11 0 R /Last 12 0 R /Count 2 >>',
-            '<< /Title (SECTION 2: DIRECTORY) /Parent 10 0 R /Next 12 0 R /Dest [4 0 R /Fit] >>',
-            '<< /Title (SECTION 3: OTHER) /Parent 10 0 R /Prev 11 0 R /Dest [5 0 R /Fit] >>'
-        ] : [])
-    ];
-    let pdf = '%PDF-1.4\n';
-    const offsets = [0];
-    for (const [index, object] of objects.entries()) {
-        offsets.push(Buffer.byteLength(pdf));
-        pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
-    }
-    const xref = Buffer.byteLength(pdf);
-    pdf += `xref\n0 ${offsets.length}\n0000000000 65535 f \n`;
-    for (const offset of offsets.slice(1)) pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
-    return `${pdf}trailer\n<< /Size ${offsets.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+    return chartBook([
+        text(`Effective: 0901Z ${coverDate(start)} to: 0901Z ${coverDate(end)}`, 20, 500) +
+            (supplement ? '' : text('L13', 197, 600) + text('HAYWARD EXEC (HWD)', 20, 300)),
+        supplement ? text('174', 33, 582) : text('94', 197, 600) + text(`Approach ${start}`, 20, 300),
+        supplement ? text('Other section', 20, 300) : text('95', 197, 600)
+    ], supplement);
 }
 
 async function archive(root: string, filename: string, files: Record<string, string>) {

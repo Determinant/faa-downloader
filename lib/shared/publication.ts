@@ -7,7 +7,7 @@ export type Artifact = { file: string; bytes: number; sha256: string; jsonSha256
 const digest = (bytes: string | Uint8Array) => createHash('sha256').update(bytes).digest('hex');
 const jsonText = (value: unknown) => JSON.stringify(value);
 
-export function artifactIdentity(name: string, bytes: Uint8Array): Artifact {
+function artifactIdentity(name: string, bytes: Uint8Array): Artifact {
     if (!/^[\w.-]+\.[\w]+$/.test(name)) throw new Error(`Invalid artifact name: ${name}`);
     const sha256 = digest(bytes);
     return { file: name.replace(/(\.[^.]+)$/, `.${sha256}$1`), bytes: bytes.byteLength, sha256 };

@@ -5,7 +5,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { faaEffectiveDate, majorCycleEffectiveDate } from './lib/shared/faa-effective-date.ts';
-import { downloadFile } from './lib/shared/http-download.ts';
+import { downloadUserAgent, downloadFile } from './lib/shared/http-download.ts';
 import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { cachedPdfIndex } from './lib/charts/pdf-index-cache.ts';
 import { InvalidDownloadError } from './lib/shared/download-validation.ts';
@@ -141,7 +141,7 @@ async function indexSupplementBook(file: string, region: string) {
 async function loadIndex(options: Options, code: string, url: string): Promise<Buffer> {
     if (options.sourceXml) return fs.readFile(options.sourceXml);
     const file = path.resolve(options.output, 'supplements', `afd_${code}.xml`);
-    await downloadFile(url, file, { userAgent: 'faa-regs-supplement-builder/1.0', revalidate: true,
+    await downloadFile(url, file, { userAgent: downloadUserAgent('supplement'), revalidate: true,
         validate: async candidate => {
             const contents = (await fs.readFile(candidate)).toString('latin1');
             try { parseSupplementIndex(contents); }
