@@ -12,61 +12,101 @@
         <link rel="stylesheet" href="vendor/js-treeview.min.css"/>
         <script src="vendor/js-treeview.min.js"></script>
         <style>
-          body { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 1.2rem; color: #111827; }
+          body { margin: 0; font: 400 1rem/1.65 var(--font-ui, system-ui, sans-serif); }
           #layout { display: flex; min-height: 100vh; }
-          #sidebar { width: 320px; min-width: 320px; box-sizing: border-box; border-right: 1px solid #d1d5db; background: #f8fafc; padding: 0.8rem 0.9rem; overflow-y: auto; }
-          #main { flex: 1; min-width: 0; padding: 1rem 1.2rem; }
-          #meta { margin-bottom: 0.9rem; font-size: 1rem; color: #374151; line-height: 1.4; }
+          #sidebar { width: 320px; flex: none; border-right: 1px solid var(--rule); background: var(--surface-panel); padding: 1rem; overflow-y: auto; }
+          #main { flex: 1; min-width: 0; padding: clamp(1rem, 3vw, 2.25rem) clamp(1rem, 4vw, 3.5rem) 4rem; }
+          article { max-width: 54rem; margin: 0 auto; overflow-wrap: anywhere; color: var(--text-prose); }
+          #meta { margin-bottom: 1rem; color: var(--text-secondary); }
           #toc, #toc ul { list-style: none; margin: 0; padding: 0; }
           #toc li { margin: 0.25rem 0; }
-          #toc a { color: #0f4f9b; text-decoration: none; }
+          a { color: var(--text-action); }
+          #toc a { text-decoration: none; }
           #toc a:hover { text-decoration: underline; }
           .toc-part-title { font-weight: 700; }
-          .toc-subpart-title { margin-top: 0.45rem; margin-left: 0.65rem; font-weight: 600; color: #334155; }
-          .toc-subjgrp-title { margin-top: 0.2rem; margin-left: 1.25rem; font-style: italic; color: #475569; }
+          .toc-subpart-title { margin: 0.5rem 0 0 0.65rem; font-weight: 700; color: var(--text-secondary); }
+          .toc-subjgrp-title { margin: 0.25rem 0 0 1.25rem; font-style: italic; color: var(--text-muted); }
           .toc-section { margin-left: 1.25rem; }
           .toc-subjgrp-section { margin-left: 1.85rem; }
-          h1 { margin: 0.2rem 0 0.5rem 0; font-size: 1.65rem; }
-          h2 { margin: 1rem 0 0.45rem 0; font-size: 1.28rem; }
-          h3 { margin: 0.8rem 0 0.4rem 0; font-size: 1.12rem; }
-          h4 { margin: 0.7rem 0 0.35rem 0; font-size: 1.05rem; }
-          .meta-line { margin-bottom: 0.2rem; }
-          .authority { margin: 0.85rem 0; font-size: 1.1rem; color: #1f2937; }
-          .authority .label { font-weight: 700; }
-          .section { margin: 1rem 0 1.35rem 0; }
-          .section-title { margin: 0 0 0.35rem 0; font-size: 1.15rem; font-weight: 700; }
-          .p { margin: 0.3rem 0; line-height: 1.6; }
-          .note { margin: 0.6rem 0; padding: 0.55rem 0.7rem; border-left: 3px solid #cbd5e1; background: #f8fafc; }
-          .appendix { margin: 1rem 0; padding: 0.7rem 0.8rem; border: 1px solid #e5e7eb; border-radius: 6px; }
-          .x-small { font-size: 1.05rem; color: #4b5563; }
-          .extract { margin: 0.65rem 0 0.65rem 1rem; padding-left: 0.8rem; border-left: 2px solid #d1d5db; }
+          h1, h2, h3, h4, .section-title { color: var(--text-heading); line-height: 1.4; text-wrap: pretty; }
+          h1 { margin: 0 0 1rem; font-size: clamp(1.25rem, 2.5vw, 1.65rem); }
+          h2 { margin: 1.75rem 0 0.5rem; font-size: 1.25rem; color: var(--text-emphasis); }
+          h3 { margin: 1rem 0 0.4rem; font-size: 1.1rem; }
+          h4 { margin: 0.5rem 0; font-size: 1rem; }
+          article .heading-ref { display: block; }
+          article .heading-name { margin-top: 0.25rem; }
+          .heading-detail { display: inline-block; margin-left: 0.65em; padding-left: 0.65em; border-left: 1px solid var(--border-subtle); }
+          h1 .heading-name { text-wrap: balance; }
+          .authority { margin: 0.45rem 0; font-size: 0.875rem; color: var(--text-muted); }
+          .authority .label { color: var(--text-secondary); font-weight: 700; }
+          .section { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--rule); }
+          .section-title { margin-bottom: 0.75rem; font-size: 1.125rem; font-weight: 700; }
+          .section:target { border-color: var(--border-control); }
+          .section:target > .section-title { color: var(--text-emphasis); }
+          .p { margin: 0.6rem 0; }
+          .note, .appendix { margin: 1rem 0; padding: 0.75rem 1rem; background: var(--surface-panel); border-radius: 8px; }
+          .note { border-left: 3px solid var(--border-control); }
+          .note .p { margin: 0.25rem 0; }
+          .appendix { border: 1px solid var(--rule); }
+          .x-small { font-size: 0.8125rem; color: var(--text-muted); }
+          .extract { margin: 0.75rem 0 0.75rem 1rem; padding-left: 0.85rem; border-left: 2px solid var(--border-subtle); }
           .math { margin: 0.5rem 0; text-align: center; }
-          .cfr-table-wrap { max-width: 100%; overflow-x: auto; margin: 0.65rem 0; }
-          table { border-collapse: collapse; width: 100%; margin: 0.45rem 0; font-size: 1.1rem; }
-          caption { caption-side: top; text-align: left; font-weight: 700; margin-bottom: 0.25rem; }
-          th, td { border: 1px solid #cbd5e1; padding: 0.25rem 0.35rem; vertical-align: top; }
-          th { background: #f1f5f9; font-weight: 700; }
-          img { max-width: 100%; height: auto; display: block; margin: 0.65rem 0; }
-          .reg-tree-wrap { margin: 0.35em 0 0.95em 0; }
-          .reg-tree-toolbar { display: flex; gap: 0.45em; margin: 0 0 0.35em 0; }
-          .reg-tree-btn { border: 1px solid #cbd5e1; background: #f8fafc; color: #334155; border-radius: 4px; padding: 0.1em 0.5em; font-size: 0.78em; cursor: pointer; }
-          .reg-tree-btn:hover { background: #e2e8f0; }
-          .reg-tree-view { position: relative; margin-left: 0.15em; padding-left: 0.95em; }
-          .reg-tree-view::before { content: ''; position: absolute; left: 0.2em; top: 0.7em; bottom: 0.55em; border-left: 1px solid #cbd5e1; }
+          .cfr-table-wrap { max-width: 100%; overflow-x: auto; margin: 0.85rem 0; }
+          table { border-collapse: collapse; width: 100%; font-size: 0.9rem; line-height: 1.5; overflow-wrap: normal; }
+          caption { text-align: left; font-weight: 700; margin-bottom: 0.4rem; }
+          th, td { border: 1px solid var(--border-subtle); padding: 0.4rem 0.6rem; vertical-align: top; }
+          th { background: var(--surface-control); font-weight: 700; }
+          tbody tr:nth-child(even) { background: var(--surface-panel); }
+          img { max-width: 100%; height: auto; display: block; margin: 0.65rem 0; background: white; }
+          .reg-tree-wrap { margin: 0.5rem 0 1rem; }
+          .reg-tree-wrap:not(:has(.tree-child-leaves)) .reg-tree-toolbar { display: none; }
+          .reg-tree-view {
+            --tree-gutter: 2rem;
+            --tree-arm: 0.75rem;
+            --tree-offset: calc(var(--tree-arm) + var(--tree-gutter));
+            --tree-line: 1px solid var(--border-subtle);
+            padding-left: calc(var(--tree-offset) + 0.2rem);
+          }
+          :root[data-theme="dark"] .reg-tree-view { --tree-line: 1px solid var(--border-control); }
+          .section:not(:has(.tree-child-leaves)) .reg-tree-view { --tree-gutter: 0.35rem; }
           .reg-tree-view .hidden { display: none !important; visibility: hidden; }
-          .reg-tree-view .tree-leaf { position: relative; margin: 0.1em 0; }
-          .reg-tree-view > .tree-leaf::before { content: ''; position: absolute; left: -0.75em; top: 0.83em; width: 0.75em; border-top: 1px solid #cbd5e1; }
-          .reg-tree-view > .tree-leaf:last-child::after { content: ''; position: absolute; left: -0.75em; top: 0.84em; bottom: -0.4em; width: 1px; background: #fff; }
-          .reg-tree-view .tree-child-leaves { position: relative; margin-left: 1.2em; padding-left: 0.95em; }
-          .reg-tree-view .tree-child-leaves::before { content: ''; position: absolute; left: 0.2em; top: -0.2em; bottom: 0.55em; border-left: 1px solid #cbd5e1; }
-          .reg-tree-view .tree-child-leaves > .tree-leaf::before { content: ''; position: absolute; left: -0.75em; top: 0.83em; width: 0.75em; border-top: 1px solid #cbd5e1; }
-          .reg-tree-view .tree-child-leaves > .tree-leaf:last-child::after { content: ''; position: absolute; left: -0.75em; top: 0.84em; bottom: -0.4em; width: 1px; background: #fff; }
-          .reg-tree-view .tree-leaf .tree-leaf-content { position: relative; min-height: 1.35em; }
-          .reg-tree-view .tree-leaf .tree-expando { display: inline-flex; align-items: center; justify-content: center; position: absolute; left: 0; top: 0.5em; float: none; width: 0.95em; height: 0.95em; line-height: 1; padding: 0; font-size: 0.78em; background: #e2e8f0; border: 1px solid #cbd5e1; border-radius: 2px; color: #334155; box-sizing: border-box; text-align: center; }
-          .reg-tree-view .tree-leaf .tree-expando:hover { background: #cbd5e1; }
-          .reg-tree-view .tree-leaf .tree-leaf-text { float: none; display: block; margin-left: 1.45em; color: #111827; line-height: 1.45; white-space: normal; word-break: break-word; cursor: default; }
-          .reg-tree-view .tree-leaf .tree-leaf-text:hover { color: #111827; }
-          .reg-tree-view .tree-leaf .tree-leaf-text .reg-marker { font-weight: 700; }
+          .reg-tree-view .tree-child-leaves { margin-left: 0; padding-left: 2.25rem; }
+          /* Join at the center of the first line. Padding keeps adjacent vertical segments connected. */
+          .reg-tree-view .tree-leaf {
+            --row-gap: 0.55rem;
+            --join: calc(var(--row-gap) + 0.825rem);
+            position: relative; display: flow-root; padding-top: var(--row-gap);
+          }
+          .reg-tree-view > .tree-leaf:first-child { --row-gap: 0rem; }
+          .reg-tree-view .tree-leaf::before,
+          .reg-tree-view .tree-leaf:not(:last-child)::after {
+            content: ''; position: absolute; left: calc(-1 * var(--tree-offset));
+            border-left: var(--tree-line); box-sizing: border-box; pointer-events: none;
+          }
+          .reg-tree-view .tree-leaf::before {
+            top: 0; height: var(--join); width: calc(var(--tree-offset) - 0.35rem);
+            border-bottom: var(--tree-line);
+          }
+          .reg-tree-view > .tree-leaf:first-child::before { border-left: 0; }
+          .reg-tree-view > .tree-leaf:only-child::before { content: none; }
+          .reg-tree-view .tree-leaf:has(> .tree-child-leaves)::before { width: var(--tree-arm); }
+          /* Only siblings continue the vertical line past the elbow, including beside open subtrees. */
+          .reg-tree-view .tree-leaf:not(:last-child)::after { top: var(--join); bottom: 0; }
+          .reg-tree-view .tree-leaf-content { position: relative; }
+          .reg-tree-view .tree-leaf .tree-expando {
+            display: grid; place-items: center; left: calc(-1 * var(--tree-gutter)); top: 0.1rem; float: none;
+          }
+          .reg-tree-view .tree-leaf .tree-leaf-text { float: none; margin: 0; cursor: text; color: var(--text-prose); }
+          .reg-tree-view .tree-expando:not(.hidden) + .tree-leaf-text { cursor: pointer; }
+          /* TreeView expects the row text itself to receive the click. */
+          .reg-tree-view .tree-leaf-text > * { pointer-events: none; }
+          .reg-tree-view .reg-marker { color: var(--text-emphasis); font-weight: 700; }
+          @media (max-width: 520px) {
+            #main { padding: 16px max(14px, env(safe-area-inset-right)) calc(32px + env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+            .note, .appendix { padding: 0.6rem; }
+            .reg-tree-view { --tree-gutter: 1.75rem; --tree-arm: 0.5rem; }
+            .reg-tree-view .tree-child-leaves { padding-left: var(--tree-gutter); }
+          }
         </style>
       </head>
       <body>
@@ -102,176 +142,68 @@
               return (value || '').replace(/\s+/g, ' ').trim();
             }
 
-            function classLevel(node) {
-              if (!node || !node.className) return null;
-              var className = String(node.className);
-              var levelClass = className.match(/(?:^|\s)level-(\d+)(?:\s|$)/);
-              if (levelClass) {
-                var level = Number(levelClass[1]);
-                if (!isNaN(level) &amp;&amp; level &gt;= 1) return level;
-              }
-              var depth = className.match(/\bP-D(\d+)\b/);
-              if (depth) {
-                var depthLevel = Number(depth[1]);
-                if (!isNaN(depthLevel) &amp;&amp; depthLevel &gt;= 1) return depthLevel;
-              }
-              var pLevel = className.match(/\bP-L(\d+)\b/);
-              if (pLevel) {
-                var raw = Number(pLevel[1]);
-                if (!isNaN(raw) &amp;&amp; raw &gt;= 1) {
-                  if (raw === 2) return 1;
-                  if (raw === 1) return 2;
-                  return raw;
-                }
-              }
-              return null;
-            }
-
-            function splitMarker(text) {
-              var value = normalizeText(text);
-              if (!value) return { marker: '', body: '' };
-              var match = value.match(/^(\([A-Za-z0-9]+\)|[A-Za-z0-9]+[\.\)])(?=\s|[—-])/);
-              if (!match) return { marker: '', body: value };
-              return { marker: match[1], body: normalizeText(value.slice(match[1].length)) };
-            }
-
-            function levelFromText(text) {
-              var value = normalizeText(text);
-              if (!value) return null;
-
-              var paren = value.match(/^\(([A-Za-z0-9]+)\)(?:\s+|[—-]\s*|$)/);
-              if (paren) {
-                var token = paren[1];
-                var lower = token.toLowerCase();
-                if (/^\d+$/.test(token)) {
-                  var parenTail = normalizeText(value.slice(paren[0].length));
-                  if (token.length &gt;= 3 &amp;&amp; (/^\d/.test(parenTail) || /^\d{3}[-\s]\d{4}\b/.test(parenTail))) {
-                    return null;
-                  }
-                  return 2;
-                }
-                if (/^[ivxlcdm]+$/.test(lower)) return 3;
-                if (/^[A-Z]$/.test(token)) return 4;
-                if (/^[a-z]$/.test(token)) return 1;
-              }
-
-              var dot = value.match(/^([A-Za-z0-9]+)[\.\)](?:\s+|[—-]\s*|$)/);
-              if (dot) {
-                var dotToken = dot[1];
-                var dotLower = dotToken.toLowerCase();
-                if (/^\d+$/.test(dotToken)) return 2;
-                if (/^[ivxlcdm]+$/.test(dotLower)) return 3;
-                if (/^[A-Z]$/.test(dotToken)) return 4;
-                if (/^[a-z]$/.test(dotToken)) return 1;
-              }
-
-              return null;
-            }
-
+            // Only normalized source paragraphs have levels. Re-parsing
+            // display text here would turn rejected markers back into clauses.
             function paragraphLevel(node) {
-              var fromClass = classLevel(node);
-              if (fromClass !== null) return fromClass;
-              return levelFromText(node ? node.textContent : '');
+              var match = node.className.match(/(?:^|\s)level-(\d+)(?:\s|$)/);
+              return match ? Number(match[1]) : null;
             }
 
-            function buildTreeData(paragraphNodes, definitionMode) {
+            function buildTreeData(paragraphNodes) {
               var roots = [];
               var stack = [];
               var usedNodes = [];
-              var pendingLead = null;
-              var leadLevelShiftBase = null;
+              var levelShift = 0;
 
-              function isLeadParagraph(text) {
-                if (!text) return false;
-                // Treat unnumbered lines as potential chapeau/opening words
-                // for the following numbered block unless they are bracketed cites.
-                if (/^\[[^\]]+\]$/.test(text)) return false;
-                return true;
-              }
-
-              paragraphNodes.forEach(function (pNode) {
-                var rawText = normalizeText(pNode.textContent);
-                if (!rawText) return;
-
-                var level = paragraphLevel(pNode);
-                if (level === null) {
-                  if (isLeadParagraph(rawText)) {
-                    pendingLead = { text: rawText, node: pNode };
-                    leadLevelShiftBase = null;
-                  } else {
-                    pendingLead = null;
-                    leadLevelShiftBase = null;
-                  }
-                  return;
-                }
-
-                var definitionTerm = pNode.getAttribute('data-definition-term');
-                if (definitionTerm) {
-                  // Keep an unnumbered introduction visible above the terms;
-                  // it must not collapse the entire definition list into one item.
-                  pendingLead = null;
-                  if (level === 1) leadLevelShiftBase = null;
-                }
-
-                if (pendingLead) {
-                  var leadNode = {
-                    name: pendingLead.text,
-                    marker: '',
-                    text: pendingLead.text,
-                    level: 1,
-                    expanded: false,
-                    children: []
-                  };
-                  roots.push(leadNode);
-                  stack.length = 0;
-                  stack[0] = leadNode;
-                  usedNodes.push(pendingLead.node);
-                  leadLevelShiftBase = level || 1;
-                  pendingLead = null;
-                }
-
-                if (leadLevelShiftBase !== null) {
-                  if (level &lt; leadLevelShiftBase) {
-                    leadLevelShiftBase = null;
-                  } else {
-                    level += definitionMode ? 2 - leadLevelShiftBase : 1;
-                  }
-                }
-
-                while (level &gt; 1 &amp;&amp; !stack[level - 2]) {
-                  level -= 1;
-                }
-
-                var markerInfo = definitionTerm
-                  ? { marker: definitionTerm, body: normalizeText(rawText.slice(definitionTerm.length)) }
-                  : splitMarker(rawText);
-                var node = {
-                  name: rawText,
-                  marker: markerInfo.marker,
-                  text: markerInfo.body,
+              function appendItem(name, marker, level) {
+                level = Math.max(1, Math.min(level, stack.length + 1));
+                var item = {
+                  name: name,
+                  marker: marker,
+                  text: normalizeText(name.slice(marker.length)),
                   level: level,
                   expanded: false,
                   children: []
                 };
+                stack.length = level - 1;
+                var siblings = stack.length ? stack[stack.length - 1].children : roots;
+                siblings.push(item);
+                stack.push(item);
+              }
 
-                if (level === 1 || !stack[level - 2]) {
-                  roots.push(node);
-                  stack.length = 0;
-                  stack[0] = node;
-                  usedNodes.push(pNode);
-                  return;
+              paragraphNodes.forEach(function (pNode, index) {
+                var level = paragraphLevel(pNode);
+                if (level === null) return;
+                var rawText = normalizeText(pNode.textContent);
+                if (!rawText) return;
+
+                var term = pNode.getAttribute('data-definition-term');
+                var markers = term ? [term] : (pNode.getAttribute('data-markers') || '').split(' ');
+                var firstLevel = level - markers.length + 1;
+
+                // Only opening prose can introduce a list. A continuation
+                // between numbered clauses must not reparent later siblings.
+                var lead = paragraphNodes[index - 1];
+                if (!usedNodes.length &amp;&amp; !term &amp;&amp; lead &amp;&amp; lead.nextElementSibling === pNode) {
+                  var intro = normalizeText(lead.textContent);
+                  if (intro &amp;&amp; !/^\[[^\]]+\]$/.test(intro)) {
+                    appendItem(intro, '', 1);
+                    usedNodes.push({ paragraph: lead, markers: [''] });
+                    levelShift = 2 - firstLevel;
+                  }
                 }
 
-                stack[level - 2].children.push(node);
-                stack[level - 1] = node;
-                stack.length = level;
-                usedNodes.push(pNode);
+                // (a)(1) introduces both (a) and its first child. A later
+                // (2) belongs beside (1), not under the preceding letter.
+                markers.forEach(function (marker, offset) {
+                  var name = offset === markers.length - 1 ? rawText : marker;
+                  appendItem(name, marker, firstLevel + offset + levelShift);
+                  rawText = normalizeText(rawText.slice(marker.length));
+                });
+                usedNodes.push({ paragraph: pNode, markers: markers });
               });
 
-              return {
-                nodes: roots,
-                usedNodes: usedNodes
-              };
+              return { nodes: roots, usedNodes: usedNodes };
             }
 
             function collectSectionParagraphGroups(section) {
@@ -280,7 +212,7 @@
               // a table or note must not detach subsequent clauses from a parent.
               if (!section.querySelector('[data-definition-term]')) {
                 return [Array.prototype.filter.call(section.children, function (child) {
-                  return child.classList.contains('p') || child.classList.contains('P');
+                  return child.classList.contains('p') &amp;&amp; !child.classList.contains('x-small');
                 })];
               }
               var groups = [];
@@ -292,7 +224,7 @@
               }
               Array.prototype.forEach.call(section.childNodes, function (child) {
                 if (child.nodeType !== 1) return;
-                var paragraph = child.classList &amp;&amp; (child.classList.contains('p') || child.classList.contains('P'));
+                var paragraph = child.classList.contains('p') &amp;&amp; !child.classList.contains('x-small');
                 if (!paragraph) {
                   flush();
                   lead = null;
@@ -319,39 +251,35 @@
               return { section_no: match[1], subject: normalizeText(match[2]) };
             }
 
-            function decorateTreeMarkers(treeHost) {
-              var rows = treeHost.querySelectorAll('.tree-leaf-content');
-              Array.prototype.forEach.call(rows, function (row) {
-                var textNode = row.querySelector('.tree-leaf-text');
-                if (!textNode) return;
-
-                var dataText = row.getAttribute('data-item') || '{}';
-                var item = null;
-                try {
-                  item = JSON.parse(dataText);
-                } catch (err) {
-                  return;
+            // A label may span inline elements such as an italic digit. Move the
+            // original nodes so italics, footnote numbers and images survive.
+            function takeMarker(paragraph, marker) {
+              var label = document.createElement('span');
+              label.className = 'reg-marker';
+              var first = paragraph.firstChild;
+              if (first.nodeType === 3 &amp;&amp; first.data.trimStart().startsWith(marker)) {
+                label.textContent = marker;
+                first.data = first.data.trimStart().slice(marker.length);
+                return label;
+              }
+              var remaining = marker.replace(/\s/g, '').length;
+              var texts = document.createTreeWalker(paragraph, NodeFilter.SHOW_TEXT);
+              for (var node = texts.nextNode(); node; node = texts.nextNode()) {
+                for (var i = 0; i &lt; node.length; i++) {
+                  if (/\s/.test(node.data[i])) continue;
+                  remaining--;
+                  if (remaining > 0) continue;
+                  var range = document.createRange();
+                  range.setStart(paragraph, 0);
+                  range.setEnd(node, i + 1);
+                  label.appendChild(range.extractContents());
+                  return label;
                 }
-                if (!item || !item.marker) return;
-
-                while (textNode.firstChild) {
-                  textNode.removeChild(textNode.firstChild);
-                }
-
-                var marker = document.createElement('span');
-                marker.className = 'reg-marker';
-                marker.textContent = item.marker;
-                textNode.appendChild(marker);
-
-                var remainder = item.name.slice(item.marker.length);
-                if (remainder) {
-                  textNode.appendChild(document.createTextNode(remainder));
-                }
-              });
+              }
             }
 
             function renderTreeForParagraphs(section, index, allParagraphs) {
-              var treeBuilt = buildTreeData(allParagraphs, !!section.querySelector('[data-definition-term]'));
+              var treeBuilt = buildTreeData(allParagraphs);
               var treeData = treeBuilt.nodes;
               var usedNodes = treeBuilt.usedNodes;
               if (treeData.length === 0 || usedNodes.length === 0) return;
@@ -394,15 +322,33 @@
               treeHost.id = treeId;
               wrapper.appendChild(treeHost);
 
-              section.insertBefore(wrapper, usedNodes[0]);
+              section.insertBefore(wrapper, usedNodes[0].paragraph);
+              var tree = new TreeView(treeData, treeId);
 
-              usedNodes.forEach(function (node) {
-                if (node.parentNode) node.parentNode.removeChild(node);
+              // TreeView emits leaves in source order. Keep intervening
+              // tables, notes and continuation prose at their original break,
+              // before the next clause, without making them tree parents.
+              var leaves = treeHost.querySelectorAll('.tree-leaf');
+              var leafIndex = 0;
+              usedNodes.forEach(function (entry, index) {
+                var paragraph = entry.paragraph;
+                var next = usedNodes[index + 1];
+                var leaf = leaves[leafIndex + entry.markers.length - 1];
+                var children = leaf.children[1] || null;
+                while (next &amp;&amp; paragraph.nextSibling &amp;&amp; paragraph.nextSibling !== next.paragraph) {
+                  leaf.insertBefore(paragraph.nextSibling, children);
+                }
+                paragraph.remove();
+                var text;
+                entry.markers.forEach(function (marker) {
+                  text = leaves[leafIndex++].querySelector('.tree-leaf-text');
+                  text.replaceChildren();
+                  if (marker) text.appendChild(takeMarker(paragraph, marker));
+                });
+                while (paragraph.firstChild) text.appendChild(paragraph.firstChild);
               });
 
-              var tree = new TreeView(treeData, treeId);
               tree.collapseAll();
-              decorateTreeMarkers(treeHost);
 
               expandBtn.addEventListener('click', function () {
                 tree.expandAll();
@@ -443,15 +389,64 @@
     <xsl:value-of select="translate(normalize-space($sect), '§ &#x2009;', '')"/>
   </xsl:template>
 
+  <!-- The citation is often present in both EAR and HD. Keep the source
+       string intact and let the displayed citation come from HD when possible. -->
+  <xsl:template name="labelled-heading">
+    <xsl:variable name="ear" select="normalize-space(EAR)"/>
+    <xsl:variable name="hd" select="normalize-space(HD)"/>
+    <xsl:variable name="prefix" select="normalize-space(substring-before($hd, '—'))"/>
+    <xsl:variable name="label">
+      <xsl:choose>
+        <xsl:when test="self::PART and (starts-with($ear, 'Pt. ') or starts-with($ear, 'Part '))">PART <xsl:value-of select="substring-after($ear, ' ')"/></xsl:when>
+        <xsl:otherwise><xsl:value-of select="$ear"/></xsl:otherwise>
+      </xsl:choose>
+    </xsl:variable>
+    <xsl:variable name="subpart" select="substring-after($prefix, 'Subpart ')"/>
+    <xsl:variable name="split" select="string($prefix) and normalize-space(substring-after($hd, '—')) and
+      ($prefix = $label or (self::PART and translate($prefix, 'part', 'PART') = $label) or
+       (self::SUBPART and starts-with($prefix, 'Subpart ') and $subpart and
+       not(translate($subpart, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', ''))))"/>
+    <xsl:variable name="duplicate" select="$hd = $ear or $hd = $label or $hd = concat($label, ' [Reserved]') or
+      (starts-with($ear, 'Appendixes ') and translate($hd, '— ', '-') = concat(translate($ear, ' ', ''), '[Reserved]'))"/>
+    <xsl:choose>
+      <xsl:when test="not($hd) and not(@AGENCY)"><xsl:value-of select="$ear"/></xsl:when>
+      <xsl:when test="self::SUBPART and not($split)"><xsl:value-of select="$hd"/></xsl:when>
+      <xsl:when test="$duplicate and not(@AGENCY)">
+        <span hidden="hidden"><xsl:value-of select="$ear"/><xsl:text> — </xsl:text></span>
+        <xsl:value-of select="$hd"/>
+      </xsl:when>
+      <xsl:otherwise>
+        <span class="heading-ref">
+          <xsl:if test="@AGENCY">
+            <span class="heading-agency"><xsl:value-of select="@AGENCY"/></span>
+            <xsl:text> </xsl:text><span hidden="hidden"><xsl:text>— </xsl:text></span>
+            <xsl:value-of select="@CFR-TITLE"/><xsl:text> CFR </xsl:text>
+          </xsl:if>
+          <xsl:if test="not(self::SUBPART)">
+            <span>
+              <xsl:if test="$split or $duplicate"><xsl:attribute name="hidden">hidden</xsl:attribute></xsl:if>
+              <xsl:value-of select="$ear"/>
+            </span>
+            <xsl:if test="$hd"><span hidden="hidden"><xsl:text> — </xsl:text></span></xsl:if>
+          </xsl:if>
+          <xsl:if test="$split">
+            <xsl:value-of select="substring-before($hd, '—')"/>
+            <span class="heading-break">—</span>
+          </xsl:if>
+        </span>
+        <span class="heading-name">
+          <xsl:choose>
+            <xsl:when test="$split"><xsl:value-of select="substring-after($hd, '—')"/></xsl:when>
+            <xsl:otherwise><xsl:value-of select="$hd"/></xsl:otherwise>
+          </xsl:choose>
+        </span>
+      </xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
+
   <xsl:template match="PART" mode="toc">
     <li>
-      <div class="toc-part-title">
-        <xsl:value-of select="normalize-space(EAR)"/>
-        <xsl:if test="normalize-space(HD)">
-          <xsl:text> — </xsl:text>
-          <xsl:value-of select="normalize-space(HD)"/>
-        </xsl:if>
-      </div>
+      <div class="toc-part-title"><xsl:call-template name="labelled-heading"/></div>
       <ul>
         <xsl:apply-templates select="CONTENTS" mode="toc"/>
       </ul>
@@ -478,9 +473,7 @@
     </xsl:for-each>
 
     <xsl:for-each select="SUBPART">
-      <li class="toc-subpart-title">
-        <xsl:value-of select="normalize-space(HD)"/>
-      </li>
+      <li class="toc-subpart-title"><xsl:call-template name="labelled-heading"/></li>
       <xsl:for-each select="SECTNO">
         <li class="toc-section">
           <a>
@@ -526,21 +519,7 @@
 
   <xsl:template match="PART" mode="content">
     <article>
-      <h1>
-        <xsl:choose>
-          <xsl:when test="@AGENCY">
-            <xsl:value-of select="@AGENCY"/>
-            <xsl:text> — </xsl:text>
-            <xsl:value-of select="@CFR-TITLE"/>
-            <xsl:text> CFR </xsl:text>
-          </xsl:when>
-        </xsl:choose>
-        <xsl:value-of select="normalize-space(EAR)"/>
-        <xsl:if test="normalize-space(HD)">
-          <xsl:text> — </xsl:text>
-          <xsl:value-of select="normalize-space(HD)"/>
-        </xsl:if>
-      </h1>
+      <h1><xsl:call-template name="labelled-heading"/></h1>
       <xsl:if test="@SOURCE-DESCRIPTION">
         <div class="authority"><xsl:value-of select="@SOURCE-DESCRIPTION"/></div>
       </xsl:if>
@@ -567,7 +546,7 @@
 
   <xsl:template match="SUBPART" mode="content">
     <section>
-      <h2><xsl:value-of select="normalize-space(HD)"/></h2>
+      <h2><xsl:call-template name="labelled-heading"/></h2>
       <xsl:apply-templates select="AUTH | SOURCE | EDNOTE | EFFDNOT | NOTE | APPRO | SUBJGRP | SECTION | APPENDIX" mode="content"/>
     </section>
   </xsl:template>
@@ -605,6 +584,9 @@
       <xsl:if test="@DEFINITION-TERM">
         <xsl:attribute name="data-definition-term"><xsl:value-of select="@DEFINITION-TERM"/></xsl:attribute>
       </xsl:if>
+      <xsl:if test="@MARKERS">
+        <xsl:attribute name="data-markers"><xsl:value-of select="@MARKERS"/></xsl:attribute>
+      </xsl:if>
       <xsl:if test="@LEVEL">
         <xsl:attribute name="class">
           <xsl:text>p level-</xsl:text>
@@ -615,7 +597,7 @@
     </p>
   </xsl:template>
 
-  <xsl:template match="NOTE | EDNOTE | EFFDNOT | APPRO" mode="content">
+  <xsl:template match="NOTE | EDNOTE | EFFDNOT | APPRO | FTNT" mode="content">
     <div class="note">
       <div class="x-small"><strong><xsl:value-of select="normalize-space(HED)"/></strong></div>
       <xsl:apply-templates select="node()[not(self::HED)]" mode="content"/>
@@ -624,13 +606,7 @@
 
   <xsl:template match="APPENDIX" mode="content">
     <section class="appendix">
-      <h4>
-        <xsl:value-of select="normalize-space(EAR)"/>
-        <xsl:if test="normalize-space(HD)">
-          <xsl:text> — </xsl:text>
-          <xsl:value-of select="normalize-space(HD)"/>
-        </xsl:if>
-      </h4>
+      <h4><xsl:call-template name="labelled-heading"/></h4>
       <xsl:apply-templates select="node()[not(self::EAR or self::HD)]" mode="content"/>
     </section>
   </xsl:template>
@@ -660,7 +636,39 @@
   </xsl:template>
 
   <xsl:template match="HD1" mode="content">
-    <h2><xsl:apply-templates mode="content"/></h2>
+    <!-- Only split recognized appendix references. A dash in a term or in
+         the title itself remains part of the name, even after a figure ID. -->
+    <xsl:variable name="ref" select="normalize-space(substring-before(., '—'))"/>
+    <xsl:variable name="id" select="substring-after($ref, ' ')"/>
+    <xsl:variable name="title" select="substring-after(., '—')"/>
+    <xsl:variable name="attachment" select="starts-with($ref, 'Attachment ') and
+      number(substring-before($id, ' to Appendix ')) and number(substring-after($id, ' to Part '))"/>
+    <xsl:variable name="table" select="starts-with($ref, 'Table ') and number($id)"/>
+    <xsl:variable name="section" select="starts-with($ref, 'Section ') and $id and not(translate($id, 'IVXLCDM', ''))"/>
+    <xsl:variable name="figure" select="normalize-space(substring-before($title, '—'))"/>
+    <xsl:variable name="hasFigure" select="$attachment and starts-with($figure, 'Figure ') and
+      not(translate(substring-after($figure, 'Figure '), 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789', '')) and
+      normalize-space(substring-after($title, '—'))"/>
+    <h2>
+      <xsl:choose>
+        <xsl:when test="not(*) and normalize-space($title) and ($attachment or $table or $section)">
+          <span class="heading-ref">
+            <xsl:value-of select="substring-before(., '—')"/><span class="heading-break">—</span>
+            <xsl:if test="$hasFigure">
+              <span class="heading-detail"><xsl:value-of select="substring-before($title, '—')"/></span>
+              <span class="heading-break">—</span>
+            </xsl:if>
+          </span>
+          <span class="heading-name">
+            <xsl:choose>
+              <xsl:when test="$hasFigure"><xsl:value-of select="substring-after($title, '—')"/></xsl:when>
+              <xsl:otherwise><xsl:value-of select="$title"/></xsl:otherwise>
+            </xsl:choose>
+          </span>
+        </xsl:when>
+        <xsl:otherwise><xsl:apply-templates mode="content"/></xsl:otherwise>
+      </xsl:choose>
+    </h2>
   </xsl:template>
 
   <xsl:template match="HD2" mode="content">
@@ -708,7 +716,7 @@
     </img>
   </xsl:template>
 
-  <xsl:template match="I | em" mode="content">
+  <xsl:template match="I | em | E[@T='03']" mode="content">
     <em><xsl:apply-templates mode="content"/></em>
   </xsl:template>
 

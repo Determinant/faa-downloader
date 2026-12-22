@@ -23,8 +23,9 @@ export const KEEP_PART_NUMBERS = new Set([
 
 const SOURCE_TYPES = new Set(['ecfr', 'annual']);
 const VALUE_OPTIONS = new Set([
-    '--source', '--date', '--supplement-date', '--year', '--vols', '--title', '--chapter',
-    '--source-xml', '--ntsb-xml', '--tsa-xml', '--combined', '--far', '--html', '--xsl', '--parts-dir'
+    '--source', '--date', '--year', '--vols', '--title', '--chapter',
+    '--source-xml', '--ntsb-xml', '--tsa-xml', '--combined', '--far', '--html', '--xsl', '--parts-dir',
+    '--graphics-zip', '--release-dir', '--supplement-date'
 ]);
 const FLAG_OPTIONS = new Set([
     '--help', '--no-supplements'
@@ -71,6 +72,7 @@ export function validateCliArgs(args) {
         if (!VALUE_OPTIONS.has(key)) {
             throw new Error(`Unknown option: ${key}`);
         }
+        if (!args[key].trim()) throw new Error(`${key} requires a value`);
     }
 }
 

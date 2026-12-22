@@ -14,6 +14,11 @@ import { extractPartEntries } from '../lib/xml-index.ts';
 
 const execFileAsync = promisify(execFile);
 const repository = new URL('../', import.meta.url).pathname;
+function headingLines(element) {
+    const copy = element.cloneNode(true);
+    copy.querySelectorAll('[hidden], .heading-break').forEach(node => node.remove());
+    return [...copy.children].map(node => node.textContent.trim());
+}
 const fixtures = [
     { part: '61', section: '61.1', heading: 'Certification', subject: 'Applicability', text: 'Pilot certification fixture.', volume: '1' },
     { part: '830', section: '830.5', heading: 'Accident reporting', subject: 'Immediate notification', text: 'Accident notification fixture.', volume: '7' },
@@ -43,6 +48,12 @@ function selected(args: string[] = []) {
     validateCliArgs(parsed);
     return selectFarSupplements(parsed, 14, 'I');
 }
+
+test('empty FAR paths cannot silently fall back to downloads or the working directory', () => {
+    for (const option of ['--source-xml', '--graphics-zip', '--release-dir']) {
+        assert.throws(() => validateCliArgs(parseCliArgs([option + '='])), /requires a value/);
+    }
+});
 
 test('default supplements match ASA FAR/AIM and local builds cannot silently fetch or omit them', () => {
     assert.deepEqual(selected().map(source => source.part), ['830', '1552']);
@@ -131,15 +142,21 @@ for (const sourceType of ['ecfr', 'annual']) {
         t.after(() => dom.window.close());
         const document = dom.window.document;
         const payload = JSON.parse(document.getElementById('partPayload').textContent);
+        assert.deepEqual(headingLines(document.querySelector('.toc-part-title a')), ['PART 61', 'Certification']);
+        assert.deepEqual(headingLines(document.querySelector('.toc-subpart-title')), ['Subpart A', 'General']);
         for (const [index, agency] of ['NTSB', 'TSA'].entries()) {
             const fixture = fixtures[index + 1];
             const label = `${agency} — 49 CFR Part ${fixture.part}`;
             const nav = document.querySelector(`.toc-part-title a[href*="part-${fixture.part}.html"]`);
             assert.match(nav.textContent, new RegExp(label));
+            const expected = [`${agency} 49 CFR PART ${fixture.part}`, fixture.heading];
+            assert.deepEqual(headingLines(nav), expected);
             const href = new URL(nav.getAttribute('href'), 'https://example.test/');
             assert.ok(worker.includes(href.pathname.slice(1)), 'part is precached');
             const page = new JSDOM(await fs.readFile(path.join(output, href.pathname), 'utf8'));
             assert.match(page.window.document.querySelector('article h1').textContent, new RegExp(`${agency} — 49 CFR`));
+            assert.deepEqual(headingLines(page.window.document.querySelector('article h1')), expected);
+            assert.deepEqual(headingLines(page.window.document.querySelector('article h2')), ['Subpart A', 'General']);
             assert.match(page.window.document.querySelector('#meta').textContent, /Title 49/);
             assert.ok(page.window.document.getElementById(`seqnum${fixture.section}`));
             page.window.close();
@@ -148,6 +165,8 @@ for (const sourceType of ['ecfr', 'annual']) {
             input.value = `${agency} ${fixture.part}`;
             input.dispatchEvent(new dom.window.Event('input'));
             await new Promise(resolve => dom.window.setTimeout(resolve, 150));
+            assert.equal(document.querySelector('.search-result-context').textContent,
+                `${agency} 49 CFR Part ${fixture.part} · ${fixture.heading} · Subpart A · General`);
             assert.match(document.querySelector('.search-result-title')?.textContent || '', new RegExp(fixture.section.replace('.', '\\.')));
             assert.equal(await fs.readFile(path.join(output, 'sources', FAR_SUPPLEMENTS[index].filename), 'utf8'), await fs.readFile(files[index + 1], 'utf8'));
         }

@@ -64,6 +64,73 @@ for (const [partIndex, sectionNumber, count] of [[0, '830.2', 9], [1, '1552.3', 
     });
 }
 
+test('only citation separators become line breaks in headings', async t => {
+    const { window } = await render(`<ROOT><PART><EAR>Pt. 91</EAR><HD>PART 91—First—Second</HD>
+        <SUBPART><HD>Subpart AA—Operations—Exceptions</HD>
+          <SECTION><SECTNO>§ 91.1</SECTNO><SUBJECT>Airplane—eligibility.</SUBJECT><P>Text—unchanged.</P></SECTION>
+        </SUBPART>
+        <SUBPART><HD>Subparts B—C [Reserved]</HD></SUBPART>
+        <APPENDIX><EAR>Appendix A to Part 91</EAR><HD>Appendix A to Part 91—Category II—Equipment</HD>
+          <HD1>Attachment 4 to Appendix A to Part 91—Figure A4E—Sample Statement—Certificate</HD1>
+          <HD1>Section I—Test requirements</HD1><HD1>Table 1—Limitations</HD1>
+          <HD1>Section 9. Automatic Dependent Surveillance—Broadcast Out</HD1>
+        </APPENDIX>
+        <APPENDIX><EAR>Appendixes B - C</EAR><HD>Appendixes B—C [Reserved]</HD></APPENDIX>
+        </PART></ROOT>`, t);
+    const article = window.document.querySelector('article');
+    const visible = article.cloneNode(true);
+    visible.querySelectorAll('[hidden], .heading-break').forEach(node => node.remove());
+    assert.equal(article.querySelector('h1').textContent, 'Pt. 91 — PART 91—First—Second');
+    assert.equal(visible.querySelector('h1 .heading-ref').textContent, 'PART 91');
+    assert.equal(visible.querySelector('h1 .heading-name').textContent, 'First—Second');
+    assert.equal(visible.querySelector('h2 .heading-name').textContent, 'Operations—Exceptions');
+    assert.equal(visible.querySelectorAll('h2')[1].textContent, 'Subparts B—C [Reserved]');
+    assert.equal(visible.querySelector('h4 .heading-name').textContent, 'Category II—Equipment');
+    assert.equal(visible.querySelectorAll('h4')[1].textContent, 'Appendixes B—C [Reserved]');
+    const [attachment, section, table, term] = visible.querySelectorAll('.appendix h2');
+    assert.equal(attachment.querySelector('.heading-detail').textContent, 'Figure A4E');
+    assert.equal(attachment.querySelector('.heading-name').textContent, 'Sample Statement—Certificate');
+    assert.equal(section.querySelector('.heading-ref').textContent, 'Section I');
+    assert.equal(table.querySelector('.heading-ref').textContent, 'Table 1');
+    assert.equal(term.textContent, 'Section 9. Automatic Dependent Surveillance—Broadcast Out');
+    assert.equal(visible.querySelector('.section-title').textContent, '§ 91.1 Airplane—eligibility.');
+    assert.equal(visible.querySelector('.p').textContent, 'Text—unchanged.');
+});
+
+test('tree branches end at the last sibling and keep expandable and plain markers aligned', async t => {
+    const xml = filterFarXmlByKeepParts(`<ROOT><PART><EAR>Pt. 61</EAR><SECTION>
+        <SECTNO>§ 61.1</SECTNO><SUBJECT>Applicability.</SUBJECT>
+        <P>(a) First.</P><P>(1) Nested.</P><P>(i) Detail.</P>
+        <P>(2) Another item.</P><P>(b) Second.</P>
+        </SECTION></PART></ROOT>`);
+    const { window } = await render(xml, t);
+    const tree = window.document.querySelector('.reg-tree-view');
+    const style = node => window.getComputedStyle(node);
+    // jsdom exposes the generated CSS rules but does not render pseudo-elements.
+    const rules = [...window.document.styleSheets].flatMap(sheet => [...sheet.cssRules]);
+    const hasConnector = (leaf, pseudo, border) => rules.some(rule =>
+        rule.style?.getPropertyValue(border) && rule.selectorText?.split(',').some(selector =>
+            selector.endsWith(pseudo) && leaf.matches(selector.slice(0, -pseudo.length).trim())));
+    const checkAlignment = () => {
+        for (const group of [tree, tree.querySelector('.tree-child-leaves')]) {
+            const [expandable, plain] = group.querySelectorAll(':scope > .tree-leaf > .tree-leaf-content');
+            assert.ok(hasConnector(expandable.parentElement, '::before', 'border-bottom'));
+            assert.ok(hasConnector(plain.parentElement, '::before', 'border-bottom'));
+            assert.ok(hasConnector(expandable.parentElement, '::after', 'border-left'));
+            assert.ok(!hasConnector(plain.parentElement, '::after', 'border-left'));
+            const control = expandable.querySelector('.tree-expando:not(.hidden)');
+            assert.ok(plain.querySelector('.tree-expando.hidden'));
+            assert.equal(style(control).position, 'absolute');
+            assert.match(style(control).left, /^(?:calc\()?-[0-9]/, 'control sits left of the marker');
+            assert.equal(style(expandable.querySelector('.tree-leaf-text')).marginLeft,
+                style(plain.querySelector('.tree-leaf-text')).marginLeft);
+        }
+    };
+    checkAlignment();
+    window.document.querySelector('.reg-tree-btn').click();
+    checkAlignment();
+});
+
 test('annual definitions nest under their numbered introduction and resume the enclosing list', async t => {
     const xml = filterFarXmlByKeepParts(`<ROOT><PART><EAR>Pt. 61</EAR><SECTION>
         <SECTNO>§ 61.1</SECTNO><SUBJECT>Applicability and definitions.</SUBJECT>
@@ -227,16 +294,121 @@ test('an unmarked list between definitions keeps its numbered clauses as sibling
     assert.ok(roots[1].children.every(node => node.children.length === 0));
 });
 
-test('numbered trees across tables and notes match the generator before the supplements were added', async t => {
+test('NTSB footnotes and amendment links never become parents of operative clauses', async t => {
+    const xml = normalizeFarSupplement(`<DIV5 TYPE="PART" N="830"><HEAD>PART 830</HEAD>
+        <DIV8 TYPE="SECTION" N="830.5"><HEAD>§ 830.5 Notification.</HEAD>
+          <P>Notify the office<SU>1</SU> when:</P><FTNT><P><SU>1</SU> Contact information.</P></FTNT>
+          <P>(a) Incidents:</P><P>(1) An incident.</P><P>(b) Overdue aircraft.</P>
+        </DIV8>
+        <DIV8 TYPE="SECTION" N="830.15"><HEAD>§ 830.15 Reports.</HEAD>
+          <XREF>Link to an amendment.</XREF><P>(a) Reports.<SU>2</SU></P>
+          <FTNT><P><SU>2</SU> Forms are available.</P></FTNT>
+          <P>(b) Statement.</P><P>(c) Where to file.</P>
+        </DIV8></DIV5>`, FAR_SUPPLEMENTS[0], { sourceType: 'ecfr', date: '2026-12-14', year: null });
+    const dom = await render(xml, t);
+    const trees = JSON.parse(JSON.stringify(dom.window.__FAR_TREE_JSON));
+    assert.deepEqual(trees.map(tree => tree.nodes.map(node => node.marker)), [['(a)', '(b)'], ['(a)', '(b)', '(c)']]);
+    assert.equal(trees[0].nodes[0].children[0].marker, '(1)');
+    const items = dom.window.document.querySelectorAll('.tree-leaf-text, .note p');
+    assert.equal(dom.window.document.querySelector('.tree-leaf-text sup').textContent, '2');
+    assert.deepEqual([...items].map(item => item.textContent.trim()), [
+        '1 Contact information.', '(a) Incidents:', '(1) An incident.', '(b) Overdue aircraft.',
+        '(a) Reports.2', '2 Forms are available.', '(b) Statement.', '(c) Where to file.'
+    ]);
+});
+
+test('compound markers create distinct parents, including across a return from a Roman list', async t => {
+    const xml = filterFarXmlByKeepParts(`<ROOT><PART><EAR>Pt. 91</EAR><SECTION>
+        <SECTNO>§ 91.146</SECTNO>
+        <P>(g) Previous.</P><P>(h)(1) First.</P><P>(2)(i) Nested.</P><P>(ii) Also nested.</P>
+        <P>(i) (1) Resume.</P><P>(2) Second.</P><P>(j). Final.</P>
+        </SECTION></PART></ROOT>`);
+    assert.equal(filterFarXmlByKeepParts(xml), xml);
+    const dom = await render(xml, t);
+    const roots = JSON.parse(JSON.stringify(dom.window.__FAR_TREE_JSON[0].nodes));
+    assert.deepEqual(roots.map(n => n.marker), ['(g)', '(h)', '(i)', '(j)']);
+    assert.deepEqual(roots[1].children.map(n => n.marker), ['(1)', '(2)']);
+    assert.deepEqual(roots[1].children[1].children.map(n => n.name), ['(i) Nested.', '(ii) Also nested.']);
+    assert.deepEqual(roots[2].children.map(n => n.name), ['(1) Resume.', '(2) Second.']);
+    assert.equal(roots[3].name, '(j). Final.');
+});
+
+test('italic numbers and Romans use levels five and six and return to ordinary siblings', async t => {
+    const xml = filterFarXmlByKeepParts(`<ROOT><PART><EAR>Pt. 91</EAR><SECTION>
+        <SECTNO>§ 91.107</SECTNO>
+        <P>(h) Requirements:</P><P>(1) Labels:</P><P>(i) First:</P><P>(A) One:</P>
+        <P>(<I>1</I>) First label:</P><P>(<I>i</I>) Text.</P><P>(<E T="03">ii</E>) More.</P>
+        <P>(<E T="03">2</E>) Second label.</P><P>(B) Two.</P><P>(ii) Second.</P>
+        <P>(iii) Third.</P><P>(iv) Fourth:</P><P>(A) Example:</P><P>(<I>1</I>) Detail.</P>
+        <P>(v) Fifth.</P>
+        <P>(2) Further labels.</P><P>(i) Other requirements.</P>
+        </SECTION></PART></ROOT>`);
+    assert.deepEqual(xpath.select('//P/@LEVEL', parseXml(xml)).map(node => Number(node.value)),
+        [1, 2, 3, 4, 5, 6, 6, 5, 4, 3, 3, 3, 4, 5, 3, 2, 1]);
+    const dom = await render(xml, t);
+    const roots = JSON.parse(JSON.stringify(dom.window.__FAR_TREE_JSON[0].nodes));
+    assert.deepEqual(roots.map(n => n.marker), ['(h)', '(i)']);
+    const labels = roots[0].children[0].children[0].children[0].children;
+    assert.deepEqual(labels.map(n => n.marker), ['(1)', '(2)']);
+    assert.deepEqual(labels[0].children.map(n => n.marker), ['(i)', '(ii)']);
+    assert.deepEqual([...dom.window.document.querySelectorAll('.reg-marker em')].map(node => node.textContent),
+        ['1', 'i', 'ii', '2', '1']);
+});
+
+test('compound clauses keep inline markup and images in their original leaf', async t => {
+    const xml = filterFarXmlByKeepParts('<ROOT><PART><EAR>Pt. 61</EAR><SECTION><SECTNO>§ 61.1</SECTNO>' +
+        '<P>(a)(1) See <I>diagram</I> V<SUB>A</SUB>.<img src="/graphics/example.gif"/></P>' +
+        '<P>(2) Next.</P></SECTION></PART></ROOT>');
+    const { window } = await render(xml, t);
+    const rows = window.document.querySelectorAll('.tree-leaf-text');
+    assert.equal(rows[0].textContent, '(a)');
+    assert.equal(rows[1].querySelector('em').textContent, 'diagram');
+    assert.equal(rows[1].querySelector('sub').textContent, 'A');
+    assert.ok(rows[1].querySelector('img[src$="example.gif"]'));
+    assert.equal(rows[2].textContent, '(2) Next.');
+});
+
+test('non-markers stay prose and a cross-reference cannot hide a later inline clause', async t => {
+    const xml = filterFarXmlByKeepParts(`<ROOT><PART><EAR>Pt. 61</EAR><SECTION>
+        <SECTNO>§ 61.1</SECTNO><P>(a) See paragraph (b) of this section. (1) Subclause.</P>
+        <P>U.S. contact information.</P><P>(202) 267-1000</P><P>(2026) Annual edition.</P>
+        <P>(civil) Parenthetical text.</P><P>(b) See paragraphs (a)(1) through (a)(4) of this section.</P>
+        </SECTION></PART></ROOT>`);
+    assert.equal(filterFarXmlByKeepParts(xml), xml);
+    const dom = await render(xml, t);
+    const roots = JSON.parse(JSON.stringify(dom.window.__FAR_TREE_JSON[0].nodes));
+    assert.deepEqual(roots.map(n => n.marker), ['(a)', '(b)']);
+    assert.equal(roots[0].name, '(a) See paragraph (b) of this section.');
+    assert.deepEqual(roots[0].children.map(n => n.name), ['(1) Subclause.']);
+    assert.equal(dom.window.document.querySelectorAll('.tree-leaf').length, 3);
+    assert.equal(dom.window.document.querySelectorAll('section.section p').length, 4);
+});
+
+test('numbered trees keep source order across tables and notes, with two reviewed baseline corrections', async t => {
     const source = await fs.readFile(new URL('fixtures/far-numbered-regression.xml', import.meta.url), 'utf8');
     const expected = JSON.parse(await fs.readFile(new URL('fixtures/far-numbered-regression.json', import.meta.url), 'utf8'));
+    const sourceDoc = parseXml(source);
     const dom = await render(filterFarXmlByKeepParts(source), t);
     const trees = JSON.parse(JSON.stringify(dom.window.__FAR_TREE_JSON));
     const clean = node => ({ name: compact(node.name), marker: node.marker, children: node.children.map(clean) });
     for (const section of expected.sections) {
         const number = section.section.replace('seqnum', '');
         const nodes = trees.filter(tree => tree.section_no === `§ ${number}`).flatMap(tree => tree.nodes).map(clean);
+        // Retain the historical fixture. In § 91.175 the table is (h)(2)
+        // and the following (i) is a sibling of (h). In § 91.607 the prose
+        // introducing the table does not introduce a new list of (b)–(d).
+        if (number === '91.175') {
+            const h = section.nodes.findIndex(node => node.marker === '(h)');
+            const table = section.nodes[h].children[1];
+            table.marker = '(2)';
+            section.nodes.splice(h + 1, 0, ...table.children.splice(0));
+        }
+        if (number === '91.607') section.nodes.splice(1, 1, ...section.nodes[1].children);
         assert.deepEqual(nodes, section.nodes, `Baseline tree changed in § ${number}`);
+        const rendered = dom.window.document.getElementById(section.section).cloneNode(true);
+        rendered.querySelectorAll('.reg-tree-toolbar, .tree-expando').forEach(control => control.remove());
+        const original = xpath.select1(`//SECTION[SECTNO="§ ${number}"]`, sourceDoc);
+        assert.equal(compact(rendered.textContent), compact(original.textContent), `Text moved in § ${number}`);
     }
 });
 

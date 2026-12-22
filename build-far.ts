@@ -28,7 +28,7 @@ import {
     resolveAnnualDisplayDate
 } from './lib/xml-transform.ts';
 import { generateSplitPartSite } from './lib/site-generator.ts';
-import { isStrictChildPath, writeFileAtomic } from './lib/fs-utils.ts';
+import { fileExists, isStrictChildPath, writeFileAtomic } from './lib/fs-utils.ts';
 import { loadFarSupplements, mergeFarSupplements, selectFarSupplements } from './lib/far-supplements.ts';
 
 async function main() {
@@ -39,7 +39,7 @@ async function main() {
         console.log('Usage: node --import=tsx build-far.ts [--source=ecfr|annual] [--date=YYYY-MM-DD] [--year=YYYY]');
         console.log('       [--vols=1,2,3] [--title=14] [--chapter=I]');
         console.log('       [--source-xml=chapter.xml] [--combined=dist/far/combined-ecfr.xml] [--far=dist/far/far-ecfr.xml] [--html=dist/far/index.html] [--xsl=cfr-ecfr.xsl]');
-        console.log('       [--parts-dir=dist/far/far-parts]');
+        console.log('       [--parts-dir=dist/far/far-parts] [--graphics-zip=ECFR-title14-graphics.zip] [--release-dir=dist/far-site]');
         console.log('       [--supplement-date=YYYY-MM-DD] [--ntsb-xml=ntsb-830.xml] [--tsa-xml=tsa-1552.xml] [--no-supplements]');
         console.log('Outputs: dist/far/combined XML, filtered FAR XML, and modern HTML site.');
         console.log('Build mode: split shell + part pages with offline PWA caching.');
@@ -60,9 +60,13 @@ async function main() {
     const xslPath = args['--xsl'] || DEFAULT_XSL_PATH;
     const sourceXmlPath = args['--source-xml'];
     const partsDirArg = args['--parts-dir'];
+    const releaseDir = args['--release-dir'] && path.resolve(args['--release-dir']);
     const explicitDate = parseDate(args['--date']);
     const supplementalSources = selectFarSupplements(args, title, chapter);
 
+    if (releaseDir && await fileExists(releaseDir)) {
+        throw new Error(`Choose a new --release-dir. Destination already exists: ${releaseDir}`);
+    }
     if (partsDirArg) {
         const outputDir = path.dirname(path.resolve(htmlPath));
         const configuredPartsDir = path.resolve(partsDirArg);
@@ -156,18 +160,31 @@ async function main() {
     await writeFileAtomic(farPath, farXml, 'utf8');
     console.log(`✅ ${farPath} written`);
 
-    const splitOut = await generateSplitPartSite({
-        farXml,
-        htmlPath,
-        xslPath,
-        title,
-        chapter,
-        sourceDescription,
-        scopeDescription,
-        partsDirArg
-    });
-    console.log(`✅ ${htmlPath} written (split-by-part shell)`);
-    console.log(`✅ ${splitOut.partCount} part pages written in ${splitOut.partsDirName}/`);
+    const options = {
+        farXml, xslPath, title, chapter, sourceDescription, scopeDescription,
+        graphicsZip: args['--graphics-zip'] || path.join(path.dirname(htmlPath), 'sources', 'ECFR-title14-graphics.zip'),
+        fetchGraphics: !args['--graphics-zip'] && !sourceXmlPath && sourceType === 'ecfr' && title === 14
+    };
+    let splitOut;
+    if (releaseDir) {
+        // Only expose a complete site. A missing figure leaves no partial release.
+        const parent = path.dirname(releaseDir);
+        await fs.mkdir(parent, { recursive: true });
+        const stage = await fs.mkdtemp(path.join(parent, '.far-build-'));
+        try {
+            splitOut = await generateSplitPartSite({
+                ...options, htmlPath: path.join(stage, 'index.html'), partsDirArg: path.join(stage, 'far-parts'), release: true
+            });
+            await fs.chmod(stage, 0o755);
+            await fs.rename(stage, releaseDir);
+        } finally {
+            await fs.rm(stage, { recursive: true, force: true });
+        }
+    } else {
+        splitOut = await generateSplitPartSite({ ...options, htmlPath, partsDirArg });
+    }
+    console.log(`✅ ${releaseDir ? path.join(releaseDir, 'index.html') : htmlPath} written (split-by-part shell)`);
+    console.log(`✅ ${splitOut.partCount} part pages and ${splitOut.graphicsCount} offline graphics`);
 }
 
 main().catch(err => {

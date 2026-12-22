@@ -3,10 +3,7 @@ import path from 'path';
 import { randomUUID } from 'node:crypto';
 import { execFile } from 'child_process';
 import { promisify } from 'util';
-import {
-    TREEVIEW_VENDOR_JS_DST,
-    TREEVIEW_VENDOR_CSS_DST
-} from './config.ts';
+import sharp from 'sharp';
 import { buildSinglePartFarXmlByIndex, parseXml, stripXmlDeclaration } from './xml-transform.ts';
 import {
     extractPartEntries,
@@ -15,30 +12,46 @@ import {
     seqnumIdFromSectno
 } from './xml-index.ts';
 import { addPwaMetadata, writeFarPwaFiles } from './pwa.ts';
-import { isStrictChildPath, toPosixPath, writeFileAtomic } from './fs-utils.ts';
-import {
-    ensureTreeViewVendorAssets,
-    readMiniSearchVendorAsset,
-    preparePartHtmlForSplitShell
-} from './site.ts';
+import { downloadFile } from './http-download.ts';
+import { extractZipEntry, validateZipArchive } from './zip.ts';
+import { fileExists, isStrictChildPath, toPosixPath, writeFileAtomic } from './fs-utils.ts';
+import { ensureFarVendorAssets, preparePartHtmlForSplitShell } from './site.ts';
 import { buildSplitIndexHtml } from './site-shell.ts';
 
 const execFileAsync = promisify(execFile);
 const generationName = () => `generation-${randomUUID()}`;
 
-async function refreshFlatPartLinks(directory, generationDirectory, parts) {
+async function writeGraphics(names: Set<string>, archive: string, fetchGraphics: boolean, outputDir: string) {
+    const files: string[] = [];
+    if (!names.size) return files;
+    if (fetchGraphics) {
+        await downloadFile('https://www.govinfo.gov/bulkdata/ECFR/title-14/ECFR-title14-graphics.zip', archive, {
+            userAgent: 'faa-downloader/build-far', revalidate: true, validate: validateZipArchive
+        });
+    } else if (!archive || !(await fileExists(archive))) {
+        throw new Error('This local FAR snapshot has images. Provide the matching GovInfo --graphics-zip archive.');
+    }
+    for (const name of names) {
+        const file = path.join(outputDir, 'graphics', name);
+        await extractZipEntry(archive, name, file);
+        if ((await sharp(file).metadata()).format !== 'gif') throw new Error(`Invalid FAR graphic ${name}`);
+        files.push(file);
+    }
+    return files;
+}
+
+async function refreshFlatPartPages(directory, generationDirectory, parts, assetRoot) {
     const filenames = new Set();
+    const flatRoot = path.posix.dirname(assetRoot);
     for (const part of parts) {
         const filename = `${part.basename}.html`;
         const alias = path.join(directory, filename);
-        const temporary = path.join(directory, `.${filename}.next-${randomUUID()}`);
         filenames.add(filename);
-        try {
-            await fs.link(path.join(generationDirectory, filename), temporary);
-            await fs.rename(temporary, alias);
-        } finally {
-            await fs.rm(temporary, { force: true });
-        }
+        const source = await fs.readFile(path.join(generationDirectory, filename), 'utf8');
+        const page = source.replace(/<head>[\s\S]*?<\/head>/i, head =>
+            head.replaceAll(`${assetRoot}/vendor/`, `${flatRoot}/vendor/`))
+            .replaceAll(`<img src="${assetRoot}/graphics/`, `<img src="${flatRoot}/graphics/`);
+        await writeFileAtomic(alias, page);
     }
     return filenames;
 }
@@ -59,7 +72,8 @@ async function renderXmlToHtml({ xslPath, xmlPath, htmlPath }) {
     await writeFileAtomic(htmlPath, stdout, 'utf8');
 }
 
-async function generateSplitPartSite({ farXml, htmlPath, xslPath, title, chapter, sourceDescription, scopeDescription, partsDirArg }) {
+async function generateSplitPartSite({ farXml, htmlPath, xslPath, title, chapter, sourceDescription, scopeDescription, partsDirArg,
+    release = false, graphicsZip = '', fetchGraphics = false }) {
     const htmlDir = path.dirname(htmlPath);
     const baseName = path.basename(htmlPath, path.extname(htmlPath));
     const outputDir = path.resolve(htmlDir);
@@ -70,19 +84,16 @@ async function generateSplitPartSite({ farXml, htmlPath, xslPath, title, chapter
     }
 
     const finalPartsDir = configuredPartsDir;
-    const currentGeneration = generationName();
-    const generationDir = path.join(finalPartsDir, currentGeneration);
+    const generationDir = release ? finalPartsDir : path.join(finalPartsDir, generationName());
     const partsDir = await fs.mkdtemp(
         path.join(path.dirname(configuredPartsDir), `.${baseName}-parts-build-`)
     );
     const partsDirName = toPosixPath(path.relative(outputDir, finalPartsDir));
     const generationHref = toPosixPath(path.relative(outputDir, generationDir));
-    const vendorRelativeRoot = toPosixPath(path.relative(generationDir, outputDir));
-    const splitVendorHref = `${vendorRelativeRoot ? `${vendorRelativeRoot}/` : ''}vendor`;
+    const assetRoot = toPosixPath(path.relative(generationDir, outputDir));
 
     try {
-        await ensureTreeViewVendorAssets(outputDir);
-        const searchVendorJs = await readMiniSearchVendorAsset();
+        const { files: vendorFiles, searchVendorJs } = await ensureFarVendorAssets(outputDir);
         // Parse the normalized FAR once for all index/navigation/search data.
         // Part rendering still reparses each isolated part below by design.
         const farDoc = parseXml(farXml);
@@ -92,32 +103,40 @@ async function generateSplitPartSite({ farXml, htmlPath, xslPath, title, chapter
         if (entries.length === 0) throw new Error('No PART nodes found in FAR XML; cannot split by part.');
 
         const publicParts = [];
+        const graphics = new Set<string>();
         for (const entry of entries) {
             const partXml = buildSinglePartFarXmlByIndex(farXml, entry.index);
             const htmlFileName = `${entry.basename}.html`;
             const xmlOut = path.join(partsDir, `.tmp-${entry.basename}.xml`);
             const htmlOut = path.join(partsDir, htmlFileName);
-            const href = `${generationHref}/${htmlFileName}?v=${buildNonce}`;
+            const href = `${generationHref}/${htmlFileName}` + (release ? '' : `?v=${buildNonce}`);
 
             await writeFileAtomic(xmlOut, stripXmlDeclaration(partXml), 'utf8');
             await renderXmlToHtml({ xslPath, xmlPath: xmlOut, htmlPath: htmlOut });
             await fs.rm(xmlOut, { force: true });
             const renderedHtml = await fs.readFile(htmlOut, 'utf8');
-            const preparedSplitHtml = preparePartHtmlForSplitShell(renderedHtml, splitVendorHref);
+            const preparedSplitHtml = preparePartHtmlForSplitShell(renderedHtml, `${assetRoot}/vendor`)
+                .replace(/<img\b[^>]*>/gi, tag => {
+                    const match = tag.match(/ src="https:\/\/www\.ecfr\.gov\/graphics\/([a-zA-Z0-9._-]+\.gif)"/);
+                    if (!match) throw new Error(`Unsupported graphic in ${htmlFileName}: ${tag}`);
+                    graphics.add(match[1]);
+                    return tag.replace('https://www.ecfr.gov/graphics/', `${assetRoot}/graphics/`);
+                });
             await writeFileAtomic(htmlOut, preparedSplitHtml, 'utf8');
             publicParts.push({ ...entry, href });
         }
 
+        const graphicFiles = await writeGraphics(graphics, graphicsZip, fetchGraphics, outputDir);
         // Publish a complete generation before switching the shell. The old
         // shell keeps its pages until the new one has been committed.
         await fs.chmod(partsDir, 0o755);
-        await fs.mkdir(finalPartsDir, { recursive: true });
+        if (!release) await fs.mkdir(finalPartsDir, { recursive: true });
         await fs.rename(partsDir, generationDir);
 
         const hrefByIndex = new Map(publicParts.map(part => [part.index, part.href]));
         const navWithHrefs = navParts.map(part => ({
             ...part,
-            href: hrefByIndex.get(part.index) || `${generationHref}/${part.basename}.html?v=${buildNonce}`
+            href: hrefByIndex.get(part.index)
         }));
         const primaryParts = publicParts.filter(part => !part.cfrTitle || part.cfrTitle === String(title));
         const renderedScopeDescription = `${scopeDescription}; parts ${primaryParts.map(part => part.partNumber).join(', ')}`;
@@ -139,17 +158,19 @@ async function generateSplitPartSite({ farXml, htmlPath, xslPath, title, chapter
         const defaultTarget = publicParts[0].href;
         const indexHtml = buildSplitIndexHtml({ title: String(title), chapter: String(chapter), sourceDescription, scopeDescription: renderedScopeDescription, parts: navWithHrefs, defaultSrc: defaultTarget, searchEntries, searchVendorJs });
         const pwaPartFiles = [
-            ...publicParts.map(part => path.join(generationDir, `${part.basename}.html`)),
-            path.join(outputDir, TREEVIEW_VENDOR_JS_DST),
-            path.join(outputDir, TREEVIEW_VENDOR_CSS_DST)
+            ...vendorFiles,
+            ...graphicFiles,
+            ...publicParts.map(part => path.join(generationDir, `${part.basename}.html`))
         ];
         const pwa = await writeFarPwaFiles({ htmlDir, shellFileName: path.basename(htmlPath), partFiles: pwaPartFiles, buildVersion: buildNonce });
         await writeFileAtomic(htmlPath, addPwaMetadata(indexHtml, pwa), 'utf8');
         // Keep direct part URLs working for existing bookmarks and old shells.
-        const currentPages = await refreshFlatPartLinks(finalPartsDir, generationDir, publicParts);
-        await pruneObsoleteFlatPartPages(finalPartsDir, currentPages);
+        if (!release) {
+            const currentPages = await refreshFlatPartPages(finalPartsDir, generationDir, publicParts, assetRoot);
+            await pruneObsoleteFlatPartPages(finalPartsDir, currentPages);
+        }
 
-        return { partsDirName, partsDir: finalPartsDir, partCount: publicParts.length };
+        return { partsDirName, partsDir: finalPartsDir, partCount: publicParts.length, graphicsCount: graphics.size };
     } finally {
         // A failed shell write may leave an updated service worker referring to
         // the new pages. Keep any published generation until a later success.

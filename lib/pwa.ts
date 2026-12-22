@@ -1,20 +1,25 @@
 import fs from 'fs/promises';
 import path from 'path';
 import sharp from 'sharp';
+import { FAR_CANVAS } from './far-theme.ts';
 import { toPosixPath, writeFileAtomic } from './fs-utils.ts';
 
-const FAR_THEME_COLOR = '#0b3954';
+const FAR_THEME_COLOR = FAR_CANVAS.light;
 const FAR_PWA_ID = './far-pwa';
 const FAR_ICON_SVG = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <rect width="512" height="512" fill="${FAR_THEME_COLOR}"/>
-  <path d="M0 382 256 338l256 44v130H0z" fill="#082c46"/>
-  <circle cx="256" cy="117" r="57" fill="none" stroke="#f6bd3b" stroke-width="10"/>
-  <path d="m256 47 13 57 46 13-46 13-13 57-13-57-46-13 46-13z" fill="#f6bd3b"/>
-  <path d="M256 78v78M217 117h78" stroke="#fff7e6" stroke-width="5" stroke-linecap="round"/>
-  <text x="256" y="321" fill="#fffdf6" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="150" font-weight="800" letter-spacing="-5" text-anchor="middle">FAR</text>
-  <path d="M36 431h157l63-34 63 34h157" fill="none" stroke="#5f91d8" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M256 397v87" stroke="#f6bd3b" stroke-width="8" stroke-dasharray="13 12"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="FAR">
+  <title>FAR</title>
+  <desc>An aircraft with the scales of justice suspended from its wings.</desc>
+  <rect width="512" height="512" fill="#08111f"/>
+  <g fill="#f4f2e9">
+    <path d="M256 76C244 76 236 96 236 118V158L68 214V246L236 214L241 348L184 386V414
+             L256 396L328 414V386L271 348L276 214L444 246V214L276 158V118C276 96 268 76 256 76Z"/>
+    <g id="pan">
+      <path d="M134 222V248M84 325L134 245L184 325" fill="none" stroke="#f4f2e9" stroke-width="16"/>
+      <path d="M66 316H202C194 347 167 364 134 364S74 347 66 316Z"/>
+    </g>
+    <use href="#pan" transform="translate(512 0) scale(-1 1)"/>
+  </g>
 </svg>`;
 
 const PWA_MARKER = '<!-- FAR PWA support -->';
@@ -53,20 +58,19 @@ self.addEventListener('fetch', (event) => {
     const url = new URL(request.url);
     if (request.method !== 'GET' || url.origin !== self.location.origin) return;
 
-    const networkFirst = request.mode === 'navigate' || request.destination === 'document';
-    const network = () => fetch(request).then((response) => {
-        if (response.ok) {
-            const copy = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
-        }
-        return response;
-    });
-
-    event.respondWith(
-        networkFirst
-            ? network().catch(() => caches.match(request, { ignoreSearch: true })
-                .then((cached) => cached || caches.match(OFFLINE_SHELL)))
-            : caches.match(request, { ignoreSearch: true }).then((cached) => cached || network())
+    // The root and index.html have one cache entry. Never load the shell
+    // inside its own reader when an offline part is missing.
+    const root = new URL('./', self.location.href);
+    const key = url.pathname === root.pathname ? OFFLINE_SHELL : request;
+    const cached = () => caches.open(CACHE_NAME).then((cache) => cache.match(key, { ignoreSearch: true }));
+    const fallback = async (response) => (await cached()) || response;
+    const navigation = request.mode === 'navigate' || request.destination === 'document' || request.destination === 'iframe';
+    event.respondWith(navigation
+        ? fetch(request).then(
+            (response) => response.status >= 500 ? fallback(response) : response,
+            () => fallback(Response.error())
+        )
+        : cached().then((response) => response || fetch(request))
     );
 });
 `;
@@ -82,7 +86,7 @@ export function buildFarManifest(shellRef) {
         scope: './',
         display: 'standalone',
         display_override: ['standalone', 'browser'],
-        background_color: '#ffffff',
+        background_color: FAR_THEME_COLOR,
         theme_color: FAR_THEME_COLOR,
         lang: 'en-US',
         icons: [
@@ -112,8 +116,9 @@ export function addPwaMetadata(html, {
 
     const head = `${PWA_MARKER}
   <link rel="manifest" href="${manifestRef}">
+  <link rel="icon" href="./icons/far-icon.svg" type="image/svg+xml" sizes="any">
   <link rel="apple-touch-icon" href="${iconRef}">
-  <meta name="theme-color" content="${FAR_THEME_COLOR}">
+  ${source.includes('name="theme-color"') ? '' : `<meta name="theme-color" content="${FAR_THEME_COLOR}">`}
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -172,14 +177,7 @@ export async function writeFarPwaFiles({
     const manifest = buildFarManifest(shellRef);
     await writeFileAtomic(path.join(baseDir, 'manifest.webmanifest'), `${JSON.stringify(manifest, null, 2)}\n`);
 
-    const cacheFiles = new Set([
-        shellRef,
-        './manifest.webmanifest',
-        './icons/far-icon.svg',
-        './icons/far-192.png',
-        './icons/far-512.png',
-        './icons/apple-touch-icon.png'
-    ]);
+    const cacheFiles = new Set([shellRef, ...pwaFiles.map(localReference)]);
     for (const file of partFiles) {
         const stat = await fs.stat(file);
         if (!stat.isFile()) {
@@ -187,7 +185,6 @@ export async function writeFarPwaFiles({
         }
         cacheFiles.add(localReference(toPosixPath(path.relative(baseDir, file))));
     }
-    cacheFiles.add('./service-worker.js');
 
     await writeFileAtomic(
         path.join(baseDir, 'service-worker.js'),

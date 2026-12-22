@@ -16,14 +16,24 @@ const blockTags = new Set(['ARTICLE', 'SECTION', 'DIV', 'P', 'H1', 'H2', 'H3', '
 
 // Preserve word boundaries and inline adjacency (including subscripts), while
 // treating paragraph and tree-label boundaries alike. Controls are not prose.
-function contentText(root: Element, outsideSections = false): string {
+function contentText(root: Element, outsideSections = false, expandMarkers = false): string {
     function visit(node: Node): string {
         if (node.nodeType === 3) return node.textContent || '';
         if (node.nodeType !== 1) return '';
         const element = node as Element;
         if (element.matches('script,style,.reg-tree-toolbar,.tree-expando')) return '';
         if (outsideSections && element.matches('section.section')) return ` [section:${element.id}] `;
-        const text = Array.from(element.childNodes, visit).join('');
+        let text = Array.from(element.childNodes, visit).join('');
+        // Rendering a compound paragraph creates one label per marker. Only
+        // account for that block boundary at the start of the source paragraph.
+        // Keep the actual source comparison and prose (including cites) exact.
+        if (expandMarkers && element.tagName === 'P') {
+            const markers = element.getAttribute('data-markers');
+            if (markers?.includes(' ')) {
+                text = text.replace(/^\s*(?:\([A-Za-z0-9]+\)){2,}/, prefix =>
+                    prefix.trim().replaceAll(')(', ') (') === markers ? markers : prefix);
+            }
+        }
         return blockTags.has(element.tagName) || element.matches('.tree-leaf-text') ? ` ${text} ` : text;
     }
     return normalize(visit(root));
@@ -50,7 +60,7 @@ function stableTarget(value: string): string {
     return value.replace(/generation-[^/]+\//g, '').replace(/\?v=\d+/g, '');
 }
 
-async function shellSnapshot(directory: string) {
+export async function shellSnapshot(directory: string) {
     const index = path.join(directory, 'index.html');
     const dom = new JSDOM(await fs.readFile(index, 'utf8'));
     try {
@@ -75,7 +85,7 @@ async function shellSnapshot(directory: string) {
     }
 }
 
-async function pageSnapshot(directory: string, filename: string) {
+export async function pageSnapshot(directory: string, filename: string) {
     const dom = new JSDOM(await fs.readFile(filename, 'utf8'), { runScripts: 'outside-only' });
     try {
         await new Promise(resolve => dom.window.addEventListener('load', resolve, { once: true }));
@@ -83,8 +93,10 @@ async function pageSnapshot(directory: string, filename: string) {
         let article = document.querySelector('article');
         if (!article) throw new Error(`Missing regulation article in ${filename}`);
         const sourceText = contentText(article);
+        const expectedRenderedText = article.querySelector('[data-markers*=" "]')
+            ? contentText(article, false, true) : sourceText;
         const sections = Array.from(article.querySelectorAll('section.section'), element => ({
-            id: element.id, text: contentText(element),
+            id: element.id, text: contentText(element, false, true),
             terms: Array.from(element.querySelectorAll('[data-definition-term]'), term => term.getAttribute('data-definition-term'))
         }));
         const ids = sections.map(section => section.id);
@@ -105,7 +117,7 @@ async function pageSnapshot(directory: string, filename: string) {
         if (!article) throw new Error(`Renderer removed the regulation article: ${filename}`);
         const trees = new Map<string, unknown[]>((dom.window.__FAR_TREE_JSON || []).map(tree => [tree.id, tree.nodes.map(cleanTree)]));
         return {
-            sourceText, renderedText: contentText(article), outsideText: contentText(article, true),
+            sourceText, expectedRenderedText, renderedText: contentText(article), outsideText: contentText(article, true),
             renderedIds: Array.from(article.querySelectorAll('section.section'), section => section.id),
             sections: sections.map(section => {
                 const element = document.getElementById(section.id);
@@ -163,7 +175,7 @@ export async function compareFarBuilds(baseline: string, candidate: string, expe
             const beforePath = beforeShell.pages.get(file);
             if (!beforePath) {
                 report.addedPages++;
-                if (after.sourceText !== after.renderedText) report.errors.push(`Added part changes text during rendering: ${file}`);
+                if (after.expectedRenderedText !== after.renderedText) report.errors.push(`Added part changes text during rendering: ${file}`);
                 continue;
             }
             const before = await pageSnapshot(baseline, beforePath);

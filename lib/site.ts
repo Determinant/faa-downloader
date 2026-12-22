@@ -1,6 +1,7 @@
 import fs from 'fs/promises';
 import path from 'path';
-import { FAR_FONTS } from './far-theme.ts';
+import { FAR_APPEARANCE, FAR_FONTS, farThemeHead } from './far-theme.ts';
+import { READER_TREE_CONTROLS_CSS } from './reader-shell.ts';
 import {
     TREEVIEW_VENDOR_JS_SRC,
     TREEVIEW_VENDOR_JS_DST,
@@ -10,11 +11,25 @@ import {
 } from './config.ts';
 export { buildSplitIndexHtml } from './site-shell.ts';
 
-async function ensureTreeViewVendorAssets(baseDir = '.') {
+async function readVendorText(file: string) {
+    // These upstream source maps are not shipped with the offline reader.
+    return (await fs.readFile(file, 'utf8')).replace(/(?:\/\/# sourceMappingURL=\S+|\/\*# sourceMappingURL=\S+ \*\/)\s*$/, '');
+}
+
+async function ensureFarVendorAssets(baseDir = '.') {
     const vendorDir = path.resolve(baseDir, path.dirname(TREEVIEW_VENDOR_JS_DST));
     await fs.mkdir(vendorDir, { recursive: true });
-    await fs.copyFile(TREEVIEW_VENDOR_JS_SRC, path.join(vendorDir, path.basename(TREEVIEW_VENDOR_JS_DST)));
-    await fs.copyFile(TREEVIEW_VENDOR_CSS_SRC, path.join(vendorDir, path.basename(TREEVIEW_VENDOR_CSS_DST)));
+    const files: string[] = [];
+    for (const [source, target] of [
+        [TREEVIEW_VENDOR_JS_SRC, TREEVIEW_VENDOR_JS_DST],
+        [TREEVIEW_VENDOR_CSS_SRC, TREEVIEW_VENDOR_CSS_DST]
+    ]) {
+        const dest = path.resolve(baseDir, target);
+        await fs.writeFile(dest, await readVendorText(source));
+        files.push(dest);
+    }
+    files.push(...await copyReaderFonts(vendorDir));
+    return { files, searchVendorJs: await readVendorText(MINISEARCH_VENDOR_JS_SRC) };
 }
 
 export async function copyReaderFonts(vendorDir: string) {
@@ -52,31 +67,26 @@ function normalizeRawTextBlocks(html) {
     });
 }
 
-function forceSingleSidebarLayout(html) {
-    const markerStyle = `<style>
-body { margin: 0 !important; }
-#layout { display: block !important; }
-#sidebar { display: none !important; }
-#main { padding: 1em !important; }
-</style>`;
-
-    if (html.includes('</head>')) {
-        return html.replace('</head>', `${markerStyle}</head>`);
-    }
-    return `${markerStyle}\n${html}`;
-}
-
 function preparePartHtmlForSplitShell(html, vendorHref = 'vendor') {
     const source = normalizeRawTextBlocks(html);
     const prefix = String(vendorHref || 'vendor').replace(/\/+$/g, '');
     const withVendorPath = source
-        .replace(/vendor\/js-treeview\.min\.css/g, `${prefix}/js-treeview.min.css`)
-        .replace(/vendor\/js-treeview\.min\.js/g, `${prefix}/js-treeview.min.js`);
-    return forceSingleSidebarLayout(withVendorPath);
+        .replace(/^<html\b/i, '<!doctype html>\n<html')
+        .replace(/(href|src)="vendor\/(js-treeview\.min\.(?:css|js))"/g, (_, attr, file) =>
+            `${attr}="${prefix}/${file}"`);
+    return withVendorPath
+        .replace('</title>', () => `</title>${farThemeHead(prefix, { part: true })}`)
+        .replace('</head>', `<style>
+          ${READER_TREE_CONTROLS_CSS}
+          #layout { display: block; }
+          #sidebar, :root[data-embedded] .appearance { display: none; }
+          .appearance { justify-content: flex-end; padding: 10px 16px 0; }
+        </style></head>`)
+        .replace('<body>', `<body>${FAR_APPEARANCE}`);
 }
 
 export {
-    ensureTreeViewVendorAssets,
+    ensureFarVendorAssets,
     readMiniSearchVendorAsset,
     preparePartHtmlForSplitShell
 };

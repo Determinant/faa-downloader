@@ -70,6 +70,18 @@ test('word boundaries are preserved by source comparison', async t => {
     assert.notEqual((await run()).code, 0);
 });
 
+test('definition text checks allow a compound marker boundary only at the paragraph start', async t => {
+    const body = article.replace('<p id="prose">This is not allowed.</p>',
+        '<p data-definition-term="Term">Term means an item.</p><p id="prose" data-markers="(b) (1)">(b)(1) See (a)(1).</p>');
+    for (const [rendered, errors] of [['(b) (1) See (a)(1).', 0], ['(b) (1) See (a) (1).', 1], ['(b) See (a)(1).', 1]]) {
+        const { run } = await fixture(t, body, `document.getElementById('prose').textContent = '${rendered}';`);
+        const { report } = await run();
+        assert.deepEqual(report.errors, []);
+        assert.equal(report.definitionTextErrors.length, errors);
+        assert.equal(report.sourceChanges.length, 1);
+    }
+});
+
 test('the candidate uses its own vendor runtime', async t => {
     const { run } = await fixture(t, article, '', "document.getElementById('prose').remove();");
     assert.notEqual((await run()).code, 0);

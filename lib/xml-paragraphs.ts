@@ -52,19 +52,12 @@ function classifyMarkerToken(token) {
         return null;
     }
     if (/^[a-z]+$/.test(token)) {
-        const lower = token.toLowerCase();
-        const looksRoman = /^[ivxlcdm]+$/.test(lower);
-        if (looksRoman) {
-            if (lower.length === 1) {
-                // Only i/v/x are common ambiguous single-token markers in CFR paragraph lists.
-                if (lower === 'i' || lower === 'v' || lower === 'x') {
-                    return { token, kind: 'ambig' };
-                }
-                return { token, kind: 'lower' };
-            }
+        if (/^[ivx]$/.test(token)) return { token, kind: 'ambig' };
+        if (token.length === 1) return { token, kind: 'lower' };
+        // A word such as "civil" uses only Roman digits but is not a numeral.
+        if (/^m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})$/.test(token)) {
             return { token, kind: 'roman' };
         }
-        if (token.length === 1) return { token, kind: 'lower' };
         if (token.length === 2 && token[0] === token[1]) return { token, kind: 'lower' };
         return null;
     }
@@ -111,17 +104,25 @@ function parseParagraphMarkerSequence(text) {
         if (!marker) return markers.length ? { markers } : null;
 
         const after = remainder.slice(match[0].length);
-        const adjacentMarker = /^(?:\(|[A-Za-z0-9]+[.)])/.test(after);
-        const validBoundary = adjacentMarker || /^(?:\s+|[—-]\s*|$)/.test(after);
+        // Spaced compounds occur too, e.g. "(c) (1)" in § 91.146. Only
+        // consume a new child marker, not a parenthetical in the body.
+        const child = after.match(/^\s*\(([A-Za-z0-9]+)\)/)?.[1];
+        const spacedChild = (child === '1' && ['lower', 'ambig'].includes(marker.kind))
+            || (child === 'i' && marker.kind === 'num')
+            || (child === 'A' && ['roman', 'ambig'].includes(marker.kind));
+        const compound = after.startsWith('(') || (style === 'paren' && spacedChild)
+            || (/^[A-Za-z0-9]+[.)]/.test(after) && !/^[A-Za-z]\.[A-Za-z]\./.test(remainder));
+        const validBoundary = compound || /^(?:\s+|[—-]|$)/.test(after)
+            || (style === 'paren' && /^\.(?:\s|$)/.test(after));
         if (!validBoundary) break;
 
         if (!isLikelyParagraphListMarker({ token, kind: marker.kind, style, tail: after })) {
             return markers.length ? { markers } : null;
         }
 
-        markers.push(marker);
-        remainder = after;
-        if (!adjacentMarker) break;
+        markers.push({ ...marker, label: match[0] });
+        if (!compound) break;
+        remainder = after.trimStart();
     }
 
     return markers.length ? { markers } : null;
@@ -174,7 +175,7 @@ function resolveAmbiguousMarkerKind(token, stack, currentDepth) {
         return isNextLowerToken(prevEntry.token, currentToken) ? 'lower' : 'roman';
     }
 
-    if (prevKind === 'upper') {
+    if (prevKind === 'upper' || prevKind === 'italic-num' || prevKind === 'italic-roman') {
         // Common CFR pattern: (iv) ... (A) ... (B) ... then continue with (v).
         for (let i = currentDepth - 1; i >= 1; i--) {
             const ancestor = stack[i - 1];
@@ -190,6 +191,9 @@ function resolveAmbiguousMarkerKind(token, stack, currentDepth) {
 }
 
 function rankForKind(kind, mode) {
+    // CFR lists reuse numbers and Roman numerals in italics below (A).
+    if (kind === 'italic-num') return 5;
+    if (kind === 'italic-roman') return 6;
     if (kind === 'ambig') kind = 'lower';
     // Mode A: (a) -> (1) -> (i) -> (A)
     if (mode === 'lower-first') {
@@ -206,6 +210,22 @@ function rankForKind(kind, mode) {
     if (kind === 'roman') return 3;
     if (kind === 'upper') return 4;
     return 9;
+}
+
+function isItalicMarker(paragraph, token) {
+    let node = paragraph.firstChild;
+    if (node?.nodeType === 3 && /^\s*\(?\s*$/.test(node.textContent)) node = node.nextSibling;
+    if (!node || !(node.nodeName === 'I' || node.nodeName === 'em'
+        || (node.nodeName === 'E' && node.getAttribute('T') === '03'))) return false;
+    const value = normalizeWhitespace(node.textContent);
+    return value === token || value === '(' + token + ')';
+}
+
+function continuesRomanList(stack, token, previous, next) {
+    return stack.some(item => item.kind === 'roman' && isNextRomanToken(item.token, token))
+        || (next?.kind === 'roman' && isNextRomanToken(token, next.token))
+        || (token === 'i' && next?.kind === 'upper')
+        || /[:—-]$/.test(normalizeWhitespace(previous?.textContent || ''));
 }
 
 function advanceParagraphMarker(marker, state) {
@@ -276,12 +296,15 @@ function assignParagraphStructure(sectionOut) {
 
     for (const [index, paragraph] of paragraphs.entries()) {
         paragraph.removeAttribute('LEVEL');
+        paragraph.removeAttribute('MARKERS');
         paragraph.removeAttribute('DEFINITION-TERM');
         const text = normalizeWhitespace(paragraph.textContent);
         const parsed = parseParagraphMarkerSequence(text);
+        const first = parsed?.markers[0];
+        const next = first?.kind === 'ambig'
+            ? parseParagraphMarkerSequence(paragraphs[index + 1]?.textContent || '')?.markers[0] : null;
 
         if (definition && parsed) {
-            const first = parsed.markers[0];
             const parentKind = first.kind === 'ambig' ? 'lower' : first.kind;
             const continuesChild = definition.children.stack.some(item => item.kind === parentKind
                 && (isNextLowerToken(item.token, first.token)
@@ -293,11 +316,8 @@ function assignParagraphStructure(sectionOut) {
             // Check the saved outer sequence before interpreting i/v/x as
             // Roman. A continued Roman list or an explicit list introduction
             // still belongs to the term, even when the outer letter matches.
-            const next = parseParagraphMarkerSequence(paragraphs[index + 1]?.textContent || '')?.markers[0];
             const continuesRoman = first.kind === 'ambig'
-                && (definition.children.stack.some(item => item.kind === 'roman' && isNextRomanToken(item.token, first.token))
-                    || /[:—-]$/.test(normalizeWhitespace(previous?.textContent || ''))
-                    || (next && next.kind === 'roman' && isNextRomanToken(first.token, next.token)));
+                && continuesRomanList(definition.children.stack, first.token, previous, next);
             if (resumesParent && !continuesRoman) {
                 first.kind = parentKind;
                 state = definition.parent;
@@ -311,7 +331,19 @@ function assignParagraphStructure(sectionOut) {
             }
         }
 
-        const first = parsed?.markers[0];
+        const active = definition ? definition.children : state;
+        if (first && isItalicMarker(paragraph, first.token)) {
+            if (first.kind === 'num' && active.stack.some(item => item.kind === 'upper')) first.kind = 'italic-num';
+            if (['roman', 'ambig'].includes(first.kind) && active.stack.some(item => item.kind === 'italic-num')) {
+                first.kind = 'italic-roman';
+            }
+        }
+        // After (h)(2), (i) can resume the alphabetic sequence or begin
+        // (h)(2)(i). Look at the enclosing list and neighboring clauses.
+        if (first?.kind === 'ambig' && active.stack.some(item => item.kind === 'lower'
+            && isNextLowerToken(item.token, first.token))) {
+            first.kind = continuesRomanList(active.stack, first.token, previous, next) ? 'roman' : 'lower';
+        }
         const blockKind = first?.kind === 'ambig'
             ? resolveAmbiguousMarkerKind(first.token, state.stack, state.currentDepth) : first?.kind;
         if (!definition && blockKind === definitionBlockKind) definitionBlock = false;
@@ -343,8 +375,9 @@ function assignParagraphStructure(sectionOut) {
 
         let depth = 1;
         for (const marker of parsed.markers) {
-            depth = advanceParagraphMarker(marker, definition ? definition.children : state);
+            depth = advanceParagraphMarker(marker, active);
         }
+        paragraph.setAttribute('MARKERS', parsed.markers.map(marker => marker.label).join(' '));
         paragraph.setAttribute('LEVEL', String(depth + (definition ? definition.level : 0)));
         previous = paragraph;
     }
@@ -446,8 +479,7 @@ function splitInlineSubparagraph(pNode, outDoc) {
         const scanFrom = startMarker ? startMarker[0].length : 0;
         const inlineRe = /(?:\s|[—-])\(([A-Za-z0-9]+)\)(?:\s+|[—-]\s*|$)/g;
         inlineRe.lastIndex = scanFrom;
-        const inline = inlineRe.exec(raw);
-        if (inline) {
+        for (const inline of raw.matchAll(inlineRe)) {
             const token = inline[1];
             const markerStart = inline.index + inline[0].lastIndexOf('(');
             const markerEnd = markerStart + `(${token})`.length;
@@ -458,6 +490,7 @@ function splitInlineSubparagraph(pNode, outDoc) {
                 break;
             }
         }
+        if (splitNode) break;
     }
 
     if (!splitNode) return false;
@@ -476,6 +509,7 @@ function splitInlineSubparagraph(pNode, outDoc) {
 
     const nextP = pNode.cloneNode(false);
     nextP.removeAttribute('LEVEL');
+    nextP.removeAttribute('MARKERS');
     nextP.removeAttribute('DEFINITION-TERM');
     let node = splitNode;
     while (node) {

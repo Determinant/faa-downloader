@@ -1,4 +1,6 @@
+import { FAR_APPEARANCE, farThemeHead } from './far-theme.ts';
 import { FAR_NARROW_BREAKPOINT } from './config.ts';
+import { READER_BACKDROP, READER_DRAWER_JS, READER_MENU_BUTTON, READER_MENU_CLOSE, READER_SHELL_CSS, readerSearchControls } from './reader-shell.ts';
 import { LOCAL_SEARCH_CLIENT_CORE_JS } from './local-search-client.ts';
 import { seqnumIdFromSectno } from './xml-index.ts';
 
@@ -18,106 +20,90 @@ function renderNavSectionLink(href, section, className = '') {
     const subjectTail = section.subject ? ` ${section.subject}` : '';
     return `<li${className ? ` class="${className}"` : ''}><a href="${escapeHtml(href)}#seqnum${escapeHtml(seqnumIdFromSectno(section.sectno))}" target="partView">${escapeHtml(section.sectno + subjectTail)}</a></li>`;
 }
-const SHELL_LAYOUT_CSS = `    :root { color-scheme: light; --far-ink: #172033; --far-blue: #0f4f9b; --far-border: #d0d7de; --far-panel: #f8fafc; --far-accent: #0b3954; }
-    html, body { margin: 0; padding: 0; height: 100%; font-family: Georgia, "Times New Roman", serif; font-size: 1.05rem; color: var(--far-ink); }
-    body { overflow: hidden; }
-    button, input { font: inherit; }
-    button { -webkit-tap-highlight-color: transparent; }
-    #layout { display: grid; grid-template-columns: minmax(260px, clamp(260px, 28vw, 390px)) minmax(0, 1fr); height: 100vh; height: 100dvh; width: 100%; overflow: hidden; }
-    #sidebar { position: relative; z-index: 30; min-width: 0; border-right: 1px solid var(--far-border); background: var(--far-panel); overflow-y: auto; padding: 0.9rem 1rem 1.4rem; box-sizing: border-box; overscroll-behavior: contain; }
-    .sidebar-head { display: flex; align-items: flex-start; gap: 0.55rem; }
-    #meta { flex: 1; min-width: 0; font-size: 0.95rem; color: #334155; margin-bottom: 0.8rem; line-height: 1.4; }
-    .sidebar-close { display: none; }
-    #mobilebar { display: none; }
-    #sidebarBackdrop { display: none; }
-    #searchPanel { margin: 0 0 1rem; }
-    .search-label { display: block; margin: 0 0 0.35rem; font-size: 0.82rem; font-weight: 700; letter-spacing: 0.02em; color: #475569; }
-    .search-field { display: flex; align-items: center; gap: 0.3rem; border: 1px solid #b9c5d3; border-radius: 0.45rem; background: #fff; padding: 0.15rem 0.25rem 0.15rem 0.6rem; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04); }
-    #searchInput { width: 100%; min-width: 0; border: 0; outline: 0; color: var(--far-ink); background: transparent; font-size: 0.98rem; }
-    #searchInput::-webkit-search-cancel-button { -webkit-appearance: none; appearance: none; display: none; }
-    #searchInput::-ms-clear { display: none; }
-    #searchInput::placeholder { color: #8793a3; }
-    #searchInput:focus-visible { outline: 2px solid #7bb4dd; outline-offset: 2px; border-radius: 0.2rem; }
-    .search-clear { flex: 0 0 auto; min-width: 2.75rem; min-height: 2.75rem; border: 0; background: transparent; color: #64748b; border-radius: 0.25rem; cursor: pointer; padding: 0.12rem 0.32rem; line-height: 1; }
-    .search-clear:hover, .search-clear:focus-visible { background: #e8eef5; color: var(--far-ink); }
-    #searchStatus { min-height: 1.15rem; margin: 0.38rem 0 0; color: #64748b; font-size: 0.82rem; }
-    #searchResults { display: none; list-style: none; margin: 0; padding: 0; }
-    #sidebar.searching #toc { display: none; }
-    #sidebar.searching #searchResults { display: block; }
-    .search-result { display: block; width: 100%; text-align: left; border: 1px solid #dbe3ed; border-radius: 0.45rem; background: #fff; color: var(--far-ink); cursor: pointer; padding: 0.55rem 0.6rem; margin: 0 0 0.45rem; }
-    .search-result:hover, .search-result:focus-visible { border-color: #87a9c6; background: #f5faff; }
-    .search-result-title { display: block; color: var(--far-blue); font-weight: 700; line-height: 1.25; }
-    .search-result-context { display: block; margin-top: 0.2rem; color: #64748b; font-size: 0.8rem; line-height: 1.3; }
-    .search-result-snippet { display: block; margin-top: 0.28rem; color: #334155; font-size: 0.84rem; line-height: 1.4; }
-    #sidebar ul { list-style: none; margin: 0; padding: 0; }
-    #sidebar li { margin: 0.32rem 0; }
-    #sidebar li.toc-part-block { margin-top: 0.75rem; }
-    #sidebar li.toc-subpart-block, #sidebar li.toc-subjgrp-block { margin-left: 0.6rem; }
-    #sidebar .toc-part-title { font-weight: 700; }
-    #sidebar .toc-subpart-title { margin-top: 0.45rem; font-weight: 600; color: #334155; }
-    #sidebar .toc-subjgrp-title { margin-top: 0.25rem; font-style: italic; color: #475569; }
-    #sidebar li.toc-subpart-section { margin-left: 1.2rem; }
-    #sidebar li.toc-subjgrp-section { margin-left: 1.8rem; }
-    #sidebar ul.toc-sublist { margin: 0; padding: 0; list-style: none; }
-    #sidebar a { text-decoration: none; color: var(--far-blue); }
-    #sidebar a:hover { text-decoration: underline; }
-    #main { position: relative; min-width: 0; min-height: 0; height: 100%; overflow: hidden; }
-    #main iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
-    @media (max-width: ${FAR_NARROW_BREAKPOINT}px) {
-      #layout { display: block; }
-      body.toc-open { overflow: hidden; }
-      #mobilebar { position: fixed; inset: 0 0 auto; z-index: 10; display: flex; align-items: center; gap: 0.5rem; height: calc(3.25rem + env(safe-area-inset-top)); padding: calc(0.45rem + env(safe-area-inset-top)) 0.65rem 0.45rem; box-sizing: border-box; background: rgba(255, 255, 255, 0.96); border-bottom: 1px solid var(--far-border); box-shadow: 0 1px 8px rgba(15, 23, 42, 0.08); }
-      .mobilebar-button { min-height: 2.75rem; border: 1px solid #b9c5d3; border-radius: 0.42rem; background: #fff; color: var(--far-accent); cursor: pointer; padding: 0.42rem 0.65rem; line-height: 1; }
-      .mobilebar-button:hover, .mobilebar-button:focus-visible { background: #eef6fb; border-color: #7eaac8; }
-      .mobilebar-title { overflow: hidden; flex: 1; color: #475569; font-size: 0.9rem; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
-      #sidebar { position: fixed; inset: 0 auto 0 0; width: min(88vw, 370px); padding-bottom: calc(1.4rem + env(safe-area-inset-bottom)); transform: translateX(-105%); visibility: hidden; border-right: 1px solid var(--far-border); box-shadow: 12px 0 30px rgba(15, 23, 42, 0.18); transition: transform 180ms ease, visibility 180ms ease; }
-      body.toc-open #sidebar { transform: translateX(0); visibility: visible; }
-      .sidebar-close { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; width: 2.75rem; height: 2.75rem; border: 1px solid #b9c5d3; border-radius: 0.4rem; background: #fff; color: #334155; cursor: pointer; font-size: 1.2rem; line-height: 1; }
-      .sidebar-close:hover, .sidebar-close:focus-visible { background: #eef6fb; }
-      #sidebarBackdrop { position: fixed; inset: 0; z-index: 20; display: block; background: rgba(15, 23, 42, 0.38); opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
-      body.toc-open #sidebarBackdrop { opacity: 1; pointer-events: auto; }
-      #main { height: 100%; padding-top: calc(3.25rem + env(safe-area-inset-top)); box-sizing: border-box; }
+
+function agencyPrefix(part) {
+    if (!part.agency) return '';
+    return `<span class="heading-agency">${escapeHtml(part.agency)}</span> <span hidden>— </span>${escapeHtml(part.cfrTitle)} CFR `;
+}
+
+function renderPartHeading(part) {
+    const agency = agencyPrefix(part);
+    const alias = part.agency ? `Part ${part.partNumber}` : part.label || part.ear;
+    if (!part.heading) return agency + escapeHtml(alias);
+    const match = /^(PART (\d+))—(.+)$/i.exec(part.heading);
+    const number = /^(?:Pt\.|Part) (\d+)$/i.exec(alias)?.[1];
+    const split = match && match[2] === number;
+    // Prefer the citation from the source heading over a repeated navigation alias.
+    const prefix = split ? `<span hidden>${escapeHtml(alias)} — </span>${escapeHtml(match[1])}<span class="heading-break">—</span>`
+        : `${escapeHtml(alias)}<span hidden> — </span>`;
+    return `<span class="heading-ref">${agency}${prefix}</span><span class="heading-name">${escapeHtml(split ? match[3] : part.heading)}</span>`;
+}
+
+function renderSubpartHeading(title) {
+    const match = /^(Subpart [A-Z0-9]+)—(.+)$/.exec(title);
+    if (!match) return escapeHtml(title);
+    return `<span class="heading-ref">${escapeHtml(match[1])}<span class="heading-break">—</span></span><span class="heading-name">${escapeHtml(match[2])}</span>`;
+}
+
+const SHELL_LAYOUT_CSS = `
+${READER_SHELL_CSS}
+    html, body { margin: 0; height: 100%; overflow: hidden; }
+    #layout {
+      display: grid; height: 100vh; height: 100dvh;
+      grid-template-columns: clamp(300px, 28vw, 390px) minmax(0, 1fr);
+      grid-template-rows: auto minmax(0, 1fr);
     }
-    @media (prefers-reduced-motion: reduce) { #sidebar, #sidebarBackdrop { transition: none; } }`;
+    .toc-subpart-title, .toc-subjgrp-title { margin: 10px 8px 4px; font-size: 13px; color: var(--text-muted); font-weight: 700; }
+    .toc-subjgrp-title { font-style: italic; }
+    #meta { max-height: 46%; overflow: auto; border-top: 1px solid var(--rule); padding: 0 16px env(safe-area-inset-bottom); font-size: 13px; color: var(--text-muted); }
+    #meta summary { padding: 12px 0; font-size: 14px; font-weight: 700; color: var(--text-emphasis); }
+    #meta div { margin-bottom: 8px; }
+    #meta strong { color: var(--text-secondary); }
+    #main { min-width: 0; min-height: 0; }
+    #main iframe { width: 100%; height: 100%; border: 0; display: block; background: var(--surface-canvas); }
+    @media (max-width: ${FAR_NARROW_BREAKPOINT}px) {
+      #layout { grid-template-columns: minmax(0, 1fr); }
+    }
+`;
 
 function buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescription, itemHtml, supplementalParts }) {
     return `
-      <div id="mobilebar">
-        <div class="mobilebar-title">Federal Aviation Regulations</div>
-        <button id="mobileTocToggle" class="mobilebar-button" type="button" aria-label="Open table of contents and search" aria-controls="sidebar" aria-expanded="false">☰</button>
-      </div>
-      <div id="sidebarBackdrop" aria-hidden="true"></div>
-      <aside id="sidebar">
+      <header class="topbar">
+        <strong class="brand"><img src="./icons/far-192.png" alt="FAR"><span><span class="full-name">Federal Aviation </span>Regulations</span></strong>
+        <span class="edition">${escapeHtml(sourceDescription)}</span>
+        ${FAR_APPEARANCE}
+        ${READER_MENU_BUTTON}
+      </header>
+      ${READER_BACKDROP}
+      <aside id="sidebar" aria-label="Table of contents and search">
         <div class="sidebar-head">
-          <div id="meta">
-            <div><strong>Title ${escapeHtml(title)}</strong>, Chapter ${escapeHtml(chapter)}</div>
-            <div>Source: ${escapeHtml(sourceDescription)}</div>
-            <div>Scope: ${escapeHtml(scopeDescription)}</div>
-${supplementalParts.map(part => `            <div><strong>${escapeHtml(part.label)}</strong>: ${escapeHtml(part.sourceDescription)}</div>`).join('\n')}
+          <div id="searchPanel" role="search">
+            <div class="search-field">
+              ${readerSearchControls('FAR')}
+            </div>
+            <div id="searchStatus" aria-live="polite"></div>
           </div>
-          <button id="sidebarClose" class="sidebar-close" type="button" aria-label="Close table of contents">×</button>
-        </div>
-        <div id="searchPanel" role="search">
-          <label class="search-label" for="searchInput">Search FAR</label>
-          <div class="search-field">
-            <input id="searchInput" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Section, topic, or phrase…" aria-controls="searchResults" aria-describedby="searchStatus">
-            <button id="searchClear" class="search-clear" type="button" aria-label="Clear search" hidden>×</button>
-          </div>
-          <div id="searchStatus" aria-live="polite"></div>
+          ${READER_MENU_CLOSE}
         </div>
         <ol id="searchResults"></ol>
         <ul id="toc">
 ${itemHtml}
         </ul>
+        <details id="meta">
+          <summary>Sources and scope</summary>
+            <div><strong>Title ${escapeHtml(title)}</strong>, Chapter ${escapeHtml(chapter)}</div>
+            <div>Source: ${escapeHtml(sourceDescription)}</div>
+            <div>Scope: ${escapeHtml(scopeDescription)}</div>
+${supplementalParts.map(part => `            <div><strong>${agencyPrefix(part)}Part ${escapeHtml(part.partNumber)}</strong>: ${escapeHtml(part.sourceDescription)}</div>`).join('\n')}
+        </details>
       </aside>`;
 }
 
 const SHELL_SEARCH_SCRIPT = `  <script>
     (function () {
-      var sidebar = document.getElementById('sidebar');
-      var backdrop = document.getElementById('sidebarBackdrop');
-      var tocToggle = document.getElementById('mobileTocToggle');
-      var closeButton = document.getElementById('sidebarClose');
+${READER_DRAWER_JS}
+      window.__FAR_CLOSE_DRAWER = closeDrawer;
+      window.__FAR_OPEN_DRAWER = openDrawer;
       var input = document.getElementById('searchInput');
       var clearButton = document.getElementById('searchClear');
       var status = document.getElementById('searchStatus');
@@ -134,13 +120,11 @@ const SHELL_SEARCH_SCRIPT = `  <script>
 
       var documents = (payload && Array.isArray(payload.search)) ? payload.search : [];
       var docsByPath = (payload && payload.parts) ? payload.parts : {};
-      var narrowQuery = window.matchMedia ? window.matchMedia('(max-width: ${FAR_NARROW_BREAKPOINT}px)') : null;
       var searchTimer = null;
       var hydrated = false;
       var hydrationPromise = null;
       var searchEngine = null;
       var searchContentAvailable = documents.some(function (entry) { return String(entry.text || '').trim().length > 0; });
-      var lastDrawerTrigger = null;
 
 ${LOCAL_SEARCH_CLIENT_CORE_JS}
 
@@ -240,47 +224,14 @@ ${LOCAL_SEARCH_CLIENT_CORE_JS}
         return hydrationPromise;
       }
 
-      function isNarrow() {
-        return narrowQuery ? narrowQuery.matches : window.innerWidth <= ${FAR_NARROW_BREAKPOINT};
+      // Compact the displayed path only. MiniSearch still indexes the complete source headings.
+      function displayContext(result) {
+        var part = (result.partHeading || '')
+          .replace(/^([A-Z]+) — (\\d+ CFR Part (\\d+)) — PART \\3—/, '$1 $2 · ')
+          .replace(/^PART (\\d+)—/, 'Part $1 · ');
+        var subpart = (result.subpart || '').replace(/^(Subpart [A-Z0-9]+)—/, '$1 · ');
+        return [part, subpart, result.subjectGroup].filter(Boolean).join(' · ');
       }
-
-      function setDrawer(open) {
-        if (!isNarrow()) return;
-        if (open) lastDrawerTrigger = tocToggle;
-        document.body.classList.toggle('toc-open', open);
-        tocToggle && tocToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-        sidebar.setAttribute('aria-hidden', open ? 'false' : 'true');
-        if (!open && lastDrawerTrigger && typeof lastDrawerTrigger.focus === 'function') {
-          var trigger = lastDrawerTrigger;
-          lastDrawerTrigger = null;
-          window.setTimeout(function () { trigger.focus(); }, 0);
-        }
-      }
-
-      function closeDrawer() {
-        setDrawer(false);
-      }
-
-      function openDrawer() {
-        setDrawer(true);
-      }
-
-      window.__FAR_CLOSE_DRAWER = closeDrawer;
-      window.__FAR_OPEN_DRAWER = openDrawer;
-      if (isNarrow()) sidebar.setAttribute('aria-hidden', 'true');
-
-      tocToggle && tocToggle.addEventListener('click', openDrawer);
-      closeButton && closeButton.addEventListener('click', closeDrawer);
-      backdrop && backdrop.addEventListener('click', closeDrawer);
-      document.addEventListener('keydown', function (event) {
-        if (event.key === 'Escape') closeDrawer();
-      });
-      window.addEventListener('resize', function () {
-        if (!isNarrow()) {
-          document.body.classList.remove('toc-open');
-          sidebar.setAttribute('aria-hidden', 'false');
-        }
-      });
 
       function search(value) {
         var raw = String(value || '').trim();
@@ -326,20 +277,7 @@ ${LOCAL_SEARCH_CLIENT_CORE_JS}
           button.type = 'button';
           button.className = 'search-result';
 
-          var title = document.createElement('span');
-          title.className = 'search-result-title';
-          title.textContent = result.title;
-          button.appendChild(title);
-
-          var context = document.createElement('span');
-          context.className = 'search-result-context';
-          context.textContent = result.context;
-          button.appendChild(context);
-
-          var excerpt = document.createElement('span');
-          excerpt.className = 'search-result-snippet';
-          excerpt.textContent = searchResultSnippet(result.text, tokens);
-          button.appendChild(excerpt);
+          fillSidebarResult(button, result.title, displayContext(result), searchResultSnippet(result.text, tokens));
 
           button.addEventListener('click', function () {
             if (typeof window.__FAR_NAVIGATE === 'function') window.__FAR_NAVIGATE(result.target);
@@ -373,8 +311,6 @@ ${LOCAL_SEARCH_CLIENT_CORE_JS}
 
 function buildSidebarItemsHtml(parts) {
     return parts.map(part => {
-        const label = part.label || part.ear;
-        const titleText = part.heading ? `${label} — ${part.heading}` : label;
         const topSectionItems = part.topSections.map(sec => `              ${renderNavSectionLink(part.href, sec)}`).join('\n');
         const topSubjectGroupItems = (part.topSubjectGroups || []).map(group => {
             const groupSections = group.sections.map(sec => `                  ${renderNavSectionLink(part.href, sec, 'toc-subjgrp-section')}`).join('\n');
@@ -393,7 +329,7 @@ function buildSidebarItemsHtml(parts) {
                     `                  </li>`;
             }).join('\n');
             return `              <li class="toc-subpart-block">\n` +
-                `                <div class="toc-subpart-title">${escapeHtml(subpart.title)}</div>\n` +
+                `                <div class="toc-subpart-title">${renderSubpartHeading(subpart.title)}</div>\n` +
                 `                <ul class="toc-subpart-list">\n` +
                 `${sections}${sections && subjgrpItems ? '\n' : ''}${subjgrpItems}\n` +
                 `                </ul>\n` +
@@ -401,7 +337,7 @@ function buildSidebarItemsHtml(parts) {
         }).join('\n');
 
         return `          <li class="toc-part-block">\n` +
-            `            <div class="toc-part-title"><a href="${escapeHtml(part.href)}" target="partView">${escapeHtml(titleText)}</a></div>\n` +
+            `            <div class="toc-part-title"><a href="${escapeHtml(part.href)}" target="partView">${renderPartHeading(part)}</a></div>\n` +
             `            <ul class="toc-sublist">\n` +
             `${topSectionItems}${topSectionItems && (topSubjectGroupItems || subpartItems) ? '\n' : ''}${topSubjectGroupItems}${topSubjectGroupItems && subpartItems ? '\n' : ''}${subpartItems}\n` +
             `            </ul>\n` +
@@ -420,6 +356,7 @@ function buildSplitIndexHtml({ title, chapter, sourceDescription, scopeDescripti
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>FAR by Part</title>
+  ${farThemeHead('./vendor')}
   <style>
 ${SHELL_LAYOUT_CSS}
   </style>
@@ -428,7 +365,7 @@ ${SHELL_LAYOUT_CSS}
   <div id="layout">
 ${buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescription, itemHtml, supplementalParts })}
     <main id="main">
-      <iframe name="partView" src="${escapeHtml(defaultSrc)}" loading="eager"></iframe>
+      <iframe name="partView" title="Regulations" src="${escapeHtml(defaultSrc)}" loading="eager"></iframe>
     </main>
   </div>
   <script id="partPayload" type="application/json">${payloadJson}</script>
@@ -443,7 +380,7 @@ ${buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescription, i
       );
       var HASH_PREFIX = '#target=';
       var allowedTargets = Object.create(null);
-      var currentTarget = '';
+      var currentLink;
 
       function canonicalizeTarget(target) {
         var value = String(target || '').trim();
@@ -467,14 +404,13 @@ ${buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescription, i
 
       navLinks.forEach(function (link) {
         var href = canonicalizeTarget(link.getAttribute('href') || '');
-        if (href) allowedTargets[href] = true;
+        if (href) allowedTargets[href] = link;
       });
 
       function isAllowedTarget(target) {
         var parsed = splitTarget(target);
         if (!parsed.target) return false;
-        if (allowedTargets[parsed.target] !== true) return false;
-        return true;
+        return !!allowedTargets[parsed.target];
       }
 
       function buildHash(target) {
@@ -486,6 +422,14 @@ ${buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescription, i
         if (hash.indexOf(HASH_PREFIX) === 0) {
           try {
             var decoded = canonicalizeTarget(decodeURIComponent(hash.slice(HASH_PREFIX.length)));
+            // Old chart-host bookmarks include a build directory and timestamp.
+            // Resolve them only to a page and section present in this edition.
+            if (!isAllowedTarget(decoded)) {
+              decoded = decoded.replace(
+                /^far-parts\\/(?:generation-[a-f0-9-]{36}\\/)?(part-\\d+\\.html)(?:\\?v=\\d+)?(?=#|$)/,
+                'far-parts/$1'
+              );
+            }
             return isAllowedTarget(decoded) ? decoded : null;
           } catch (err) {
             return null;
@@ -512,7 +456,13 @@ ${buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescription, i
         var wanted = buildHash(canonical);
         if (window.location.hash === wanted) return;
         if (replaceOnly && window.history && typeof window.history.replaceState === 'function') {
-          window.history.replaceState(null, '', wanted);
+          try {
+            window.history.replaceState(null, '', wanted);
+          } catch (error) {
+            // Local file origins can reject replaceState even for a fragment.
+            if (error.name !== 'SecurityError') throw error;
+            window.location.replace(wanted);
+          }
           return;
         }
         window.location.hash = wanted;
@@ -539,7 +489,9 @@ ${buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescription, i
         if (!parsed.target) return false;
         if (!isAllowedTarget(parsed.target)) return false;
 
-        currentTarget = parsed.target;
+        if (currentLink) currentLink.removeAttribute('aria-current');
+        currentLink = allowedTargets[parsed.target];
+        currentLink.setAttribute('aria-current', 'location');
         if (canonicalizeTarget(iframe.getAttribute('src') || '') !== parsed.target) {
           iframe.setAttribute('src', parsed.target);
         }
@@ -548,8 +500,9 @@ ${buildShellSidebarHtml({ title, chapter, sourceDescription, scopeDescription, i
 
       function loadFromHash() {
         var target = parseHashTarget(window.location.hash);
-        if (!target) return false;
-        return loadTarget(target);
+        if (!target || !loadTarget(target)) return false;
+        setShellHash(target, true);
+        return true;
       }
 
       function relativeTargetFromIframeLocation() {
