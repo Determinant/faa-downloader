@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-import { createGlidePreviewServer } from './lib/glide-preview.ts';
-import { GLIDE_VERSION } from './lib/glide-model.ts';
+import { createGlidePreviewServer } from './lib/glide/glide-preview.ts';
+import { GLIDE_VERSION } from './lib/glide/glide-model.ts';
 
 let output = 'dist', port = 4177;
 for (const arg of process.argv.slice(2)) {

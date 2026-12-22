@@ -1,5 +1,5 @@
 import fs from 'node:fs/promises';
-import { compareFarBuilds } from '../lib/far-regression.ts';
+import { compareFarBuilds } from '../lib/readers/far-regression.ts';
 
 const [baseline, candidate, output, expectedPath] = process.argv.slice(2);
 if (!baseline || !candidate || !output) {

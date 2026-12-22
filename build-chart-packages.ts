@@ -2,10 +2,10 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { packageChartCycle } from './lib/chart-packager.ts';
-import { validateRegions, type OfflineRegionDefinition } from './lib/offline-regions.ts';
-import { chartCyclePaths } from './lib/chart-paths.ts';
-import { includesCycle, type CycleWindow } from './lib/cycle-retention.ts';
+import { packageChartCycle } from './lib/charts/chart-packager.ts';
+import { validateRegions, type OfflineRegionDefinition } from './lib/shared/offline-regions.ts';
+import { chartCyclePaths } from './lib/charts/chart-paths.ts';
+import { includesCycle, type CycleWindow } from './lib/shared/cycle-retention.ts';
 
 export async function buildChartPackages(output = 'dist', regionsFile?: string, force = false, window?: CycleWindow): Promise<void> {
     const regions = await readOfflineRegions(regionsFile);

@@ -3,30 +3,30 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
-import { buildFingerprint, matchesArtifacts, matchesFile, readCachedJson, recordCachedJson } from './lib/build-cache.ts';
+import { buildFingerprint, matchesArtifacts, matchesFile, readCachedJson, recordCachedJson } from './lib/shared/build-cache.ts';
 import { pathToFileURL } from 'node:url';
-import { airacCycleForDate, faaEffectiveDate } from './lib/faa-effective-date.ts';
+import { airacCycleForDate, faaEffectiveDate } from './lib/shared/faa-effective-date.ts';
 import { JSDOM } from 'jsdom';
 import {
     DEFAULT_DOWNLOAD_CONCURRENCY,
     mapWithConcurrency,
     parseConcurrency
-} from './lib/concurrency.ts';
-import { copyFileAtomic, sha256File, writeFileAtomic } from './lib/fs-utils.ts';
-import { pruneGeneration, publishGeneration, stageJson } from './lib/publication.ts';
-import { migrateNavSources, navSourceDirectory } from './lib/nav-source-layout.ts';
-import { downloadFile } from './lib/http-download.ts';
-import { buildNasrProducts, type NasrInput } from './lib/nasr.ts';
-import { nasrGroupEffectiveDate } from './lib/nasr-cycle.ts';
+} from './lib/shared/concurrency.ts';
+import { copyFileAtomic, sha256File, writeFileAtomic } from './lib/shared/fs-utils.ts';
+import { pruneGeneration, publishGeneration, stageJson } from './lib/shared/publication.ts';
+import { migrateNavSources, navSourceDirectory } from './lib/nav/nav-source-layout.ts';
+import { downloadFile } from './lib/shared/http-download.ts';
+import { buildNasrProducts, type NasrInput } from './lib/nav/nasr.ts';
+import { nasrGroupEffectiveDate } from './lib/nav/nasr-cycle.ts';
 import { stageHistory } from './build-history.ts';
-import { buildMagneticModel } from './lib/magnetic-model.ts';
-import type { TerminalProcedureInput } from './lib/terminal-procedures.ts';
-import { buildTerminalBundle } from './lib/terminal-bundle.ts';
-import { addCifpRunwayHeadings } from './lib/runway-headings.ts';
-import { acquireCifp } from './lib/cifp-source.ts';
-import { acquireChartBuildLock } from './lib/chart-build-lock.ts';
-import { extractZipEntry, listZipEntries, validateZipArchive } from './lib/zip.ts';
-import { DEFAULT_RETAIN_CYCLES, parseRetainCycles, productCycleWindow } from './lib/cycle-retention.ts';
+import { buildMagneticModel } from './lib/nav/magnetic-model.ts';
+import type { TerminalProcedureInput } from './lib/nav/terminal-procedures.ts';
+import { buildTerminalBundle } from './lib/nav/terminal-bundle.ts';
+import { addCifpRunwayHeadings } from './lib/nav/runway-headings.ts';
+import { acquireCifp } from './lib/nav/cifp-source.ts';
+import { acquireChartBuildLock } from './lib/shared/chart-build-lock.ts';
+import { extractZipEntry, listZipEntries, validateZipArchive } from './lib/shared/zip.ts';
+import { DEFAULT_RETAIN_CYCLES, parseRetainCycles, productCycleWindow } from './lib/shared/cycle-retention.ts';
 
 const NASR_INDEX_URL =
     'https://www.faa.gov/air_traffic/flight_info/aeronav/aero_data/NASR_Subscription/';

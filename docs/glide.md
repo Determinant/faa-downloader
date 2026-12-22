@@ -28,7 +28,7 @@ Engine **v1** is the stable pre-release label (`builderVersion: 1` and
 calculated candidate records use schema **9**. These versions are independent.
 Analysis uses an explicit cache revision, with no automatic code-hash trigger;
 [resume still depends on matching source identities](#source-identity-on-restart).
-The screening policy lives in [glide-model.ts](../lib/glide-model.ts).
+The screening policy lives in [glide-model.ts](../lib/glide/glide-model.ts).
 
 ## Current strategy
 
@@ -234,8 +234,8 @@ Each SQL candidate is materialized once. Geometry checks use metric coordinates;
 GeoJSON exports round to six decimal degrees. The displayed fill
 is a generalized candidate area; it is not a clearance mask or evidence that
 all points/headings within it qualify. See
-[glide-areas.ts](../lib/glide-areas.ts) and
-[glide-display.ts](../lib/glide-display.ts).
+[glide-areas.ts](../lib/glide/glide-areas.ts) and
+[glide-display.ts](../lib/glide/glide-display.ts).
 
 ### Efficiency
 
@@ -601,7 +601,7 @@ absolute offsets. Geometry decoding remains independent of archive boundaries.
 The [committed client fixture](../test/fixtures/glide-delivery-v1/README.md)
 includes a complete manifest graph, shared regions, exact expected records,
 holes and both tiers. The encoder/reader and independent verifier are in
-`lib/glide-package-archive.ts` and `lib/glide-package-verify.ts`.
+`lib/glide/glide-package-archive.ts` and `lib/glide/glide-package-verify.ts`.
 
 ### Numeric overview
 
@@ -716,7 +716,7 @@ own full-release size check. No phone rendering timings were measured here.
 - Slow downloads do not block other ready regions. A surface waiting for hazards
   releases its CPU slot and later resumes without repeating terrain screening.
   Region limits bound these waiting arrays. No GPU processing is used.
-- Charts and glide share [gdal.ts](../lib/gdal.ts): persistent Node processes
+- Charts and glide share [gdal.ts](../lib/shared/gdal.ts): persistent Node processes
   call the installed GDAL C APIs via `koffi`; a version-checked CLI fallback is
   available. No Python runtime or second GDAL installation is bundled.
 - Remote DEM reads and local work use separate bounded GDAL pools. DuckDB's
@@ -736,7 +736,7 @@ settings take precedence, then `NIX_SSL_CERT_FILE` or an available host CA bundl
   `ground-rejections/`. Receipts verify their input identity and output bytes.
 - Analysis keys include source hashes/interpretation/coverage, rules, tool
   versions, chunk geometry and the explicit analysis revision from
-  [glide-identity.ts](../lib/glide-identity.ts). Ground-only rejection keys omit
+  [glide-identity.ts](../lib/glide/glide-identity.ts). Ground-only rejection keys omit
   hazard identities; full candidate keys include them. Only land-cover, fine-cover,
   canopy and mapped-ground dates affect these keys, because their relative recency
   affects cover reconciliation. Other source dates remain in provenance. An exact
@@ -745,7 +745,7 @@ settings take precedence, then `NIX_SSL_CERT_FILE` or an available host CA bundl
   October 3 run's old code-hash receipts, retaining its outlines. No source code
   is hashed to decide whether analysis needs rebuilding. Changed screening inputs
   still require reanalysis; unknown historical implementations are not adopted.
-- Bump `GLIDE_ANALYSIS_REVISION` in [glide-identity.ts](../lib/glide-identity.ts)
+- Bump `GLIDE_ANALYSIS_REVISION` in [glide-identity.ts](../lib/glide/glide-identity.ts)
   deliberately when changed analysis semantics invalidate saved results. Compatible
   performance edits leave it unchanged. This revision is independent of public
   engine **v1**, record schema **9**, and delivery schema **1**.
@@ -774,9 +774,9 @@ settings take precedence, then `NIX_SSL_CERT_FILE` or an available host CA bundl
   generations remain until `npm run clean:generated` verifies the active manifest
   and removes unreferenced managed files. Cached source originals remain.
 
-Implementation entry points: [fit and connected-ground search](../lib/glide-analysis.ts),
-[raster and hazard screening](../lib/glide-raster.ts),
-[polygon generation](../lib/glide-areas.ts), and [display cleanup](../lib/glide-display.ts).
+Implementation entry points: [fit and connected-ground search](../lib/glide/glide-analysis.ts),
+[raster and hazard screening](../lib/glide/glide-raster.ts),
+[polygon generation](../lib/glide/glide-areas.ts), and [display cleanup](../lib/glide/glide-display.ts).
 
 ### Source identity on restart
 
@@ -886,7 +886,7 @@ that the listed compromise was not used, not that a surface was verified safe.
 ### Bounded spatial shards
 
 One degree is an **assembly grouping**, not a guaranteed one-file delivery unit.
-[glide-shards.ts](../lib/glide-shards.ts) streams ordered regional spools into
+[glide-shards.ts](../lib/glide/glide-shards.ts) streams ordered regional spools into
 merge batches targeting at most **8 MiB raw / 100,000 records**. A single original
 polygon is indivisible and may exceed that merge target; final file limits still
 apply. Compatible patches are dissolved within each batch.
@@ -912,7 +912,7 @@ Unsupported defects and unrelated tool/I/O errors still stop delivery.
 Assembly uses the merged polygons' GeoPackage R-tree to shortlist qualifications,
 then applies the exact midpoint containment and quality ordering. An unmatched
 union component is explicitly rejected or recovered from originals; a join must
-never silently omit it. Valid-input cases in [glide-merge.ts](../lib/glide-merge.ts)
+never silently omit it. Valid-input cases in [glide-merge.ts](../lib/glide/glide-merge.ts)
 are checked against the reference merger for identical polygons and delivery bytes.
 
 A collection that exceeds **16 MiB raw**, **2 MiB gzip**, or **100,000 records** is

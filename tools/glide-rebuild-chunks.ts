@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
-import { rebuildGlideChunks } from '../lib/glide-rebuild.ts';
+import { rebuildGlideChunks } from '../lib/glide/glide-rebuild.ts';
 
 let output = 'dist', plan: string | undefined, concurrency: number | undefined;
 for (const argument of process.argv.slice(2)) {

@@ -18,7 +18,7 @@ airspace checks, and FAA airspace failures cannot stop chart builds.
 
 ## Acquisition and recovery
 
-`lib/airspace-source.ts` reads FAA's public `Class_Airspace/FeatureServer/0` and
+`lib/airspace/airspace-source.ts` reads FAA's public `Class_Airspace/FeatureServer/0` and
 `Special_Use_Airspace/FeatureServer/0` on its ArcGIS service. Controlled airspace
 requires `TYPE_CODE=CLASS` and `CLASS IN ('B','C','D')`. Every SUA record is retained.
 The FAA's source update timestamps do not establish a NASR effective date,
@@ -96,7 +96,7 @@ Chart publication excludes the airspace directory, preventing an unrelated chart
 run from republishing an older local airspace manifest. Unchanged source checks
 only require publication of the refreshed manifest; immutable geometry is reused.
 
-`test/airspace.test.ts` covers captured FAA semantics, exact page completeness,
+`test/integration/airspace.test.ts` covers captured FAA semantics, exact page completeness,
 same-edition reuse, edition changes, failed-build preservation, rate-limit recovery,
 spatial package completeness and offline input.
 ZLayer's contract probe additionally feeds this builder's actual output through

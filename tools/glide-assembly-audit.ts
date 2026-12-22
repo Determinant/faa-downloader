@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { auditGlideAssembly } from '../lib/glide-assembly-resume.ts';
+import { auditGlideAssembly } from '../lib/glide/glide-assembly-resume.ts';
 
 let output = 'dist', assemblyConcurrency: number | undefined;
 for (const argument of process.argv.slice(2)) {

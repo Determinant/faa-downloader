@@ -14,22 +14,22 @@ import {
     parseYear,
     parseVolumes,
     parseDate
-} from './lib/config.ts';
+} from './lib/readers/config.ts';
 import {
     resolveLatestDateForTitle,
     loadEcfrSourceXml,
     loadAnnualSourceXml
-} from './lib/sources.ts';
+} from './lib/readers/sources.ts';
 import {
     filterByVolumes,
     filterByKeepParts,
     convertEcfrToGovInfoLikeXml,
     filterFarXmlByKeepParts,
     resolveAnnualDisplayDate
-} from './lib/xml-transform.ts';
-import { generateSplitPartSite } from './lib/site-generator.ts';
-import { fileExists, isStrictChildPath, writeFileAtomic } from './lib/fs-utils.ts';
-import { loadFarSupplements, mergeFarSupplements, selectFarSupplements } from './lib/far-supplements.ts';
+} from './lib/readers/xml-transform.ts';
+import { generateSplitPartSite } from './lib/readers/site-generator.ts';
+import { fileExists, isStrictChildPath, writeFileAtomic } from './lib/shared/fs-utils.ts';
+import { loadFarSupplements, mergeFarSupplements, selectFarSupplements } from './lib/readers/far-supplements.ts';
 
 async function main() {
     const args = parseCliArgs(process.argv.slice(2));

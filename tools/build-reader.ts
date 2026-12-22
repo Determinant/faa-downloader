@@ -4,10 +4,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs, promisify } from 'node:util';
-import { readJson } from '../lib/build-cache.ts';
-import { KEEP_PART_NUMBERS } from '../lib/config.ts';
-import { writeFileAtomic } from '../lib/fs-utils.ts';
-import { inspectAim, inspectFar, type FarSnapshot } from '../lib/reader-sources.ts';
+import { readJson } from '../lib/shared/build-cache.ts';
+import { KEEP_PART_NUMBERS } from '../lib/readers/config.ts';
+import { writeFileAtomic } from '../lib/shared/fs-utils.ts';
+import { inspectAim, inspectFar, type FarSnapshot } from '../lib/readers/reader-sources.ts';
 
 async function checkSearch(product: string, site: string) {
     const html = await fs.readFile(path.join(site, 'index.html'), 'utf8');

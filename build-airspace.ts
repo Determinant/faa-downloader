@@ -4,11 +4,11 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { gzipSync } from 'node:zlib';
-import { acquireChartBuildLock } from './lib/chart-build-lock.ts';
-import { buildFingerprint, matchesArtifacts, readCachedJson, writeCachedJson } from './lib/build-cache.ts';
-import { publishGeneration, stageArtifact, type Artifact } from './lib/publication.ts';
-import { AIRSPACE_LIMITS, isAirspaceSnapshot, normalizeAirspace, type AirspaceSource, type AirspaceVolume } from './lib/airspace.ts';
-import { acquireAirspace } from './lib/airspace-source.ts';
+import { acquireChartBuildLock } from './lib/shared/chart-build-lock.ts';
+import { buildFingerprint, matchesArtifacts, readCachedJson, writeCachedJson } from './lib/shared/build-cache.ts';
+import { publishGeneration, stageArtifact, type Artifact } from './lib/shared/publication.ts';
+import { AIRSPACE_LIMITS, isAirspaceSnapshot, normalizeAirspace, type AirspaceSource, type AirspaceVolume } from './lib/airspace/airspace.ts';
+import { acquireAirspace } from './lib/airspace/airspace-source.ts';
 
 export type AirspaceSourceIdentity = { id: AirspaceSource['id']; url: string; updatedAt: number; sha256: string; count: number };
 export type AirspaceDataset = Artifact & { source: AirspaceSourceIdentity; format: 'zlayer-airspace'; compression: 'gzip';

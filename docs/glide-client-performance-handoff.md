@@ -127,8 +127,8 @@ See [RFC 1952 §1.1](https://www.rfc-editor.org/info/rfc1952/#section-1).
 
 Paths below are relative to this repository unless prefixed with `../zlayer`.
 
-- Publisher: `lib/glide-shards.ts` (bounds, packing policy, validation),
-  `lib/glide-assembly.ts` (checkpoint/publication), `docs/glide.md`.
+- Publisher: `lib/glide/glide-shards.ts` (bounds, packing policy, validation),
+  `lib/glide/glide-assembly.ts` (checkpoint/publication), `docs/glide.md`.
 - Client: `../zlayer/src/layers/glide/landing-display.ts` (overview orchestration),
   `landing-heat.ts` (grids/composition), `landing-loader.ts` (verified source and
   derived caches), `landing-planner.ts` (detail selection/clipping/inspection),

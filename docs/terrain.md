@@ -204,7 +204,7 @@ after publishing a new manifest; source caches retain downloaded revisions.
 Contours remain route-dependent and are generated in the browser. Changing the
 source does not establish an end-to-end rendering speedup.
 
-`test/terrain.test.ts` exercises peak-preserving GDAL conversion, exact angular spacing, quadrant ordering,
+`test/slow/terrain.test.ts` exercises peak-preserving GDAL conversion, exact angular spacing, quadrant ordering,
 negative/missing samples, source revision detection, unchanged and metadata-only
 runs, selective rebuilds, interrupted updates, cache repair, local inputs, and
 date-line selection. GDAL integration tests report an explicit skip if the CLI

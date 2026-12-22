@@ -2,11 +2,11 @@
 // the running page separately, without using far.xml or the marker parser.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { KEEP_PART_NUMBERS } from '../lib/config.ts';
-import { FAR_SUPPLEMENTS } from '../lib/far-supplements.ts';
-import { pageSnapshot, shellSnapshot } from '../lib/far-regression.ts';
-import { parseXml } from '../lib/xml-transform.ts';
-import { getElementChildren, normalizeWhitespace } from '../lib/xml-utils.ts';
+import { KEEP_PART_NUMBERS } from '../lib/readers/config.ts';
+import { FAR_SUPPLEMENTS } from '../lib/readers/far-supplements.ts';
+import { pageSnapshot, shellSnapshot } from '../lib/readers/far-regression.ts';
+import { parseXml } from '../lib/readers/xml-transform.ts';
+import { getElementChildren, normalizeWhitespace } from '../lib/readers/xml-utils.ts';
 
 const directory = path.resolve(process.argv[2] || 'dist/far');
 const sources = path.resolve(process.argv[3] || directory);

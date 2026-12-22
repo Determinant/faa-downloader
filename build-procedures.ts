@@ -4,23 +4,23 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { TPP_REGIONS } from './lib/chart-discovery.ts';
-import { airacCycleForDate, faaEffectiveDate, majorCycleEffectiveDate } from './lib/faa-effective-date.ts';
+import { TPP_REGIONS } from './lib/charts/chart-discovery.ts';
+import { airacCycleForDate, faaEffectiveDate, majorCycleEffectiveDate } from './lib/shared/faa-effective-date.ts';
 import { isDeepStrictEqual } from 'node:util';
 import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { acquireChartBuildLock } from './lib/chart-build-lock.ts';
-import { downloadFile } from './lib/http-download.ts';
-import { pdfBookFolder } from './lib/pdf-layout.ts';
-import { pdfBookSources, publishPdfBook } from './lib/pdf-books.ts';
-import { jsonArtifact, pruneGeneration, publishGeneration, stageJson } from './lib/publication.ts';
-import { publishedApproachAssociations } from './lib/approach-associations.ts';
-import { isRecord, readJson, readVerifiedJson } from './lib/build-cache.ts';
-import { cachedPdfIndex } from './lib/pdf-index-cache.ts';
-import { sha256File } from './lib/fs-utils.ts';
-import { InvalidDownloadError } from './lib/download-validation.ts';
-import { validatePdfFile } from './lib/pdf.ts';
-import { sectionLayout } from './lib/procedure-section-layout.ts';
-import { individualSectionId, resolveIndividualSection, type SectionPage } from './lib/procedure-sections.ts';
+import { acquireChartBuildLock } from './lib/shared/chart-build-lock.ts';
+import { downloadFile } from './lib/shared/http-download.ts';
+import { pdfBookFolder } from './lib/charts/pdf-layout.ts';
+import { pdfBookSources, publishPdfBook } from './lib/charts/pdf-books.ts';
+import { jsonArtifact, pruneGeneration, publishGeneration, stageJson } from './lib/shared/publication.ts';
+import { publishedApproachAssociations } from './lib/nav/approach-associations.ts';
+import { isRecord, readJson, readVerifiedJson } from './lib/shared/build-cache.ts';
+import { cachedPdfIndex } from './lib/charts/pdf-index-cache.ts';
+import { sha256File } from './lib/shared/fs-utils.ts';
+import { InvalidDownloadError } from './lib/shared/download-validation.ts';
+import { validatePdfFile } from './lib/charts/pdf.ts';
+import { sectionLayout } from './lib/charts/procedure-section-layout.ts';
+import { individualSectionId, resolveIndividualSection, type SectionPage } from './lib/charts/procedure-sections.ts';
 import {
     FAA_DTPP_BASE_URL,
     pageIndexEntry,
@@ -31,7 +31,7 @@ import {
     resolveVolumePageIndexes,
     type IndexedPdfPage,
     type ProcedureCatalog
-} from './lib/procedures.ts';
+} from './lib/charts/procedures.ts';
 
 const DEFAULT_OUTPUT = 'dist';
 

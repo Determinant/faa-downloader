@@ -4,9 +4,9 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';
-import { airacCycleForDate, majorCycleEffectiveDate, faaEffectiveDate } from './lib/faa-effective-date.ts';
-import { pdfBookFolder } from './lib/pdf-layout.ts';
-import { acquireChartBuildLock } from './lib/chart-build-lock.ts';
+import { airacCycleForDate, majorCycleEffectiveDate, faaEffectiveDate } from './lib/shared/faa-effective-date.ts';
+import { pdfBookFolder } from './lib/charts/pdf-layout.ts';
+import { acquireChartBuildLock } from './lib/shared/chart-build-lock.ts';
 import { migratePdfBooks } from './clean-generated.ts';
 import { prepareProcedureCatalog } from './build-procedures.ts';
 import { buildChartSupplements } from './build-chart-supplements.ts';
@@ -19,29 +19,29 @@ import {
     type ChartCandidate,
     type ChartExtraction,
     type ChartGroup
-} from './lib/chart-discovery.ts';
+} from './lib/charts/chart-discovery.ts';
 import {
     DEFAULT_DOWNLOAD_CONCURRENCY,
     DEFAULT_TILE_CONCURRENCY,
     mapWithConcurrency,
     parseConcurrency
-} from './lib/concurrency.ts';
+} from './lib/shared/concurrency.ts';
 import {
     tileCharts,
     tileMbtilesFromTiff,
     verifyGdalTools
-} from './lib/chart-tiler.ts';
-import { downloadFile } from './lib/http-download.ts';
-import { validatePdfFile } from './lib/pdf.ts';
-import { extractZipEntry, listZipEntries, validateZipArchive } from './lib/zip.ts';
-import { chartCyclePaths } from './lib/chart-paths.ts';
-import { migrateChartSources } from './lib/chart-source-layout.ts';
-import { buildFingerprint, isRecord, matchesArtifacts, readJson } from './lib/build-cache.ts';
-import { sha256File, writeFileAtomic } from './lib/fs-utils.ts';
-import { DEFAULT_RETAIN_CHART_CYCLES, parseRetainChartCycles, pruneChartCycles } from './lib/chart-retention.ts';
-import { productCycleWindow } from './lib/cycle-retention.ts';
+} from './lib/charts/chart-tiler.ts';
+import { downloadFile } from './lib/shared/http-download.ts';
+import { validatePdfFile } from './lib/charts/pdf.ts';
+import { extractZipEntry, listZipEntries, validateZipArchive } from './lib/shared/zip.ts';
+import { chartCyclePaths } from './lib/charts/chart-paths.ts';
+import { migrateChartSources } from './lib/charts/chart-source-layout.ts';
+import { buildFingerprint, isRecord, matchesArtifacts, readJson } from './lib/shared/build-cache.ts';
+import { sha256File, writeFileAtomic } from './lib/shared/fs-utils.ts';
+import { DEFAULT_RETAIN_CHART_CYCLES, parseRetainChartCycles, pruneChartCycles } from './lib/charts/chart-retention.ts';
+import { productCycleWindow } from './lib/shared/cycle-retention.ts';
 
-export { chartCutlineForFilename, tileMbtilesFromTiff } from './lib/chart-tiler.ts';
+export { chartCutlineForFilename, tileMbtilesFromTiff } from './lib/charts/chart-tiler.ts';
 
 const DEFAULT_OUTPUT = 'dist';
 

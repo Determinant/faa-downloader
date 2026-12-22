@@ -1,5 +1,5 @@
-import { rasterizeAreas } from '../lib/glide-package-overview.ts';
-import type { Area } from '../lib/glide-delivery.ts';
+import { rasterizeAreas } from '../lib/glide/glide-package-overview.ts';
+import type { Area } from '../lib/glide/glide-delivery.ts';
 
 // Analytic rectangles at three latitudes and twelve grid phases expose sampling
 // error independently of the encoder. This is not an accuracy estimate for the

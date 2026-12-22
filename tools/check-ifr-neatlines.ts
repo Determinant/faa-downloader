@@ -5,11 +5,11 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import sharp from 'sharp';
-import { chartCutlineForFilename } from '../lib/chart-tiler.ts';
-import { IFR_NEATLINES } from '../lib/ifr-neatlines.ts';
-import { gdalCommand, withGdal } from '../lib/gdal.ts';
-import { mapWithConcurrency } from '../lib/concurrency.ts';
-import { sha256File, writeFileAtomic } from '../lib/fs-utils.ts';
+import { chartCutlineForFilename } from '../lib/charts/chart-tiler.ts';
+import { IFR_NEATLINES } from '../lib/charts/ifr-neatlines.ts';
+import { gdalCommand, withGdal } from '../lib/shared/gdal.ts';
+import { mapWithConcurrency } from '../lib/shared/concurrency.ts';
+import { sha256File, writeFileAtomic } from '../lib/shared/fs-utils.ts';
 
 /** Invert the actual FAA affine transform, including rotated chart sheets. */
 export function sourcePixel([x, y]: readonly number[], transform: readonly number[]): [number, number] {

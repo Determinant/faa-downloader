@@ -2,14 +2,14 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { buildGlide } from './lib/glide.ts';
-import { glideChunkCount, validateGlideInventory } from './lib/glide-model.ts';
-import { defaultGlideAreas, parseGlideBounds } from './lib/glide-defaults.ts';
-import { glideConcurrency, glideRegionConcurrency } from './lib/glide-worker.ts';
-import { glideAssemblyConcurrency } from './lib/glide-assembly.ts';
-import { resumeGlideAssembly } from './lib/glide-assembly-resume.ts';
-import { packageGlide } from './lib/glide-packager.ts';
-import { checkPackagePaths } from './lib/glide-package-input.ts';
+import { buildGlide } from './lib/glide/glide.ts';
+import { glideChunkCount, validateGlideInventory } from './lib/glide/glide-model.ts';
+import { defaultGlideAreas, parseGlideBounds } from './lib/glide/glide-defaults.ts';
+import { glideConcurrency, glideRegionConcurrency } from './lib/glide/glide-worker.ts';
+import { glideAssemblyConcurrency } from './lib/glide/glide-assembly.ts';
+import { resumeGlideAssembly } from './lib/glide/glide-assembly-resume.ts';
+import { packageGlide } from './lib/glide/glide-packager.ts';
+import { checkPackagePaths } from './lib/glide/glide-package-input.ts';
 
 export async function main(args = process.argv.slice(2)): Promise<void> {
     let output = 'dist', sources: string | undefined, rebuild = false, estimate = false, maxBytes: number | undefined;

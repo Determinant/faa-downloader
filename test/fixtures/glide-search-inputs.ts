@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import type { GlideGrid } from '../../lib/glide-model.ts';
-import type { GlideSurface } from '../../lib/glide-raster.ts';
+import type { GlideGrid } from '../../lib/glide/glide-model.ts';
+import type { GlideSurface } from '../../lib/glide/glide-raster.ts';
 
 const scale = 6371008.8 * Math.PI / 180;
 

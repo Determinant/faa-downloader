@@ -8,13 +8,13 @@ does not establish that its coded procedure exists in the navigation bundle.
 
 | Module | Responsibility |
 | --- | --- |
-| `lib/cifp-source.ts` | Acquire required, dated CIFP input from the network, an extracted local file, or the matching ZIP; record archive and decoded-file hashes. |
-| `lib/cifp.ts` | Validate the edition and fixed-width records; index scoped facilities; decode approach, departure and arrival branches with one leg decoder. |
-| `lib/approach-routes.ts` | Project coded approaches into the existing client format; retain ambiguous/missing main branches in the unavailable ledger. |
-| `lib/terminal-procedures.ts` | Validate NASR DP/STAR tables and joins; preserve filing identities, runway associations and waypoint topology. |
-| `lib/terminal-bundle.ts` | Require all three coded families, assemble the output and reconcile source/exported records. |
+| `lib/nav/cifp-source.ts` | Acquire required, dated CIFP input from the network, an extracted local file, or the matching ZIP; record archive and decoded-file hashes. |
+| `lib/nav/cifp.ts` | Validate the edition and fixed-width records; index scoped facilities; decode approach, departure and arrival branches with one leg decoder. |
+| `lib/nav/approach-routes.ts` | Project coded approaches into the existing client format; retain ambiguous/missing main branches in the unavailable ledger. |
+| `lib/nav/terminal-procedures.ts` | Validate NASR DP/STAR tables and joins; preserve filing identities, runway associations and waypoint topology. |
+| `lib/nav/terminal-bundle.ts` | Require all three coded families, assemble the output and reconcile source/exported records. |
 | `download-nasr.ts` | Serialize builds, stage all navigation products, commit their manifest, then prune unreferenced files. |
-| `lib/procedures.ts`, `build-procedures.ts` | Build the independent d-TPP chart catalog and PDF targets, including IAP, DP/ODP and STR/STAR records. |
+| `lib/charts/procedures.ts`, `build-procedures.ts` | Build the independent d-TPP chart catalog and PDF targets, including IAP, DP/ODP and STR/STAR records. |
 
 The chart parser already retains deleted-record handling, chart identity,
 amendments, FAA computer codes and edition-specific PDF targets. It is deliberately

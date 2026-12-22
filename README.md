@@ -89,7 +89,7 @@ Requirements:
 - Standalone terrain builds also use gdalbuildvrt and GDAL's GeoTIFF/ENVI drivers
 - Standalone glide preparation also uses ogrinfo, ogr2ogr, gdal_rasterize, and GDAL's SQLite/GEOS support
 
-Charts and glide share `lib/gdal.ts`: bounded persistent Node workers call the
+Charts and glide share `lib/shared/gdal.ts`: bounded persistent Node workers call the
 installed GDAL library through `koffi`, without Python or a bundled GDAL copy.
 Matching library/tool versions preserve existing glide checkpoints. Discovery
 is automatic; `GDAL_LIBRARY` can select a library explicitly, `GDAL_BACKEND=native`
@@ -605,7 +605,7 @@ Overview levels extend through factor 128 so high-density clients can retain
 
 The 141 retained community cutlines are generated from the pinned N129BZ/chartmaker
 shapefiles. Current IFR definitions override those older community corners with
-the measured frames in `lib/ifr-neatlines.ts`; regenerating the community module
+the measured frames in `lib/charts/ifr-neatlines.ts`; regenerating the community module
 does not replace those corrections. Verify
 or refresh them from a clean checkout at the pinned commit. The generated coordinates
 are checked in, so ordinary download and tile builds do not use chartmaker or require
@@ -616,7 +616,7 @@ npm run chart-cutlines -- --chartmaker=/path/to/chartmaker
 npm run chart-cutlines -- --chartmaker=/path/to/chartmaker --write
 ~~~
 
-Flyway cutlines are measured from the FAA source images in `lib/chart-definitions.ts`.
+Flyway cutlines are measured from the FAA source images in `lib/charts/chart-definitions.ts`.
 The sampled Flyway boundaries record their source pixel vertices there. Sample each
 edge at quarter intervals and transform those pixel/line positions with
 `gdaltransform -t_srs EPSG:4326 <source-FLY.tif>` to reproduce their WGS84 coordinates.
@@ -867,7 +867,7 @@ The JSON contract is `type: "ZLayerMagneticModel"`, `schemaVersion: 1`:
   `bytes` and `sha256`; `count` is the number of coefficient tuples.
 
 To update the model, replace the official coefficient file, its identity/checksum
-and validity constants in `lib/magnetic-model.ts`, the published-value tests, and
+and validity constants in `lib/nav/magnetic-model.ts`, the published-value tests, and
 the third-party notice. Verify against NOAA's release before publishing. Then rebuild
 navigation and upload the complete cycle's `nav/` directory; client URLs use the
 product's content-addressed filename. See [third-party notices](THIRD_PARTY_NOTICES.md).

@@ -3,7 +3,7 @@
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { writeChartManifests } from './lib/chart-tiler.ts';
+import { writeChartManifests } from './lib/charts/chart-tiler.ts';
 
 type Options = {
     output: string;

@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { packageGlide, type PackageGlideOptions } from './lib/glide-packager.ts';
-import { exportGlidePackages, verifyGlidePackages } from './lib/glide-package-verify.ts';
+import { packageGlide, type PackageGlideOptions } from './lib/glide/glide-packager.ts';
+import { exportGlidePackages, verifyGlidePackages } from './lib/glide/glide-package-verify.ts';
 
 export async function main(args = process.argv.slice(2)): Promise<void> {
     const options: Partial<PackageGlideOptions> = {};

@@ -6,15 +6,15 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
-import { configuredRasterFilenames } from './lib/chart-discovery.ts';
-import { mapWithConcurrency } from './lib/concurrency.ts';
-import { writeFileAtomic } from './lib/fs-utils.ts';
+import { configuredRasterFilenames } from './lib/charts/chart-discovery.ts';
+import { mapWithConcurrency } from './lib/shared/concurrency.ts';
+import { writeFileAtomic } from './lib/shared/fs-utils.ts';
 
 const CHARTMAKER_COMMIT = '1d71db443916b8052dde41d612c3311bac25a5ae';
 const EXPECTED_CUTLINE_COUNT = 141;
 const OUTPUT_PATH = path.join(
     path.dirname(fileURLToPath(import.meta.url)),
-    'lib/chartmaker-cutlines.ts'
+    'lib/charts/chartmaker-cutlines.ts'
 );
 const execFileAsync = promisify(execFile);
 

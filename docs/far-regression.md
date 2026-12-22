@@ -6,7 +6,7 @@ Run the focused checks before publication:
 
 ```sh
 npm run check
-node --import=tsx --test test/core.test.ts test/far-definitions.test.ts test/far-regression.test.ts test/far-supplements.test.ts test/far-theme.test.ts test/search.test.ts test/site-publication.test.ts
+node --import=tsx --test test/unit/core.test.ts test/integration/far-definitions.test.ts test/release/far-regression.test.ts test/release/far-supplements.test.ts test/integration/far-theme.test.ts test/unit/search.test.ts test/release/site-publication.test.ts
 node tools/audit-far-paragraphs.mjs CANDIDATE_SITE
 node tools/compare-far-builds.mjs BASELINE_SITE CANDIDATE_SITE comparison.json
 ```

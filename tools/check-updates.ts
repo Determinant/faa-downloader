@@ -3,13 +3,13 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { readJson, readVerifiedJson } from '../lib/build-cache.ts';
-import { pruneChartCycles, DEFAULT_RETAIN_CHART_CYCLES } from '../lib/chart-retention.ts';
-import { faaEffectiveDate } from '../lib/faa-effective-date.ts';
-import { inspectAim, inspectFar, type FarSnapshot } from '../lib/reader-sources.ts';
-import { writeFileAtomic } from '../lib/fs-utils.ts';
-import { buildMagneticModel } from '../lib/magnetic-model.ts';
-import { discoverTerrainProducts, type TerrainProduct, type TerrainInput } from '../lib/terrain-source.ts';
+import { readJson, readVerifiedJson } from '../lib/shared/build-cache.ts';
+import { pruneChartCycles, DEFAULT_RETAIN_CHART_CYCLES } from '../lib/charts/chart-retention.ts';
+import { faaEffectiveDate } from '../lib/shared/faa-effective-date.ts';
+import { inspectAim, inspectFar, type FarSnapshot } from '../lib/readers/reader-sources.ts';
+import { writeFileAtomic } from '../lib/shared/fs-utils.ts';
+import { buildMagneticModel } from '../lib/nav/magnetic-model.ts';
+import { discoverTerrainProducts, type TerrainProduct, type TerrainInput } from '../lib/terrain/terrain-source.ts';
 
 export function terrainChanges(previous: Omit<TerrainInput, 'file'>[], current: TerrainProduct[]) {
     const before = new Map(previous.map(s => [s.id, s]));

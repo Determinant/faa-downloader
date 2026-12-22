@@ -26,7 +26,7 @@ to copyright protection. See [NOAA's WMM notice](https://www.ncei.noaa.gov/produ
 ## N129BZ/chartmaker chart cutlines
 
 The generated sectional, terminal-area, and IFR enroute cutline coordinates in
-`lib/chartmaker-cutlines.ts` are adapted from the `clipshapes` data in
+`lib/charts/chartmaker-cutlines.ts` are adapted from the `clipshapes` data in
 [N129BZ/chartmaker](https://github.com/N129BZ/chartmaker), commit
 `1d71db443916b8052dde41d612c3311bac25a5ae`.
 

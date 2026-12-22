@@ -2,10 +2,10 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { GlidePreviewData } from './lib/glide-preview.ts';
-import { glideAnalysisIdentity } from './lib/glide-identity.ts';
-import { reviewGlideFeatures, type GlideReviewScene } from './lib/glide-review.ts';
-import { GdalPool, gdalCommand } from './lib/gdal.ts';
+import { GlidePreviewData } from './lib/glide/glide-preview.ts';
+import { glideAnalysisIdentity } from './lib/glide/glide-identity.ts';
+import { reviewGlideFeatures, type GlideReviewScene } from './lib/glide/glide-review.ts';
+import { GdalPool, gdalCommand } from './lib/shared/gdal.ts';
 
 async function main() {
     let output = 'dist';

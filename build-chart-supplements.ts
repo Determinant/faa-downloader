@@ -4,19 +4,19 @@ import { createHash } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { faaEffectiveDate, majorCycleEffectiveDate } from './lib/faa-effective-date.ts';
-import { downloadFile } from './lib/http-download.ts';
+import { faaEffectiveDate, majorCycleEffectiveDate } from './lib/shared/faa-effective-date.ts';
+import { downloadFile } from './lib/shared/http-download.ts';
 import { getDocument, VerbosityLevel } from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { cachedPdfIndex } from './lib/pdf-index-cache.ts';
-import { InvalidDownloadError } from './lib/download-validation.ts';
-import { pdfBookCycles, pdfBookSources, publishPdfBook } from './lib/pdf-books.ts';
-import { buildFingerprint, readCachedJson, writeCachedJson } from './lib/build-cache.ts';
-import { acquireChartBuildLock } from './lib/chart-build-lock.ts';
-import { parseVolumeEffectiveInterval } from './lib/procedures.ts';
+import { cachedPdfIndex } from './lib/charts/pdf-index-cache.ts';
+import { InvalidDownloadError } from './lib/shared/download-validation.ts';
+import { pdfBookCycles, pdfBookSources, publishPdfBook } from './lib/charts/pdf-books.ts';
+import { buildFingerprint, readCachedJson, writeCachedJson } from './lib/shared/build-cache.ts';
+import { acquireChartBuildLock } from './lib/shared/chart-build-lock.ts';
+import { parseVolumeEffectiveInterval } from './lib/charts/procedures.ts';
 import {
     parseSupplementIndex, supplementDate, supplementDateCode, supplementPageLabel,
     SUPPLEMENT_BUILDER_VERSION, SUPPLEMENT_REGIONS, type SupplementCatalog, type SupplementVolume,
-} from './lib/chart-supplements.ts';
+} from './lib/charts/chart-supplements.ts';
 
 type Options = { output: string; effectiveDate?: string; sourceXml?: string; force?: boolean; requireComplete?: boolean };
 

@@ -3,9 +3,9 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { writeFileAtomic } from './lib/fs-utils.ts';
-import { isRecord, readJson } from './lib/build-cache.ts';
-import { isCycle } from './lib/cycle-retention.ts';
+import { writeFileAtomic } from './lib/shared/fs-utils.ts';
+import { isRecord, readJson } from './lib/shared/build-cache.ts';
+import { isCycle } from './lib/shared/cycle-retention.ts';
 import { isDeepStrictEqual } from 'node:util';
 
 type ChartCycleIndex = { schemaVersion: number; generatedAt: string; cycles: string[]; rasterCycles: string[];

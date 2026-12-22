@@ -7,7 +7,7 @@ has two records: preferred ground with a hole, and overlapping best-effort groun
 `expected-detail.json` pins their exact records and original identities.
 
 Run `npm run build:glide-packages -- --verify --output=test/fixtures/glide-delivery-v1`.
-The fixture is also decoded by `test/glide-packages.test.ts`. Client integrations
+The fixture is also decoded by `test/slow/glide-packages.test.ts`. Client integrations
 can copy the complete `charts/glide/` directory without the publisher/cache.
 
 See [the supported format](../../../docs/glide.md#shared-glide-delivery-v1)

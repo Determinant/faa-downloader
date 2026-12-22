@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 import fs from 'node:fs/promises';
 import { pathToFileURL } from 'node:url';
-import { buildTerrain, terrainBlocks } from './lib/terrain.ts';
-import { TERRAIN_RESOLUTION_ARC_SECONDS } from './lib/terrain-grid.ts';
+import { buildTerrain, terrainBlocks } from './lib/terrain/terrain.ts';
+import { TERRAIN_RESOLUTION_ARC_SECONDS } from './lib/terrain/terrain-grid.ts';
 
 async function main() {
     let output = 'dist', regions: string | URL = new URL('./data/terrain-regions.json', import.meta.url);

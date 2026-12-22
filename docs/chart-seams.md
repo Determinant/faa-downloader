@@ -8,7 +8,7 @@ hide it, or stretch nearby chart content across missing coverage.
 
 ## IFR printed frames
 
-`lib/ifr-neatlines.ts` records the reviewed September 3, 2026 frames for every
+`lib/charts/ifr-neatlines.ts` records the reviewed September 3, 2026 frames for every
 configured CONUS IFR sheet: 37 low and 12 high. Each record retains the reference
 TIFF's SHA-256, image dimensions, measured pixel/line bounds and WGS84 corners.
 The source FAA raster's affine transform includes rotation. The tiler joins these
@@ -21,7 +21,7 @@ frames overlap. This deliberately leaves a visible printed border at some joins.
 Scale rulers and footer labels remain excluded. No source georeferencing or
 imagery is synthesized to hide a seam.
 
-The community `lib/chartmaker-cutlines.ts` remains the reproducible, unmodified
+The community `lib/charts/chartmaker-cutlines.ts` remains the reproducible, unmodified
 import from its pinned upstream source. Sectionals and TACs continue using their
 reviewed definitions and local inset corrections. The measured IFR records
 override the community IFR corners. A newly configured IFR sheet fails until
@@ -57,7 +57,7 @@ the source strips and the resulting mosaic. Do not copy old inset coordinates or
 apply a blanket geographic buffer: some older masks clipped valid content while
 others already included parts of the collar.
 
-`test/chart-seams.test.ts` checks independently recorded recovered-gap locations,
+`test/unit/chart-seams.test.ts` checks independently recorded recovered-gap locations,
 all sectional footprint samples, the two documented source separations, and the
 rotated-source transform. The reference image check supplements these fast tests.
 

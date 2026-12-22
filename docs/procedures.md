@@ -152,7 +152,7 @@ the new margins, checking the full page index against the SHA-256 recorded
 from the FAA's cycle 2612 EC3TO.PDF. The same tests cover missing and
 conflicting metadata, source corrections, offline recovery and publication
 retention. These captures exercise two editions of one region. They do
-not establish nationwide coverage. See `test/procedure-sections.test.ts`.
+not establish nationwide coverage. See `test/integration/procedure-sections.test.ts`.
 
 The builder copies each selected source into an independent snapshot before hashing
 and indexing it, using a filesystem reflink when available. Publication uses a

@@ -3,14 +3,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual, parseArgs } from 'node:util';
-import { readJson, readRecordedJson, recordCachedJson } from './lib/build-cache.ts';
-import { acquireChartBuildLock } from './lib/chart-build-lock.ts';
-import { verifyNavigation } from './lib/cycle-retention.ts';
-import { airacCycleForDate, faaEffectiveDate } from './lib/faa-effective-date.ts';
-import { writeFileAtomic } from './lib/fs-utils.ts';
-import { navSourceDirectory } from './lib/nav-source-layout.ts';
-import { publishGeneration, pruneGeneration, stageArtifact, type Artifact } from './lib/publication.ts';
-import { buildRouteHistory } from './lib/route-history.ts';
+import { readJson, readRecordedJson, recordCachedJson } from './lib/shared/build-cache.ts';
+import { acquireChartBuildLock } from './lib/shared/chart-build-lock.ts';
+import { verifyNavigation } from './lib/shared/cycle-retention.ts';
+import { airacCycleForDate, faaEffectiveDate } from './lib/shared/faa-effective-date.ts';
+import { writeFileAtomic } from './lib/shared/fs-utils.ts';
+import { navSourceDirectory } from './lib/nav/nav-source-layout.ts';
+import { publishGeneration, pruneGeneration, stageArtifact, type Artifact } from './lib/shared/publication.ts';
+import { buildRouteHistory } from './lib/nav/route-history.ts';
 
 export async function stageHistory(staging: string, options: Omit<Parameters<typeof buildRouteHistory>[0], 'destination'>) {
     const name = 'route-history.json.gz', destination = path.join(staging, name);
