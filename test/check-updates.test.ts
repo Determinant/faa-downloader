@@ -3,9 +3,10 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import test, { type TestContext } from 'node:test';
-import { aimSnapshot } from '../tools/build-reader.ts';
+import { prepareReader } from '../tools/build-reader.ts';
+import { aimSnapshot, aimPageDigest, checkFar } from '../lib/reader-sources.ts';
 import { downloadAim } from '../download-aim.ts';
-import { aimPageDigest, checkFar, checkUpdates, terrainChanges } from '../tools/check-updates.ts';
+import { checkUpdates, terrainChanges } from '../tools/check-updates.ts';
 import type { TerrainInput, TerrainProduct } from '../lib/terrain-source.ts';
 
 async function fixture(t: TestContext) {
@@ -54,12 +55,22 @@ test('AIM same-edition page changes require a new review', async t => {
     const output = await fixture(t);
     const check = (reviewed?: string) => checkUpdates({ output, product: 'aim', reviewed });
     let content = 'A';
-    t.mock.method(globalThis, 'fetch', async url => new Response(String(url).endsWith('index.html')
-        ? '<main><div class="publication-info-left"><p>Effective: 7/9/2026</p><p>Change: Change 3</p></div><a href="chapter.html">1</a></main>'
-        : '<html><main>' + content + '</main></html>'));
+    const page = (main: string) => '<html><head><title>AIM</title></head><body>' +
+        '<header class="header"><form id="search_form"></form></header>' +
+        '<div class="navigation-container"><div data-panel="menu"></div></div>' +
+        '<main>' + main + '</main></body></html>';
+    t.mock.method(globalThis, 'fetch', async url => new Response(String(url).endsWith('style.css') ? 'main{}'
+        : String(url).endsWith('index.html') ? page('<link href="style.css"><div class="publication-info-left">' +
+            '<p>Effective: 7/9/2026</p><p>Change: Change 3</p></div><a href="chapter.html">1</a>') : page(content)));
     const first = await check();
     assert.ok('fingerprint' in first);
     assert.deepEqual((await check(first.fingerprint)).review, []);
+    const candidate = await prepareReader(output, 'aim');
+    assert.equal(candidate.fingerprint, first.fingerprint);
+    const site = path.join(output, 'readers/aim/site');
+    await fs.access(path.join(site, 'aim-search-index.js'));
+    await assert.rejects(fs.access(path.join(site, 'download-manifest.json')), /ENOENT/);
+    assert.equal((await prepareReader(output, 'aim', candidate.fingerprint)).changed, false);
     content = 'B';
     await assert.rejects(check(first.fingerprint), /Review must name/);
     assert.deepEqual((await check()).review, ['aim']);

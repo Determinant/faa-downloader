@@ -6,7 +6,9 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
-import { parseCliArgs, validateCliArgs } from '../lib/config.ts';
+import { prepareReader } from '../tools/build-reader.ts';
+import { checkUpdates } from '../tools/check-updates.ts';
+import { KEEP_PART_NUMBERS, parseCliArgs, validateCliArgs } from '../lib/config.ts';
 import {
     FAR_SUPPLEMENTS, loadFarSupplements, normalizeFarSupplement, selectFarSupplements
 } from '../lib/far-supplements.ts';
@@ -174,3 +176,36 @@ for (const sourceType of ['ecfr', 'annual']) {
         assert.match(document.getElementById('meta').textContent, /Scope: Volumes 1; parts 61\s/);
     });
 }
+
+test('monthly FAR runs the production CLI using checked sources and suppresses unchanged releases', async t => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'far-monthly-'));
+    t.after(() => fs.rm(root, { recursive: true, force: true }));
+    const parts = [...KEEP_PART_NUMBERS].map(part => ecfrPart({ ...fixtures[0], part, section: part + '.1' }));
+    const chapter = '<DIV1 TYPE="TITLE" N="14"><HEAD>Title 14</HEAD><DIV3 TYPE="CHAPTER" N="I"><HEAD>FAA</HEAD>'
+        + parts.join('') + '</DIV3></DIV1>';
+    const graphics = Buffer.from([80, 75, 3, 4]);
+    let downloads = 0;
+    t.mock.method(globalThis, 'fetch', async (input, init) => {
+        const url = new URL(input);
+        if (url.pathname.endsWith('titles.json')) return Response.json({ titles: [
+            { number: 14, up_to_date_as_of: '2026-11-26' }, { number: 49, up_to_date_as_of: '2026-11-25' }
+        ] });
+        if (url.pathname.endsWith('graphics.zip')) return new Response(init.method === 'HEAD' ? null : graphics,
+            { headers: { 'last-modified': 'Tue, 24 Nov 2026 00:00:00 GMT', 'content-length': String(graphics.length) } });
+        downloads++;
+        if (url.pathname.endsWith('title-14.xml')) return new Response(chapter);
+        return new Response(ecfrPart(fixtures.find(row => row.part === url.searchParams.get('part'))));
+    });
+    const candidate = await prepareReader(root, 'far');
+    assert.equal(candidate.changed, true);
+    assert.equal(downloads, 3);
+    const site = path.join(root, 'readers/far/site');
+    const worker = await fs.readFile(path.join(site, 'service-worker.js'), 'utf8');
+    assert.match(worker, /far-parts\/part-1552.html/);
+    assert.match(await fs.readFile(path.join(site, 'index.html'), 'utf8'), /2026-11-26/);
+    assert.ok((await fs.readdir(site, { recursive: true })).every(name => !/\.(xml|zip)$/.test(name)));
+    assert.equal((await prepareReader(root, 'far', candidate.fingerprint)).changed, false);
+    assert.equal(downloads, 3);
+    const manual = await checkUpdates({ output: root, product: 'far' });
+    assert.ok('fingerprint' in manual && manual.fingerprint === candidate.fingerprint);
+});

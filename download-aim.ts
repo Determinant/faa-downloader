@@ -15,7 +15,7 @@ import { matchesFile, readJson } from './lib/build-cache.ts';
 import { createHash } from 'node:crypto';
 import { mapWithConcurrency } from './lib/concurrency.ts';
 
-const DEFAULT_BASE_URL = 'https://www.faa.gov/air_traffic/publications/atpubs/aim_html/';
+export const AIM_BASE_URL = 'https://www.faa.gov/air_traffic/publications/atpubs/aim_html/';
 const DEFAULT_OUTPUT = 'dist/aim';
 const DEFAULT_CONCURRENCY = 6;
 const MAX_RETRIES = 3;
@@ -42,7 +42,7 @@ const AIM_ICON_SVG = `<?xml version="1.0" encoding="UTF-8"?>
 
 function parseArgs(argv) {
     const args = {
-        baseUrl: DEFAULT_BASE_URL,
+        baseUrl: AIM_BASE_URL,
         output: DEFAULT_OUTPUT,
         concurrency: DEFAULT_CONCURRENCY,
         clean: false,
