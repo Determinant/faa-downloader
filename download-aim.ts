@@ -183,22 +183,22 @@ function mapSrcsetCandidates(raw, mapper) {
 }
 
 function rewriteLocalReferences(text, sourceUrl, sourceFile, baseUrl) {
-    let rewritten = text.replace(/\b(href|src|action)=(['"])(.*?)\2/gi, (match, attribute, quote, raw) => {
+    let rewritten = text.replace(/\b(href|src|action)=(['"])(.*?)\2/gi, (_match, attribute, quote, raw) => {
         const replacement = toLocalReference(raw, sourceUrl, sourceFile, baseUrl);
         return `${attribute}=${quote}${replacement}${quote}`;
     });
 
-    rewritten = rewritten.replace(/\bsrcset=(['"])(.*?)\1/gi, (match, quote, raw) => {
+    rewritten = rewritten.replace(/\bsrcset=(['"])(.*?)\1/gi, (_match, quote, raw) => {
         const replacement = mapSrcsetCandidates(raw, (candidate) => toLocalReference(candidate, sourceUrl, sourceFile, baseUrl));
         return `srcset=${quote}${replacement}${quote}`;
     });
 
-    rewritten = rewritten.replace(/url\((\s*)(['"]?)([^)'"\s]+)\2(\s*)\)/gi, (match, leading, quote, raw, trailing) => {
+    rewritten = rewritten.replace(/url\((\s*)(['"]?)([^)'"\s]+)\2(\s*)\)/gi, (_match, leading, quote, raw, trailing) => {
         const replacement = toLocalReference(raw, sourceUrl, sourceFile, baseUrl);
         return `url(${leading}${quote}${replacement}${quote}${trailing})`;
     });
 
-    rewritten = rewritten.replace(/@import\s+(['"])(.*?)\1/gi, (match, quote, raw) => {
+    rewritten = rewritten.replace(/@import\s+(['"])(.*?)\1/gi, (_match, quote, raw) => {
         const replacement = toLocalReference(raw, sourceUrl, sourceFile, baseUrl);
         return `@import ${quote}${replacement}${quote}`;
     });

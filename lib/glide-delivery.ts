@@ -11,7 +11,6 @@ export type SourceManifest = {
     rules: Record<string, unknown>; coverage: Coverage[]; provenance: Artifact; shards: SourceShard[];
     [key: string]: unknown;
 };
-export const DELIVERY_VERSION = 1;
 export const DELIVERY_LIMITS = {
     releaseBytes: 5_000_000_000, archiveBytes: 2 * 1024 * 1024, directoryBytes: 256 * 1024,
     blockBytes: 256 * 1024, blockRawBytes: 1024 * 1024, vertices: 65_536,

@@ -6,6 +6,8 @@
     "allowImportingTsExtensions": true,
     "noEmit": true,
     "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "noImplicitAny": false,
     "strictNullChecks": false,
     "useUnknownInCatchVariables": false,
@@ -15,33 +17,5 @@
     "types": ["node"],
     "lib": ["ES2022", "DOM"]
   },
-  "include": [
-    "build-far.ts",
-    "build-chart-manifests.ts",
-    "build-chart-packages.ts",
-    "build-chart-cycles.ts",
-    "clean-generated.ts",
-    "build-procedures.ts",
-    "build-history.ts",
-    "build-obstacles.ts",
-    "build-airspace.ts",
-    "build-terrain.ts",
-    "build-glide.ts",
-    "build-glide-packages.ts",
-    "tools/glide-overview-probe.ts",
-    "tools/glide-rebuild-chunks.ts",
-    "tools/check-ifr-neatlines.ts",
-    "tools/check-updates.ts",
-    "tools/build-reader.ts",
-    "preview-glide.ts",
-    "review-glide.ts",
-    "build-chart-supplements.ts",
-    "download-aim.ts",
-    "download-charts.ts",
-    "download-nasr.ts",
-    "generate-chart-cutlines.ts",
-    "lib/**/*.ts",
-    "test/**/*.ts",
-    "types/**/*.d.ts"
-  ]
+  "include": ["*.ts", "tools/**/*.ts", "lib/**/*.ts", "test/**/*.ts", "types/**/*.d.ts"]
 }

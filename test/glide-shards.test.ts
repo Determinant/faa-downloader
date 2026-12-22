@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { gunzipSync, gzipSync } from 'node:zlib';
-import { glideAreaBounds, mergeGlideLandingAreas } from '../lib/glide-areas.ts';
+import { glideAreaBounds, mergeGlideLandingAreas, NullGlideGeometryError } from '../lib/glide-areas.ts';
 import { gdalCli, GdalPool } from '../lib/gdal.ts';
 import { encodeGlideShards, readGlidePatchBatches, mergeGlideShardPatches, validateGlideShardPatches, type EncodedGlideShard } from '../lib/glide-shards.ts';
 import type { GlideLandingArea } from '../lib/glide-model.ts';
@@ -127,7 +127,7 @@ test('a null union cannot republish invalid originals on either GDAL backend', a
         try {
             await pool.run(async () => {
                 await assert.rejects(mergeGlideLandingAreas(records, directory),
-                    { name: 'TypeError', message: "Cannot read properties of null (reading 'type')" });
+                    NullGlideGeometryError);
                 const messages: string[] = [];
                 const cleaned = await mergeGlideShardPatches(records, directory, message => messages.push(message));
                 assert.deepEqual(canonical(cleaned), canonical([records[0], records[2]]));
@@ -161,7 +161,7 @@ test('delivery rejects collinear rings, nonzero-area crossings and misplaced hol
     });
 });
 
-test('real quantized batch retains valid unions when an unrelated original is invalid, on both GDAL backends', async t => {
+test('real quantized batch retains valid unions when an unrelated original is invalid, on both GDAL backends', async () => {
     const { merged, originals }: { merged: GlideLandingArea[]; originals: GlideLandingArea[] } =
         JSON.parse(await fs.readFile(new URL('fixtures/glide-quantization-fallback.json', import.meta.url), 'utf8'));
     const before = structuredClone({ merged, originals });

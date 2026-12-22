@@ -3,7 +3,7 @@ import path from 'node:path';
 import { gunzipSync } from 'node:zlib';
 import { copyFileAtomic, writeFileAtomic } from './fs-utils.ts';
 import { matchesFile } from './build-cache.ts';
-import { contains, hash, inspectArea, jsonBytes, validateSource, type Area, type SourceManifest, type SourceShard } from './glide-delivery.ts';
+import { contains, hash, inspectArea, validateSource, type Area, type SourceManifest, type SourceShard } from './glide-delivery.ts';
 
 export type PinnedInput = { manifest: SourceManifest; directory: string; manifestSha256: string; sourceFile: string };
 /** Reflink/copy before verification: atomic replacement and in-place edits cannot change pinned bytes. */

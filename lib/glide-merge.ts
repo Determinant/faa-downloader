@@ -2,34 +2,12 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createReadStream } from 'node:fs';
 import { createInterface } from 'node:readline';
-import { glideAreaPolygon, mergeGlideLandingAreas } from './glide-areas.ts';
+import { encodePolygon, glideAreaPolygon, mergeGlideLandingAreas } from './glide-areas.ts';
 import { gdalCommand } from './gdal.ts';
 import type { Bounds, GlideCorridor, GlideLandingArea } from './glide-model.ts';
 
-type Polygon = { type: 'Polygon'; coordinates: number[][][] };
 type RecoverUnion = (originals: GlideLandingArea[], error: unknown, bounds?: Bounds) => Promise<GlideLandingArea[]>;
 export const UNQUALIFIED_GLIDE_UNION = 'Glide union produced a component without a qualification';
-
-// Assembly-only equivalent of the reference merge in glide-areas.ts. That file
-// is part of the screening fingerprint: keep it unchanged so this optimization
-// can reuse completed analysis and merge receipts. Differential tests cover the
-// encoder and merge together, including byte-for-byte delivery equivalence.
-function encodePolygon(witness: GlideCorridor, polygon: Polygon, flags: number): GlideLandingArea {
-    if (polygon.type !== 'Polygon' || !polygon.coordinates.length) throw new Error('Expected connected glide Polygon');
-    const rings = polygon.coordinates.map(points => {
-        const ring: number[] = [];
-        let x = 0, y = 0;
-        for (const point of points.slice(0, -1)) {
-            const nx = Math.round(point[0] * 1e6), ny = Math.round(point[1] * 1e6);
-            if (!Number.isSafeInteger(nx) || !Number.isSafeInteger(ny)) throw new Error('Invalid glide polygon vertex');
-            if (ring.length && nx === x && ny === y) continue;
-            ring.push(nx - x, ny - y); x = nx; y = ny;
-        }
-        if (ring.length < 6) throw new Error('Glide polygon collapsed during quantization');
-        return ring;
-    });
-    return [witness, rings, flags];
-}
 
 async function readPolygons(file: string, witness: (properties: any) => GlideCorridor, flags: (properties: any) => number,
     recover?: (error: unknown, bounds: Bounds) => Promise<GlideLandingArea[]>): Promise<GlideLandingArea[]> {

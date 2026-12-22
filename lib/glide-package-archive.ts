@@ -1,5 +1,5 @@
 import { gzipSync, gunzipSync } from 'node:zlib';
-import { artifact, contains, DELIVERY_LIMITS as L, digest, hash, inspectArea, integer, jsonBytes, object, unionBounds,
+import { contains, DELIVERY_LIMITS as L, digest, hash, inspectArea, integer, jsonBytes, object,
     validBounds, type ArchiveEntry, type Area, type Block } from './glide-delivery.ts';
 
 const MAGIC = 'GLIDEP01', PREFIX = 16;

@@ -39,7 +39,10 @@ export function glideAreaPolygon(area: GlideLandingArea): Polygon {
     }) };
 }
 
-function encodePolygon(witness: GlideCorridor, polygon: Polygon, flags: number): GlideLandingArea {
+export class NullGlideGeometryError extends Error {}
+
+export function encodePolygon(witness: GlideCorridor, polygon: Polygon | null, flags: number): GlideLandingArea {
+    if (polygon === null) throw new NullGlideGeometryError('Glide union returned a null geometry');
     if (polygon.type !== 'Polygon' || !polygon.coordinates.length) throw new Error('Expected connected glide Polygon');
     const rings = polygon.coordinates.map(points => {
         const ring: number[] = [];

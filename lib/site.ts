@@ -51,7 +51,7 @@ async function readMiniSearchVendorAsset() {
 }
 
 function normalizeRawTextBlocks(html) {
-    return String(html || '').replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/gi, (full, tag, attrs, body) => {
+    return String(html || '').replace(/<(script|style)\b([^>]*)>([\s\S]*?)<\/\1>/gi, (_full, tag, attrs, body) => {
         // In raw-text elements, entity refs are not decoded by browsers.
         // Decode only angle entities that break emitted CSS/JS operators.
         let normalizedBody = body

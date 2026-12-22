@@ -193,6 +193,8 @@ export async function writeChartManifests(
     readMetadata = readChartMetadata,
     window?: CycleWindow
 ): Promise<void> {
+    await fs.mkdir(chartRoot, { recursive: true });
+    await migrateChartSources(chartRoot);
     await writeChartManifestsWithReceipts(chartRoot, new Map(), readMetadata, window);
 }
 
@@ -202,8 +204,6 @@ async function writeChartManifestsWithReceipts(
     readMetadata = readChartMetadata,
     window?: CycleWindow
 ): Promise<void> {
-    await fs.mkdir(chartRoot, { recursive: true });
-    await migrateChartSources(chartRoot);
     // Fresh downloads and sheet builds live outside the publication tree. They
     // must participate even before a PDF catalog creates charts/<cycle>/.
     const roots = [chartRoot];
@@ -377,6 +377,7 @@ export async function tileMbtilesFromTiff(
     });
 }
 
+/** The downloader migrates existing sources before adding new TIFFs. */
 export async function tileCharts(
     chartRoot: string,
     force = false,
@@ -385,7 +386,6 @@ export async function tileCharts(
 ): Promise<void> {
     return withGdal(concurrency, async () => {
         await verifyGdalTools();
-        await migrateChartSources(chartRoot);
         const sources = path.join(path.dirname(chartRoot), 'sources');
         await fs.mkdir(sources, { recursive: true });
         const tiffs = (await findTiffs(sources)).filter(file => !window ||

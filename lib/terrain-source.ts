@@ -30,7 +30,7 @@ function parseXml(text: string) {
     // USGS FGDC sidecars declare an external DTD. No DTD fetch or entity expansion is needed.
     text = text.replace(/<!DOCTYPE\s+metadata\s+SYSTEM\s+("[^"]*"|'[^']*')\s*>/gi, '');
     if (/<!DOCTYPE|<!ENTITY/i.test(text)) throw new Error('Unexpected XML document type');
-    return new DOMParser({ onError: (level, message) => { throw new Error(`Invalid terrain XML: ${message}`); } })
+    return new DOMParser({ onError: (_level, message) => { throw new Error(`Invalid terrain XML: ${message}`); } })
         .parseFromString(text, 'application/xml');
 }
 const child = (element: Element, name: string) => element.getElementsByTagName(name)[0]?.textContent?.trim();

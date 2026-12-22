@@ -1,3 +1,4 @@
+import timers from 'node:timers/promises';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Element } from '@xmldom/xmldom';
@@ -163,7 +164,7 @@ export async function downloadGlideCover(role: CoverRole, service: CoverService,
                 if ((!missingResponse && !(error instanceof InvalidDownloadError)) || attempt === 3) throw error;
                 const delay = missingResponse ? 5000 * 2 ** (attempt - 1) : attempt * 500;
                 console.warn(`${error.message}; retrying MRLC response in ${delay / 1000}s (${attempt}/3)`);
-                await new Promise(resolve => setTimeout(resolve, delay));
+                await timers.setTimeout(delay);
             }
         }
     }, refresh);

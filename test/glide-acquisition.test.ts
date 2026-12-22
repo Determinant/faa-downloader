@@ -1,3 +1,4 @@
+import timers from 'node:timers/promises';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs/promises';
@@ -182,11 +183,14 @@ test('in-bounds service exceptions remain failures after bounded retries and lea
         const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-cover-error-'));
         t.after(() => fs.rm(cache, { recursive: true, force: true }));
         let attempts = 0;
+        const delays: number[] = [];
+        t.mock.method(timers, 'setTimeout', async (ms: number) => { delays.push(ms); });
         t.mock.method(globalThis, 'fetch', async () => {
             attempts++;
             return new Response('<ServiceExceptionReport><ServiceException>No raster data found in the request</ServiceException></ServiceExceptionReport>');
         });
         await assert.rejects(downloadGlideCover('landcover', service, bounds, cache), /MRLC landcover returned a non-TIFF response: No raster data found/);
+        assert.deepEqual(delays, [500, 1000]);
         assert.equal(attempts, 3);
         assert.ok((await fs.readdir(path.join(cache, 'automatic'))).every(name => !name.endsWith('.tif') && !name.endsWith('.tif.json')));
     });
@@ -197,6 +201,8 @@ test('MRLC retries a temporary 404 for the same URL and caches only the validate
         t.after(() => fs.rm(cache, { recursive: true, force: true }));
         const window = await glideNativeWindow(bounds, service, cache), bytes = await raster(cache, window);
         const urls: string[] = [];
+        const delays: number[] = [];
+        t.mock.method(timers, 'setTimeout', async (ms: number) => { delays.push(ms); });
         t.mock.method(globalThis, 'fetch', async (url: string) => {
             urls.push(url);
             return urls.length === 1 ? new Response('Temporary coverage failure', { status: 404 }) :
@@ -204,6 +210,7 @@ test('MRLC retries a temporary 404 for the same URL and caches only the validate
         });
         const result = await downloadGlideCover('landcover', service, bounds, cache);
         assert.ok(result);
+        assert.deepEqual(delays, [5000]);
         assert.equal(urls.length, 2);
         assert.equal(urls[0], urls[1], 'retry keeps the exact source window and date');
         assert.deepEqual(await fs.readFile(result.file), bytes);
@@ -216,12 +223,15 @@ test('MRLC persistent 404 stops after three attempts without a reusable source',
         const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-cover-404-permanent-'));
         t.after(() => fs.rm(cache, { recursive: true, force: true }));
         let attempts = 0;
+        const delays: number[] = [];
+        t.mock.method(timers, 'setTimeout', async (ms: number) => { delays.push(ms); });
         t.mock.method(globalThis, 'fetch', async () => { attempts++; return new Response('Not found', { status: 404 }); });
         await assert.rejects(downloadGlideCover('shrubHeight', service, bounds, cache), error => {
             assert.ok(error instanceof DownloadHttpError);
             assert.equal(error.status, 404);
             return true;
         });
+        assert.deepEqual(delays, [5000, 10000]);
         assert.equal(attempts, 3);
         assert.ok((await fs.readdir(path.join(cache, 'automatic'))).every(name => !name.endsWith('.tif') && !name.endsWith('.tif.json')));
     });

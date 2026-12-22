@@ -5,7 +5,7 @@ import path from 'node:path';
 import { createInterface } from 'node:readline';
 import { gzip } from 'node:zlib';
 import { promisify } from 'node:util';
-import { glideAreaBounds, glideAreaPolygon } from './glide-areas.ts';
+import { glideAreaBounds, glideAreaPolygon, NullGlideGeometryError } from './glide-areas.ts';
 import { mergeGlideLandingAreasIndexed, UNQUALIFIED_GLIDE_UNION } from './glide-merge.ts';
 import { recoverGlidePrecision } from './glide-precision.ts';
 import { gdalCommand } from './gdal.ts';
@@ -97,12 +97,7 @@ export async function mergeGlideShardPatches(patches: GlideLandingArea[], direct
     const retained = new Set<GlideLandingArea>();
     return mergeGlideLandingAreasIndexed(patches, directory, async (group, error, bounds) => {
         if (!(error instanceof Error)) throw error;
-        // ST_Union can return NULL without GDAL rejecting the command. Keep
-        // this recovery at the packaging boundary: editing the shared encoder
-        // would invalidate completed analysis checkpoints. Match the exact
-        // encoder failure, never a TypeError from input handling or GDAL itself.
-        const nullGeometry = error instanceof TypeError && error.message === "Cannot read properties of null (reading 'type')" &&
-            /^\s+at encodePolygon \(.+[/\\]glide-areas\.ts:\d+:\d+\)$/.test(error.stack?.split('\n')[1] ?? '');
+        const nullGeometry = error instanceof NullGlideGeometryError;
         const unqualified = error.message === UNQUALIFIED_GLIDE_UNION;
         if (!nullGeometry && !unqualified && error.message !== 'Glide polygon collapsed during quantization') throw error;
         const originals = bounds ? overlappingOriginals(group.map(record => ({ record, bounds: glideAreaBounds([record]) })),

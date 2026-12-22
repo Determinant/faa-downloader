@@ -89,7 +89,6 @@ function parseArgs(argv: string[]): Options {
                 throw new Error('Choose raster, nav, tpp or cs');
             }
             options.product = product;
-            options.independentFeeds = true;
         } else if (arg === '--independent-feeds') {
             options.independentFeeds = true;
         } else if (arg === '--force') {
