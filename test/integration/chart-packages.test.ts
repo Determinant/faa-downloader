@@ -337,6 +337,20 @@ test('retries reclaim a killed packager\'s work and release its old source pins'
     }
 });
 
+test('another packager can remove abandoned work between listing and stat', async t => {
+    const f = await fixture(t);
+    await f.add('sheet', [-180, -85, 180, 85], [{ z: 0, x: 0, y: 0, data: await color('#ff0000') }]);
+    await f.save();
+    const abandoned = await fs.mkdtemp(path.join(f.directory, '.packages-work-99999999-'));
+    const stat = fs.stat;
+    t.mock.method(fs, 'stat', async (...args: Parameters<typeof stat>) => {
+        if (args[0] === abandoned) await fs.rmdir(abandoned);
+        return stat(...args);
+    });
+    await packageChartCycle(f.directory, f.output);
+    await assert.rejects(fs.access(abandoned), /ENOENT/);
+});
+
 test('cleanup preserves live packagers sharing inputs and legacy work without an owner', { timeout: 10_000 }, async t => {
     const f = await fixture(t);
     await f.add('sheet', [-180, -85, 180, 85], [{ z: 0, x: 0, y: 0, data: await color('#ff0000') }]);

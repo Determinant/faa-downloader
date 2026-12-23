@@ -37,11 +37,13 @@ async function removeAbandonedPackageWork(directory: string): Promise<void> {
         const match = entry.isDirectory() && entry.name.match(/^\.packages-work-([1-9]\d*)-[a-zA-Z0-9]{6}$/);
         if (!match) continue;
         const pid = Number(match[1]);
-        if (Number.isSafeInteger(pid) && !processIsRunning(pid, (await fs.stat(path.join(directory, entry.name))).mtimeMs)) {
-            // Names are unique to an invocation and never reused. Concurrent
-            // packagers targeting other outputs may reap the same dead owner.
-            await fs.rm(path.join(directory, entry.name), { recursive: true, force: true });
-        }
+        if (!Number.isSafeInteger(pid)) continue;
+        const work = path.join(directory, entry.name);
+        // A packager targeting another output may already have removed it.
+        const stat = await fs.stat(work).catch(error => {
+            if (!hasErrorCode(error, 'ENOENT')) throw error;
+        });
+        if (stat && !processIsRunning(pid, stat.mtimeMs)) await fs.rm(work, { recursive: true, force: true });
     }
 }
 
