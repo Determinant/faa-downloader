@@ -9,12 +9,16 @@ import { sha256File } from '../shared/fs-utils.ts';
 import type { ResolvedAsset } from './glide-model.ts';
 import { downloadUserAgent } from '../shared/http-download.ts';
 
-export async function glideFetchText(url: string): Promise<string> {
+export async function glideFetchText(url: string, etag?: string): Promise<string> {
     for (let attempt = 0; ; attempt++) {
         try {
             const response = await fetch(url, { signal: AbortSignal.timeout(60_000),
-                headers: { 'user-agent': downloadUserAgent('glide'), 'cache-control': 'no-cache' } });
+                headers: { 'user-agent': downloadUserAgent('glide'), 'cache-control': 'no-cache', ...(etag && { 'if-match': etag }) } });
             if (!response.ok) { await response.body?.cancel(); throw new Error(`Glide source HTTP ${response.status}: ${url}`); }
+            if (etag && response.headers.get('etag') !== etag) {
+                await response.body?.cancel();
+                throw new Error(`Glide source revision changed: ${url}`);
+            }
             const reader = response.body!.getReader(), chunks: Uint8Array[] = [];
             let bytes = 0;
             try {
@@ -87,7 +91,7 @@ export async function cachedGlideSource(cache: string, inputs: unknown, descript
     if (pending) {
         const asset = await pending.promise;
         // An explicit refresh must not silently inherit an ordinary cache hit.
-        return refresh && !pending.refresh ? cachedGlideSource(cache, inputs, description, extension, build, refresh) : asset;
+        return refresh && !pending.refresh ? cachedGlideSource(cache, inputs, description, extension, build, refresh) : { ...asset, ...description };
     }
     const promise = prepareGlideSource(cache, inputs, description, extension, build, refresh);
     pendingSources.set(file, { refresh, promise });
@@ -101,7 +105,9 @@ async function prepareGlideSource(cache: string, inputs: unknown, description: S
     const key = buildFingerprint(inputs), directory = path.join(cache, 'automatic');
     const file = path.join(directory, `${key}.${extension}`), record = `${file}.json`, receipt = `${record}.build.json`;
     const saved = !refresh && await readGlideSource(cache, inputs, extension);
-    if (saved) return saved;
+    // FAA can republish identical bytes with a new effective timestamp.
+    // Reuse the verified file while reporting the selected snapshot.
+    if (saved) return { ...saved, ...description };
     await fs.mkdir(directory, { recursive: true });
     const temporary = path.join(directory, `.${key}-${randomUUID()}.${extension}`);
     try {

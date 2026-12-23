@@ -57,8 +57,9 @@ export class GlideVectorDownloader {
 
     private async acquireInputs(): Promise<{ release: string; dof: ResolvedAsset }> {
         const catalog: { latest: string; links: StacLink[] } = JSON.parse(await glideFetchText('https://stac.overturemaps.org/catalog.json'));
-        if (!/^\d{4}-\d{2}-\d{2}\.\d+$/.test(catalog.latest) || !catalog.links?.some(link =>
-            link.rel === 'child' && link.latest === true && link.href === `https://stac.overturemaps.org/${catalog.latest}/catalog.json`)) {
+        const latest = catalog.links?.filter(link => link.rel === 'child' && link.latest === true);
+        if (!/^\d{4}-\d{2}-\d{2}\.\d+$/.test(catalog.latest) || latest?.length !== 1 ||
+            latest[0].href !== `https://stac.overturemaps.org/${catalog.latest}/catalog.json`) {
             throw new Error('Overture catalog has no unambiguous current release');
         }
         // Share the normal obstacle ZIP cache and prepared snapshot. Only the
@@ -83,7 +84,7 @@ export class GlideVectorDownloader {
             const url = `https://stac.overturemaps.org/${release}/${key}/collection.json`;
             const fingerprint = buildFingerprint({ version: 1, url }), file = path.join(this.cache, 'catalogs', `${fingerprint}.json`);
             const saved = await readCachedJson<ParquetPart[]>(file, `${file}.build.json`, fingerprint);
-            if (saved) return saved;
+            if (saved?.length && new Set(saved.map(part => part.url)).size === saved.length) return saved;
             const collection: { links: StacLink[]; 'partition:file_count': number } = JSON.parse(await glideFetchText(url));
             const items = collection.links?.filter(link => link.rel === 'item');
             if (!items?.length || items.length > 20_000 || items.length !== collection['partition:file_count']) {
@@ -100,6 +101,9 @@ export class GlideVectorDownloader {
                     !asset.href.startsWith(dataPrefix) || !asset.href.endsWith('.parquet')) throw new Error('Invalid Overture partition footprint');
                 return { bounds: bounds as Bounds, url: asset.href };
             });
+            if (new Set(parts.map(part => part.url)).size !== parts.length) {
+                throw new Error(`Duplicate Overture partition: ${key}`);
+            }
             await writeCachedJson(file, `${file}.build.json`, fingerprint, parts);
             return parts;
         })());

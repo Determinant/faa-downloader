@@ -7,7 +7,10 @@ import path from 'node:path';
 import test, { type TestContext } from 'node:test';
 import { buildFingerprint } from '../../lib/shared/build-cache.ts';
 import { cachedGlideSource, withGlideSourceCache } from '../../lib/glide/glide-download.ts';
-import { downloadGlideCover, glideNativeWindow, type CoverService } from '../../lib/glide/glide-raster-download.ts';
+import { downloadGlideCover, GlideElevationDownloader, glideNativeWindow, type CoverService } from '../../lib/glide/glide-raster-download.ts';
+import { discoverGlideCanopy, downloadGlideCanopy } from '../../lib/glide/glide-canopy.ts';
+import { discoverGlideShrub, downloadGlideShrub } from '../../lib/glide/glide-shrub.ts';
+import { GlideFineCoverDownloader } from '../../lib/glide/glide-fine-cover.ts';
 import { createDefaultGlideSources } from '../../lib/glide/glide-defaults.ts';
 import { terrainCommand } from '../../lib/terrain/terrain-raster.ts';
 import { expandBounds, GLIDE_RULES, type Bounds } from '../../lib/glide/glide-model.ts';
@@ -19,6 +22,13 @@ try {
     execFileSync('ogr2ogr', ['--version'], { stdio: 'ignore' });
     execFileSync('gdal_create', ['--version'], { stdio: 'ignore' });
 } catch { hasGdal = false; }
+const gdal = { skip: hasGdal ? false : 'Requires GDAL' };
+async function temporaryCache(t: TestContext) {
+    const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-acquire-'));
+    t.after(() => fs.rm(cache, { recursive: true, force: true }));
+    return cache;
+}
+
 const service: CoverService = { endpoint: 'https://example.test/wcs', coverage: 'landcover',
     time: '2025-01-01T00:00:00.000Z', revision: 'fixture', srs: 'EPSG:5070',
     origin: [-2415570, 3314790], spacing: [30, -30], extent: [-2415585, 164805, 2384415, 3314805] };
@@ -30,18 +40,17 @@ const description = `<CoverageDescription xmlns="http://www.opengis.net/wcs" xml
     <gml:offsetVector>0 -30</gml:offsetVector></gml:RectifiedGrid></spatialDomain><temporalDomain>
     <gml:timePosition>2025-01-01T00:00:00.000Z</gml:timePosition></temporalDomain></domainSet></CoverageOffering></CoverageDescription>`;
 
-async function raster(directory: string, window: Bounds, code = 81): Promise<Buffer> {
+async function raster(directory: string, window: Bounds, code = 81, srs = 'EPSG:5070', type = 'Byte', noData = 255): Promise<Buffer> {
     const file = path.join(directory, 'fixture.tif');
-    await terrainCommand('gdal_create', ['-q', '-of', 'GTiff', '-ot', 'Byte', '-burn', String(code), '-a_nodata', '255',
+    await terrainCommand('gdal_create', ['-q', '-of', 'GTiff', '-ot', type, '-burn', String(code), '-a_nodata', String(noData),
         '-outsize', String((window[2] - window[0]) / 30), String((window[3] - window[1]) / 30),
-        '-a_ullr', String(window[0]), String(window[3]), String(window[2]), String(window[1]), '-a_srs', 'EPSG:5070', file]);
+        '-a_ullr', String(window[0]), String(window[3]), String(window[2]), String(window[1]), '-a_srs', srs, file]);
     return fs.readFile(file);
 }
 
 test('offshore regions outside the published grid make no GetCoverage request or assessed coverage',
-    { skip: hasGdal ? false : 'Requires GDAL' }, async t => {
-        const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-offshore-'));
-        t.after(() => fs.rm(cache, { recursive: true, force: true }));
+    gdal, async t => {
+        const cache = await temporaryCache(t);
         const requests: string[] = [];
         t.mock.method(globalThis, 'fetch', async (url: string) => {
             requests.push(url);
@@ -60,9 +69,8 @@ test('offshore regions outside the published grid make no GetCoverage request or
     });
 
 test('automatic cover rejection resumes from its receipt without rebuilding masks or acquiring DEM/hazards',
-    { skip: hasGdal ? false : 'Requires GDAL' }, async t => {
-        const output = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-precheck-'));
-        t.after(() => fs.rm(output, { recursive: true, force: true }));
+    gdal, async t => {
+        const output = await temporaryCache(t);
         const pool = await GdalPool.create(1);
         t.after(() => pool.close());
         await pool.run(async () => {
@@ -96,8 +104,7 @@ test('automatic cover rejection resumes from its receipt without rebuilding mask
     });
 
 test('concurrent source builds share work and failures, then permit a clean retry and explicit refresh', async t => {
-    const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-source-sharing-'));
-    t.after(() => fs.rm(cache, { recursive: true, force: true }));
+    const cache = await temporaryCache(t);
     const description = { name: 'Fixture', date: '2026-01-01', attribution: 'Fixture' };
     let calls = 0;
     const failing = async (file: string) => {
@@ -130,8 +137,7 @@ test('concurrent source builds share work and failures, then permit a clean retr
 });
 
 test('per-build verification reuse detects same-size edits, deletion, and explicit refresh', async t => {
-    const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-source-verification-'));
-    t.after(() => fs.rm(cache, { recursive: true, force: true }));
+    const cache = await temporaryCache(t);
     await withGlideSourceCache(async () => {
         let builds = 0;
         const load = (refresh = false) => cachedGlideSource(cache, { fixture: 'verification' },
@@ -161,9 +167,8 @@ function recordRetryDelays(t: TestContext) {
 }
 
 test('boundary cover windows clip to the original pixel grid and retry HTTP-200 XML before accepting a TIFF',
-    { skip: hasGdal ? false : 'Requires GDAL' }, async t => {
-        const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-cover-edge-'));
-        t.after(() => fs.rm(cache, { recursive: true, force: true }));
+    gdal, async t => {
+        const cache = await temporaryCache(t);
         const window = await glideNativeWindow(bounds, service, cache);
         const clipped: Bounds = [window[0] + 60, window[1], window[2], window[3]];
         const bytes = await raster(cache, clipped);
@@ -187,9 +192,8 @@ test('boundary cover windows clip to the original pixel grid and retry HTTP-200 
     });
 
 test('in-bounds service exceptions remain failures after bounded retries and leave no reusable source',
-    { skip: hasGdal ? false : 'Requires GDAL' }, async t => {
-        const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-cover-error-'));
-        t.after(() => fs.rm(cache, { recursive: true, force: true }));
+    gdal, async t => {
+        const cache = await temporaryCache(t);
         let attempts = 0;
         const delays = recordRetryDelays(t);
         t.mock.method(globalThis, 'fetch', async () => {
@@ -203,9 +207,8 @@ test('in-bounds service exceptions remain failures after bounded retries and lea
     });
 
 test('MRLC retries a temporary 404 for the same URL and caches only the validated raster',
-    { skip: hasGdal ? false : 'Requires GDAL' }, async t => {
-        const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-cover-404-'));
-        t.after(() => fs.rm(cache, { recursive: true, force: true }));
+    gdal, async t => {
+        const cache = await temporaryCache(t);
         const window = await glideNativeWindow(bounds, service, cache), bytes = await raster(cache, window);
         const urls: string[] = [];
         const delays = recordRetryDelays(t);
@@ -225,9 +228,8 @@ test('MRLC retries a temporary 404 for the same URL and caches only the validate
     });
 
 test('MRLC persistent 404 stops after three attempts without a reusable source',
-    { skip: hasGdal ? false : 'Requires GDAL' }, async t => {
-        const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-cover-404-permanent-'));
-        t.after(() => fs.rm(cache, { recursive: true, force: true }));
+    gdal, async t => {
+        const cache = await temporaryCache(t);
         let attempts = 0;
         const delays = recordRetryDelays(t);
         t.mock.method(globalThis, 'fetch', async () => { attempts++; return new Response('Not found', { status: 404 }); });
@@ -242,8 +244,7 @@ test('MRLC persistent 404 stops after three attempts without a reusable source',
     });
 
 test('ordinary file 404 retains fail-fast and explicit skip behavior', async t => {
-    const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'download-404-'));
-    t.after(() => fs.rm(cache, { recursive: true, force: true }));
+    const cache = await temporaryCache(t);
     let attempts = 0;
     const options = { userAgent: 'fixture', logger: { log() {}, warn() {} },
         fetch: (async () => { attempts++; return new Response('Not found', { status: 404 }); }) as typeof fetch };
@@ -257,9 +258,8 @@ test('ordinary file 404 retains fail-fast and explicit skip behavior', async t =
 });
 
 test('adding grid bounds preserves source identity and reuses existing larger-window checkpoints',
-    { skip: hasGdal ? false : 'Requires GDAL' }, async t => {
-        const cache = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-cover-resume-'));
-        t.after(() => fs.rm(cache, { recursive: true, force: true }));
+    gdal, async t => {
+        const cache = await temporaryCache(t);
         const previousBounds: Bounds = [-98.01, 25.99, -97.98, 26.02];
         const window = await glideNativeWindow(previousBounds, service, cache);
         const bytes = await raster(cache, window);
@@ -273,3 +273,158 @@ test('adding grid bounds preserves source identity and reuses existing larger-wi
         assert.equal(path.basename(reused!.file), `${buildFingerprint(inputs)}.tif`);
         assert.equal((await downloadGlideCover('landcover', service, previousBounds, cache))?.file, old.file);
     });
+
+test('Science TCC locks the selected annual raster and rejects a shifted export', gdal, async t => {
+    const cache = await temporaryCache(t);
+    let shift = 0;
+    t.mock.method(globalThis, 'fetch', async (href: string) => {
+        const { pathname, searchParams } = new URL(href);
+        if (pathname.endsWith('/query')) return Response.json({ features: [{ attributes: {
+            objectid: 123, name: 'Science_TCC_CONUS_2025', beginyear: 2025, endyear: 2025, category: 1 } }] });
+        if (pathname.endsWith('/123/info')) return Response.json({ pixelSizeX: 30, pixelSizeY: 30,
+            bandCount: 1, pixelType: 'U16', extent: { xmin: -3000000, ymin: -3000000, xmax: 3000000,
+                ymax: 3000000, spatialReference: { wkid: 102008 } } });
+        assert.deepEqual(JSON.parse(searchParams.get('mosaicRule')!).lockRasterIds, [123]);
+        assert.equal(searchParams.get('interpolation'), 'RSP_NearestNeighbor');
+        const [w, s, e, n] = searchParams.get('bbox')!.split(',').map(Number);
+        const bytes = await raster(cache, [w + shift, s, e + shift, n], 5, 'ESRI:102008', 'UInt16');
+        return new Response(Uint8Array.from(bytes));
+    });
+    const service = await discoverGlideCanopy();
+    const [first] = await downloadGlideCanopy(service, bounds, cache);
+    shift = 15;
+    await assert.rejects(downloadGlideCanopy(service, bounds, cache, true), /alignment/);
+    assert.deepEqual(await downloadGlideCanopy(service, bounds, cache), [first]);
+});
+
+test('token-only USFS catalog uses a version-locked Science archive and never substitutes processed canopy', gdal, async t => {
+    const cache = await temporaryCache(t);
+    let code = 499, etag = '"v1"', listing = 'docs/v2025-6/science_tcc_conus_2025_v2025-6_wgs84.zip';
+    t.mock.method(globalThis, 'fetch', async (href: string, init?: RequestInit) => {
+        if (href.includes('/query?')) return Response.json({ error: { code } });
+        if (href.endsWith('index.php')) return new Response(listing);
+        assert.equal(init?.method, 'HEAD');
+        return new Response(null, { headers: { 'accept-ranges': 'bytes', etag } });
+    });
+    const service = await discoverGlideCanopy();
+    let downloads = 0;
+    const read = async (command: string, args: string[]) => {
+        assert.equal(command, 'gdal_translate');
+        assert.equal(JSON.parse(args[args.indexOf('GDAL_HTTP_HEADERS') + 1]), `If-Match: ${etag}`);
+        assert.match(args.at(-2)!, /science_tcc_conus_wgs84_v2025-6_20250101_20251231\.tif$/);
+        const [w, n, e, s] = args.slice(args.indexOf('-projwin') + 1).map(Number);
+        // Match the published GeoTIFF, including its explicit base CRS authority.
+        const crs = 'PROJCS["Albers",GEOGCS["WGS 84",DATUM["WGS_1984",SPHEROID["WGS 84",6378137,298.257223563]],' +
+            'PRIMEM["Greenwich",0],UNIT["degree",0.0174532925199433],AUTHORITY["EPSG","4326"]],' +
+            'PROJECTION["Albers_Conic_Equal_Area"],PARAMETER["latitude_of_center",23],PARAMETER["longitude_of_center",-96],' +
+            'PARAMETER["standard_parallel_1",29.5],PARAMETER["standard_parallel_2",45.5],UNIT["metre",1]]';
+        await fs.writeFile(args.at(-1)!, await raster(cache, [w, s, e, n], 2, crs));
+        downloads++;
+        return '';
+    };
+    const [first] = await downloadGlideCanopy(service, bounds, cache, false, read);
+    assert.deepEqual(await downloadGlideCanopy(service, bounds, cache, false, read), [first]);
+    assert.equal(downloads, 1);
+    etag = '"v2"';
+    const [next] = await downloadGlideCanopy(await discoverGlideCanopy(), bounds, cache, false, read);
+    assert.notEqual(first.file, next.file);
+    etag = 'W/"weak"';
+    await assert.rejects(discoverGlideCanopy(), /strong ETag/);
+    listing = listing.replace('science_tcc', 'nlcd_tcc');
+    await assert.rejects(discoverGlideCanopy(), /Science TCC CONUS archive/);
+    code = 500;
+    await assert.rejects(discoverGlideCanopy(), /Incomplete/);
+});
+
+test('3DEP pins the raster and vertical metadata together, including XML-only revisions', gdal, async t => {
+    const cache = await temporaryCache(t);
+    let xmlTag = '', units = 'meters', downloads = 0;
+    t.mock.method(globalThis, 'fetch', async (href: string, init?: RequestInit) => {
+        const url = new URL(href);
+        if (url.pathname.endsWith('.xml')) {
+            assert.equal(new Headers(init?.headers).get('if-match'), xmlTag);
+            return new Response(`<metadata><altdatum>NAVD88</altdatum><altunits>${units}</altunits></metadata>`,
+                { headers: { etag: xmlTag } });
+        }
+        const prefix = url.searchParams.get('prefix');
+        const item = (ext: string, tag: string) => `<Contents><Key>${prefix}USGS_13_n27w098.${ext}</Key><ETag>${tag}</ETag>` +
+            '<LastModified>2026-10-01T00:00:00Z</LastModified><Size>500</Size></Contents>';
+        return new Response(`<ListBucketResult><Prefix>${prefix}</Prefix><IsTruncated>false</IsTruncated>` +
+            item('tif', '"dem"') + (xmlTag ? item('xml', xmlTag) : '') + '</ListBucketResult>');
+    });
+    const fetcher = () => new GlideElevationDownloader(async (_, args) => {
+        assert.equal(JSON.parse(args[args.indexOf('GDAL_HTTP_HEADERS') + 1]), 'If-Match: "dem"');
+        const i = args.indexOf('-projwin');
+        await terrainCommand('gdal_create', ['-q', '-ot', 'Float32', '-burn', '80', '-outsize', '60', '60', '-a_srs', 'EPSG:4326',
+            '-a_ullr', ...args.slice(i + 1, i + 5), args.at(-1)!]);
+        downloads++;
+        return '';
+    });
+    await assert.rejects(fetcher().download(bounds, cache), /vertical metadata missing/);
+    xmlTag = '"xml-1"';
+    const first = await fetcher().download(bounds, cache);
+    assert.deepEqual(await fetcher().download(bounds, cache), first);
+    assert.equal(downloads, 1);
+    xmlTag = '"xml-2"';
+    units = 'feet';
+    await assert.rejects(fetcher().download(bounds, cache), /elevations in metres/);
+    assert.equal(downloads, 1);
+    units = 'meters';
+    assert.notEqual((await fetcher().download(bounds, cache))[0].file, first[0].file);
+    assert.equal(downloads, 2);
+});
+
+test('WorldCover checks listing identity, clips tile edges, and reuses only the matching revision', gdal, async t => {
+    const cache = await temporaryCache(t);
+    const window: Bounds = [-96.001, 26, -95.999, 26.001];
+    let truncated = false, etag = '"abc"', count = 0;
+    t.mock.method(globalThis, 'fetch', async (href: string) => {
+        const key = new URL(href).searchParams.get('prefix');
+        const item = key?.includes('N24W099') ? `<Contents><Key>${key}</Key><ETag>${etag}</ETag></Contents>` : '';
+        return new Response(`<ListBucketResult><Prefix>${key}</Prefix><IsTruncated>${truncated}</IsTruncated>${item}</ListBucketResult>`);
+    });
+    const fetcher = () => new GlideFineCoverDownloader(async (_, args) => {
+        count++;
+        const i = args.indexOf('-projwin');
+        assert.deepEqual(args.slice(i + 1, i + 5).map(Number), [-96.001, 26.001, -96, 26]);
+        assert.equal(JSON.parse(args[args.indexOf('GDAL_HTTP_HEADERS') + 1]), `If-Match: ${etag}`);
+        await terrainCommand('gdal_create', ['-q', '-ot', 'Byte', '-burn', '30', '-outsize', '12', '12', '-a_srs', 'EPSG:4326',
+            '-a_ullr', ...args.slice(i + 1, i + 5), args.at(-1)!]);
+        return '';
+    });
+    const first = await fetcher().download(window, cache);
+    assert.equal(first.length, 1, 'missing ocean tile produces no raster');
+    assert.deepEqual(await fetcher().download(window, cache), first);
+    assert.equal(count, 1);
+    etag = '"revised"';
+    assert.notEqual((await fetcher().download(window, cache))[0].file, first[0].file);
+    etag = '';
+    await assert.rejects(fetcher().download(window, cache), /identity/);
+    truncated = true;
+    await assert.rejects(fetcher().download(window, cache), /Incomplete/);
+});
+
+test('RCMAP requires paired dates, aligned grids and distinct cover and height encodings', gdal, async t => {
+    const cache = await temporaryCache(t);
+    let olderHeight = false, downloads = 0;
+    t.mock.method(globalThis, 'fetch', async (href: string) => {
+        const { pathname, searchParams } = new URL(href), height = pathname.includes('shrub-height');
+        if (searchParams.get('request') === 'DescribeCoverage') {
+            const layer = pathname.split('/')[2];
+            const xml = description.replace('EPSG:5070', 'EPSG:3857').replace('-2415570 3314790', '-13000000 5000000')
+                .replace('>cover<', `>${layer}:${layer.slice(5)}<`);
+            return new Response(height && olderHeight ? xml.replace('2025-', '2024-') : xml);
+        }
+        downloads++;
+        const box = searchParams.get('bbox')!.split(',').map(Number) as Bounds;
+        return new Response(Uint8Array.from(await raster(cache, box, 1, 'EPSG:3857', height ? 'UInt16' : 'Byte', height ? 501 : 101)));
+    });
+    const services = await discoverGlideShrub();
+    const pair = await downloadGlideShrub(services, bounds, cache);
+    assert.equal(pair.shrubHeight?.length, 1);
+    assert.equal(pair.shrubCover?.length, 1);
+    assert.deepEqual(await downloadGlideShrub(services, [-72, 26, -71, 27], cache), {});
+    assert.equal(downloads, 2);
+    olderHeight = true;
+    await assert.rejects(discoverGlideShrub(), /same year/);
+});

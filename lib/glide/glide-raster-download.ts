@@ -170,6 +170,22 @@ export async function downloadGlideCover(role: CoverRole, service: CoverService,
     }, refresh);
 }
 
+// Read only the native window. USGS and ESA tiles use geographic bounds.
+// The Science TCC archive window is already in its own projected coordinates.
+export function downloadGlideWindow(command: typeof gdalCommand,
+    source: { url: string; etag: string } | { archive: string; member: string; etag: string },
+    [west, south, east, north]: Bounds, file: string) {
+    const archive = 'archive' in source;
+    const input = archive ? `/vsizip/{/vsicurl/${source.archive}}/${source.member}` : `/vsicurl/${source.url}`;
+    return command('gdal_translate', ['--config', 'GDAL_DISABLE_READDIR_ON_OPEN', 'EMPTY_DIR',
+        // GDAL parses a quoted header list. Preserve the HTTP entity tag's own quotes.
+        '--config', 'GDAL_HTTP_HEADERS', JSON.stringify(`If-Match: ${source.etag}`),
+        '--config', 'GDAL_HTTP_CONNECTTIMEOUT', '30', '--config', 'GDAL_HTTP_TIMEOUT', '120',
+        '--config', 'GDAL_HTTP_MAX_RETRY', '3', '-q', '-of', 'GTiff', '-ovr', 'NONE',
+        ...(archive ? [] : ['-projwin_srs', 'EPSG:4326']), '-projwin', ...[west, north, east, south].map(String),
+        '-co', 'COMPRESS=DEFLATE', '-co', 'TILED=YES', input, file]);
+}
+
 type DemObject = { url: string; etag: string; date: string; bytes: number };
 type DemTile = { raster: DemObject; metadata: DemObject };
 
@@ -222,16 +238,9 @@ export class GlideElevationDownloader {
                 }, 'tif', async file => {
                     const metadataKey = `${tile.metadata.url}:${tile.metadata.etag}`;
                     if (!this.metadata.has(metadataKey)) this.metadata.set(metadataKey,
-                        glideFetchText(tile.metadata.url).then(xml => { parseTerrainMetadata(xml); }));
+                        glideFetchText(tile.metadata.url, tile.metadata.etag).then(xml => { parseTerrainMetadata(xml); }));
                     await this.metadata.get(metadataKey);
-                    // Range reads preserve original pixels. If-Match prevents a source
-                    // revision from changing halfway through GDAL's independent requests.
-                    await this.downloadCommand('gdal_translate', ['--config', 'GDAL_DISABLE_READDIR_ON_OPEN', 'EMPTY_DIR',
-                        '--config', 'GDAL_HTTP_HEADERS', `If-Match: ${tile.raster.etag}`,
-                        '--config', 'GDAL_HTTP_CONNECTTIMEOUT', '30', '--config', 'GDAL_HTTP_TIMEOUT', '120',
-                        '--config', 'GDAL_HTTP_MAX_RETRY', '3', '-q', '-of', 'GTiff', '-ovr', 'NONE',
-                        '-projwin_srs', 'EPSG:4326', '-projwin', String(window[0]), String(window[3]), String(window[2]), String(window[1]),
-                        '-co', 'COMPRESS=DEFLATE', '-co', 'TILED=YES', `/vsicurl/${tile.raster.url}`, file]);
+                    await downloadGlideWindow(this.downloadCommand, tile.raster, window, file);
                     await inspectGlideRaster(file, 'elevation');
                 }, refresh));
             }

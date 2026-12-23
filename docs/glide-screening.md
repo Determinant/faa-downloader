@@ -300,8 +300,11 @@ publications and exact repackaging do not change until explicitly rebuilt.
 - **Annual NLCD cover/impervious** — latest discovered numerical MRLC WCS layers,
   native aligned 30 m subsets. XML/HTML error responses with HTTP 200 are retried
   and then fail. They cannot become empty or eligible ground.
-- **USFS Science TCC** — unmasked numeric canopy cover, locked source raster,
-  native aligned 30 m windows with rendering disabled.
+- **USFS Science TCC** — unmasked canopy cover on the source’s native 30 m grid.
+  If the image catalog returns ArcGIS code 499 (token required), read only the
+  requested windows from the latest [Forest Service Science CONUS archive](https://data.fs.usda.gov/geodata/rastergateway/treecanopycover/index.php).
+  The archive uses a different Albers projection. Verify its grid, numeric
+  encoding, NoData and ETag. Processed NLCD canopy cannot replace Science TCC.
 - **RCMAP shrub cover/height** — paired latest-year numerical subsets where shrub
   evidence is needed. The service supplies 30 m Web Mercator pixels. Outside its
   western footprint it cannot approve shrubland.
@@ -387,11 +390,14 @@ The 1 km gap sample covers the entire review rectangle, including water and
 unassessed pixels. It must not be called a land-coverage percentage or a glide
 calculation. Actual terrain-aware arrival planning belongs in ZLayer.
 
-The Key West review separately counts fit centers in an approximate Boca Chica
-vicinity window. This is review context, not an airport boundary or a claim that
-all those areas are off-airport alternatives. The Bay pond-edge probe remains a
-manual check. Bare-looking pixels outside mapped water or wetlands
-can still be unsuitable. A positive patch count cannot close this finding.
+Compare the Key West island and Boca Chica vicinity counts separately. Also
+check LA’s coastal strip against the Sepulveda Basin. These windows are
+approximate. An airport-adjacent cluster may offer few distinct options.
+
+Open-water probes should have no candidates. Manually recheck the Bay pond
+edge, the archived East Bay fit and the missed coastal opening. A point
+inside an outline does not establish a full-width fit. Bare-looking pixels
+outside mapped water or wetlands can still be unsuitable.
 Neither a higher coverage percentage nor relaxing terrain criteria resolves
 missing or inaccurate wetland, tree or obstacle data. No location-specific
 acceptance overrides are used to make the reference scenes look better.

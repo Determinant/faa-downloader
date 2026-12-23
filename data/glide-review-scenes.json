@@ -16,6 +16,14 @@
           37.643572
         ],
         "expected": "review"
+      },
+      {
+        "label": "Archived East Bay fit intersected an updated hazard mask. Recheck its full width.",
+        "coordinate": [
+          -122.336902,
+          37.9166055
+        ],
+        "expected": "review"
       }
     ]
   },
@@ -27,6 +35,24 @@
       37.625,
       -122.375,
       37.875
+    ],
+    "probes": [
+      {
+        "label": "Short coastal opening missed in the December 2026 replay. Inspect the full rectangle.",
+        "coordinate": [
+          -122.3798905,
+          37.709191
+        ],
+        "expected": "review"
+      },
+      {
+        "label": "Open Pacific west of Ocean Beach",
+        "coordinate": [
+          -122.55,
+          37.76
+        ],
+        "expected": "excluded"
+      }
     ]
   },
   {
@@ -37,6 +63,36 @@
       33.875,
       -118.25,
       34.375
+    ],
+    "contexts": [
+      {
+        "label": "Sepulveda Basin review window",
+        "bounds": [
+          -118.5,
+          34.15,
+          -118.46,
+          34.19
+        ]
+      },
+      {
+        "label": "West LA coastal review window",
+        "bounds": [
+          -118.5,
+          33.96,
+          -118.41,
+          34.03
+        ]
+      }
+    ],
+    "probes": [
+      {
+        "label": "Santa Monica Bay open water",
+        "coordinate": [
+          -118.49,
+          33.96
+        ],
+        "expected": "excluded"
+      }
     ]
   },
   {
@@ -50,6 +106,15 @@
     ],
     "contexts": [
       {
+        "label": "Key West island review window",
+        "bounds": [
+          -81.82,
+          24.54,
+          -81.73,
+          24.6
+        ]
+      },
+      {
         "label": "Boca Chica airport vicinity review window (not an airport boundary)",
         "bounds": [
           -81.71,
@@ -57,6 +122,16 @@
           -81.665,
           24.59
         ]
+      }
+    ],
+    "probes": [
+      {
+        "label": "Open water south of Key West",
+        "coordinate": [
+          -81.8,
+          24.51
+        ],
+        "expected": "excluded"
       }
     ]
   },

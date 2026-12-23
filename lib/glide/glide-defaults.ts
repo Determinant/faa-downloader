@@ -112,7 +112,7 @@ export async function createDefaultGlideSources(output: string, options: SourceO
                 for (const role of ['landcover', 'impervious', 'canopy'] as const) {
                     if (role === 'canopy') {
                         canopy ??= discoverGlideCanopy();
-                        sources.canopy = await downloadGlideCanopy(await canopy, rasterBounds, cache, options.refresh);
+                        sources.canopy = await downloadGlideCanopy(await canopy, rasterBounds, cache, options.refresh, downloadCommand);
                     } else {
                         const asset = await downloadGlideCover(role, cover[role], rasterBounds, cache, options.refresh, area.coverageBounds);
                         if (!asset) { missingCover = role; break; }

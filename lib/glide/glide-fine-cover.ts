@@ -1,5 +1,6 @@
 import { gdalCommand } from '../shared/gdal.ts';
 import { cachedGlideSource, glideFetchText, glideXml, xmlElements } from './glide-download.ts';
+import { downloadGlideWindow } from './glide-raster-download.ts';
 import { inspectGlideRaster } from './glide-sources.ts';
 import type { Bounds, ResolvedAsset } from './glide-model.ts';
 
@@ -38,19 +39,14 @@ export class GlideFineCoverDownloader {
                     `${west < 0 ? 'W' : 'E'}${String(Math.abs(west)).padStart(3, '0')}`;
                 const tile = await this.tile(id);
                 if (!tile) continue;
-                const window = [Math.max(bounds[0], west), Math.max(bounds[1], south),
+                const window: Bounds = [Math.max(bounds[0], west), Math.max(bounds[1], south),
                     Math.min(bounds[2], west + 3), Math.min(bounds[3], south + 3)];
                 assets.push(await cachedGlideSource(cache, { kind: 'worldcover-native-v1', tile, window }, {
                     name: `ESA WorldCover 2021 v200 ${id} (native 10 m subset)`, date: '2021-12-31',
                     url: tile.url, revision: tile.etag,
                     attribution: 'ESA WorldCover 2021 / v200, CC BY 4.0; https://doi.org/10.5281/zenodo.7254221'
                 }, 'tif', async file => {
-                    await this.downloadCommand('gdal_translate', ['--config', 'GDAL_DISABLE_READDIR_ON_OPEN', 'EMPTY_DIR',
-                        '--config', 'GDAL_HTTP_HEADERS', `If-Match: ${tile.etag}`,
-                        '--config', 'GDAL_HTTP_CONNECTTIMEOUT', '30', '--config', 'GDAL_HTTP_TIMEOUT', '120',
-                        '--config', 'GDAL_HTTP_MAX_RETRY', '3', '-q', '-of', 'GTiff', '-ovr', 'NONE',
-                        '-projwin_srs', 'EPSG:4326', '-projwin', String(window[0]), String(window[3]), String(window[2]), String(window[1]),
-                        '-co', 'COMPRESS=DEFLATE', '-co', 'TILED=YES', `/vsicurl/${tile.url}`, file]);
+                    await downloadGlideWindow(this.downloadCommand, tile, window, file);
                     await inspectGlideRaster(file, 'fineLandcover');
                 }, refresh));
             }
