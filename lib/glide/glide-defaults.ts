@@ -88,7 +88,7 @@ export async function createDefaultGlideSources(output: string, options: SourceO
             const rasters: Partial<GlideRasterSources> = {};
             const precheck = async (role: 'landcover' | 'impervious' | 'canopy', shrubOnly = false) => {
                 const gdal = gdalWorkerSettings().version ?? (await gdalCommand('gdalinfo', ['--version'])).trim();
-                const keys = glideAnalysisProfiles().map(profile => buildFingerprint({ stage: 'cover-presence-v1', version: GLIDE_VERSION, ...profile,
+                const keys = glideAnalysisProfiles(true).map(profile => buildFingerprint({ stage: 'cover-presence-v1', version: GLIDE_VERSION, ...profile,
                     gdal, role, shrubOnly, assets: sources[role].map(({ sha256, bytes }) => ({ sha256, bytes })), chunks: possible }));
                 const [key] = keys;
                 const file = path.join(cache, 'cover-prechecks', `${key}.json`), receipt = `${file}.build.json`;

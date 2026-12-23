@@ -69,7 +69,7 @@ export async function buildGlide(output: string, sourceFile?: string,
     let gdal: GdalPool | undefined;
     let assemblyGdal: GdalPool | undefined;
     try {
-        const implementation = await glideAnalysisIdentity();
+        const implementation = glideAnalysisIdentity();
         log(`Glide builder v${GLIDE_VERSION}: preferred canopy <=${GLIDE_RULES.maxCanopyPercent}%; mapped-open purple allowance <=${GLIDE_RULES.mappedOpenMaxCanopyPercent}%; ` +
             `analysis cache analysis-v${GLIDE_VERSION}, revision ${GLIDE_ANALYSIS_REVISION}; up to ${regionConcurrency} regions, ${workers.concurrency} shared chunk workers (${chunksPerRegion} per region).`);
         await fs.mkdir(cache, { recursive: true });
@@ -234,7 +234,7 @@ export async function buildGlide(output: string, sourceFile?: string,
                 }
             }
             if (!regions.length) throw new Error('No precision elevation covers the requested area; previous glide publication retained');
-            const provenance = glideProvenance(regions);
+            const provenance = { ...glideProvenance(regions), analysisRevision: GLIDE_ANALYSIS_REVISION };
             const frozenChunks = results.flatMap(result => result?.frozen ?? []);
             const inputSha256 = buildFingerprint({ delivery: GLIDE_DELIVERY_VERSION, packaging: GLIDE_SHARD_POLICY,
                 version: GLIDE_VERSION, implementation, rules: GLIDE_RULES, versions, provenance });

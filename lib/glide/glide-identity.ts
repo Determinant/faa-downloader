@@ -3,21 +3,23 @@ import { GLIDE_RULES, GLIDE_VERSION, ALL_RASTER_ROLES, OPTIONAL_VECTOR_ROLES, VE
 
 /** Bump deliberately when changed analysis semantics make saved results invalid.
  * Performance-only edits do not invalidate checkpoints or change public v1. */
-export const GLIDE_ANALYSIS_REVISION = 1;
+export const GLIDE_ANALYSIS_REVISION = 2;
+// Advance independently when the optimistic cover or terrain prechecks change.
+const PRECHECK_REVISION = 1;
 
-export function glideAnalysisIdentity(): string {
+export function glideAnalysisIdentity(analysisRevision = GLIDE_ANALYSIS_REVISION): string {
     // Hash explicit metadata to retain the existing snapshot/receipt format.
     // No source files participate in this identity.
-    return buildFingerprint({ version: GLIDE_VERSION, analysisRevision: GLIDE_ANALYSIS_REVISION });
+    return buildFingerprint({ version: GLIDE_VERSION, analysisRevision });
 }
 
-/** Exact migration of the October 3 run, before early outline simplification was
- * restored. Qualification is compatible; reused chunks retain their outlines.
- * Pin the accepted policy so later rule/revision changes cannot adopt this run. */
-export function glideAnalysisProfiles() {
-    const current = { implementation: glideAnalysisIdentity(), rules: GLIDE_RULES };
+/** Only pre-search checks (cover presence and terrain rejections) still
+ * have revision 1 semantics. Never promote an older candidate or search miss. */
+export function glideAnalysisProfiles(rastersOnly = false) {
+    const current = { implementation: glideAnalysisIdentity(rastersOnly ? PRECHECK_REVISION : GLIDE_ANALYSIS_REVISION), rules: GLIDE_RULES };
+    if (!rastersOnly) return [current];
     const { areaSimplificationM: _, ...previousRules } = GLIDE_RULES;
-    return GLIDE_VERSION === 1 && GLIDE_ANALYSIS_REVISION === 1 &&
+    return GLIDE_VERSION === 1 && PRECHECK_REVISION === 1 &&
         buildFingerprint(GLIDE_RULES) === '5c75a8e1a70f4f52e0d65bc281f8551d9353b79ef24f512cf91836cecfcae868' ?
         [current, { implementation: 'cd4afcbc8f991234b98e8a43cb16343d21963f53818cfe9a6bb5e9f236c051e9', rules: previousRules }] : [current];
 }
@@ -35,7 +37,8 @@ export function glideSourceIdentity(region: ResolvedRegion, rastersOnly = false,
 
 /** Current key first, then only explicitly compatible historical formats. */
 export function glideAnalysisFingerprints(region: ResolvedRegion, versions: readonly string[], rastersOnly = false): string[] {
-    return [...new Set(glideAnalysisProfiles().flatMap(profile => [false, true].map(legacyDates =>
+    const dates = rastersOnly ? [false, true] : [false];
+    return [...new Set(glideAnalysisProfiles(rastersOnly).flatMap(profile => dates.map(legacyDates =>
         buildFingerprint({ version: GLIDE_VERSION, ...profile, versions, ...glideSourceIdentity(region, rastersOnly, legacyDates) }))))];
 }
 

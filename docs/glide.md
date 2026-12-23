@@ -15,6 +15,7 @@ aircraft performance. ZLayer calculates reachability separately.
 | Incomplete analysis | [Resume the same build](#resume-analysis) |
 | Completed chunks, interrupted merge or gzip | [Resume assembly](#resume-an-interrupted-assembly) |
 | Completed polygon manifest and shards | [Repackage](#repackage-a-completed-publication) |
+| Published polygons and a newer FAA obstacle file | [Check obstacle changes](#check-obstacle-changes) |
 | Saved checkpoints to inspect | [Preview and review](#interactive-preview) |
 | A damaged batch, old inventory or selected chunks to replay | [Advanced recovery](glide-recovery.md) |
 
@@ -122,6 +123,24 @@ screening and assembly untouched.
 
 See [verification and export](glide-delivery.md#repack-and-verify) for
 region definitions, budgets, archive formats and active-only export.
+
+## Check obstacle changes
+
+Run this read-only check after refreshing the obstacles product. Both manifests,
+Glide provenance and the selected shards must be available locally.
+
+```sh
+npm run --silent audit:glide-obstacles -- --scenes=data/glide-review-scenes.json > glide-audit.json
+```
+
+Omit `--scenes` to scan the whole publication. Use `--glide=<manifest.json>`
+and `--obstacles=<manifest.json>` for inputs outside `dist/charts/`.
+The audit verifies both datasets and compares FAA points against stored fit
+rectangles using the current screening buffers. Each hit identifies the shard,
+zero-based record index and obstacle. A hit calls for review, even if the
+point itself lies outside the fit. This check does not reassess wires,
+terrain, surface conditions, approach paths or alternate headings.
+It never triggers a rebuild or publication.
 
 ## Interactive preview
 

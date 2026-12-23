@@ -167,11 +167,30 @@ clearance around the fit. Purple can use zero extra cover clearance and flags
 that compromise. Hazard buffers remain separate. The inspected straight run is
 capped at 2,000 m. The saved witness need not be the longest possible fit.
 
+A center sample checks one full 10 m segment. If a purple patch has no
+ordinary fit, the search can recover the checked half-segment at each end.
+It first rechecks the entire rectangle with its margins. For example, a
+continuous 190 × 30 m opening can yield a 604 × 60 ft fit. An intervening
+exclusion still splits the run. Green searches and existing fits keep their
+original insets.
+
 Each witness also retains its overall along/across grade, fitted to the existing
 DEM interval midpoints within the inspected footprint. This adds no raster pass.
 It is rounded to 0.1 percentage point and shown on inspection. It is not a maximum
 local slope, recommended approach direction, or aircraft stopping calculation.
 The local grade, residual and elevation-extrema checks still apply.
+
+New analysis checkpoints also store local evidence per fit. The preview
+reports how many cells intersecting the nominal rectangle have crop evidence.
+The existing area flag covers the entire connected patch. Older checkpoints
+show unknown when local evidence is missing.
+
+On the 10 m grid, review shows the largest adjacent elevation change and the
+largest deviation from the midpoint of two opposite neighbors. The latter
+distinguishes alternating relief from a constant slope. Peak local cross grade
+uses adjacent right triangles projected across the fit. It can exceed the
+3 × 3 plane grade. These diagnostics use cell elevation midpoints and do not
+change tiers. They stay out of published shards.
 
 ### Display simplification
 
@@ -355,8 +374,10 @@ SF coast, LA, Key West, Salida and Leadville. Outputs are
 in the existing preview dashboard's sample selector.
 
 The report measures the clipped polygon **union** in an equal-area projection,
-so overlapping chunks do not inflate square kilometres. It reports raw patches,
-flags, and single-link groups whose measured fit centers are within 1 NM.
+so overlapping chunks do not inflate square kilometres. Counts, flags and
+1 NM groups use fit centers within the scene, including its west and south
+edges only. `visiblePatches` also counts neighboring outlines returned by the
+preview. Probes and clipped area still use all visible outlines.
 Groups are a geographic diagnostic, **not independently usable alternatives**.
 The 1 km gap sample covers the entire review rectangle, including water and
 unassessed pixels. It must not be called a land-coverage percentage or a glide

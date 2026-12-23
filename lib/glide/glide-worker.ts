@@ -4,13 +4,14 @@ import { availableParallelism } from 'node:os';
 import { Worker, isMarkedAsUntransferable, parentPort, workerData } from 'node:worker_threads';
 import { parseConcurrency } from '../shared/concurrency.ts';
 import { type GlideScreening } from './glide-analysis.ts';
+import { reviewGlideFit, type GlideFitReview } from './glide-fit-review.ts';
 import { findAdaptiveGlideLandingAreas } from './glide-areas.ts';
 import { applyGlideHazards, readGlideGround, type GlideSurface } from './glide-raster.ts';
 import { GdalPool, gdalWorkerSettings } from '../shared/gdal.ts';
 import { type GlideRasterSources } from './glide-sources.ts';
 import { glideGrid, type GlideChunk, type GlideLandingArea, type ResolvedRegion } from './glide-model.ts';
 
-export type GlideChunkResult = { areas: GlideLandingArea[]; screening: GlideScreening | null };
+export type GlideChunkResult = { areas: GlideLandingArea[]; fitReviews?: GlideFitReview[]; screening: GlideScreening | null };
 type ChunkJob = {
     region: Omit<ResolvedRegion, 'loadHazards'>; sources: GlideRasterSources;
     chunk: GlideChunk; directory: string;
@@ -50,7 +51,8 @@ async function analyze(stage: Stage): Promise<PreparedChunk | GlideChunkResult> 
     }
     const { surface, screening } = stage.prepared;
     await applyGlideHazards(job.region, surface!, grid, directory, screening);
-    return { areas: await findAdaptiveGlideLandingAreas(surface!, grid, directory, screening), screening };
+    const areas = await findAdaptiveGlideLandingAreas(surface!, grid, directory, screening);
+    return { areas, fitReviews: areas.map(([q]) => reviewGlideFit(surface!, grid, q)), screening };
 }
 
 if (workerData?.type === 'glide-chunk') {

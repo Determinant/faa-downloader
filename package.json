@@ -21,6 +21,7 @@
     "build:terrain": "node --import=tsx build-terrain.ts --output=dist",
     "build:glide": "node --import=tsx build-glide.ts --output=dist",
     "build:glide-packages": "node --import=tsx build-glide-packages.ts",
+    "audit:glide-obstacles": "node --import=tsx tools/glide-obstacle-audit.ts",
     "audit:glide-assembly": "node --import=tsx tools/glide-assembly-audit.ts",
     "measure:glide-overview": "node --import=tsx tools/glide-overview-probe.ts",
     "review:glide": "node --import=tsx review-glide.ts --output=dist",

@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import test, { type TestContext } from 'node:test';
 import { main } from '../../build-glide.ts';
-import { auditGlideAssembly, resumeGlideAssembly } from '../../lib/glide/glide-assembly-resume.ts';
+import { auditGlideAssembly, readGlideAssemblyInput, resumeGlideAssembly, writeGlideAssemblyInput } from '../../lib/glide/glide-assembly-resume.ts';
 import { GlideAssembly } from '../../lib/glide/glide-assembly.ts';
 import { glideAnalysisIdentity } from '../../lib/glide/glide-identity.ts';
 import { GdalPool, gdalCli } from '../../lib/shared/gdal.ts';
@@ -52,7 +52,9 @@ test('older completed checkpoints resume existing gzip groups without source rea
     assert.deepEqual(await Promise.all(f.files.map(file => fs.readFile(file, 'utf8'))), before);
     const publication = path.join(f.root, 'charts/glide');
     assert.ok(await matchesArtifacts(publication, [result.provenance, ...result.shards]));
-    assert.equal(JSON.parse(await fs.readFile(path.join(publication, result.provenance.file), 'utf8')).recovery.sourceInventoryAvailable, false);
+    const provenance = JSON.parse(await fs.readFile(path.join(publication, result.provenance.file), 'utf8'));
+    assert.equal(provenance.recovery.sourceInventoryAvailable, false);
+    assert.equal(provenance.analysisRevision, null);
     // With known spool hashes, saved groups need no original polygons at all.
     await Promise.all(f.files.map(file => fs.rm(file)));
     await fs.rm(f.sources);
@@ -70,6 +72,11 @@ test('assembly-only builds missing shards from verified analysis without acquiri
     assert.equal(result.shards.length, 1);
     assert.deepEqual(JSON.parse(gunzipSync(await fs.readFile(path.join(f.root, 'charts/glide', result.shards[0].file))).toString()), [area]);
     assert.equal((await fs.readdir(f.cache)).some(name => name.startsWith('.assembly-')), false);
+    const input = (await readGlideAssemblyInput(f.cache))!;
+    await writeGlideAssemblyInput(f.cache, { ...input, implementation: glideAnalysisIdentity(1) });
+    assert.deepEqual((await resumeGlideAssembly(f.root, { log: () => {} })).shards, result.shards);
+    await writeGlideAssemblyInput(f.cache, { ...input, implementation: 'unknown' });
+    await assert.rejects(resumeGlideAssembly(f.root, { log: () => {} }), /recorded analysis policy/);
 });
 
 test('missing or ambiguous chunks cannot turn an incomplete region into a complete assembly', async t => {

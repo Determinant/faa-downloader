@@ -27,6 +27,15 @@ type Input = { schemaVersion: 1; deliveryVersion: number; selection: Selection;
     implementation: string; versions: readonly string[]; manifest: GlideManifest;
     chunks: Chunk[]; groups: Group[]; recovered: boolean };
 export type GlideAssemblyInput = Input;
+
+// A pinned revision 1 run can finish assembling its own polygons. It cannot
+// supply revision 2 search results or mix in newly analyzed chunks.
+function compatibleAssembly(input: Input, versions: readonly string[]): boolean {
+    return input.schemaVersion === 1 && [glideAnalysisIdentity(), glideAnalysisIdentity(1)].includes(input.implementation) &&
+        buildFingerprint(input.manifest.rules) === buildFingerprint(GLIDE_RULES) &&
+        buildFingerprint(input.versions) === buildFingerprint(versions);
+}
+
 /** Callers that replace an inventory must hold the glide-cache build lock. */
 export async function readGlideAssemblyInput(cache: string): Promise<Input | undefined> {
     const file = inputFile(cache);
@@ -126,7 +135,7 @@ async function recoverInput(cache: string, versions: readonly string[], sourceFi
     const implementation = glideAnalysisIdentity(), inventorySha256 = buildFingerprint(chunks);
     // Old builders discarded source associations with the failed work directory.
     // Record this limitation rather than inventing a historical source inventory.
-    const provenance = Buffer.from(JSON.stringify({ schemaVersion: 1, recovery: {
+    const provenance = Buffer.from(JSON.stringify({ schemaVersion: 1, analysisRevision: null, recovery: {
         mode: 'completed-analysis-checkpoints', inventorySha256, chunks: chunks.length,
         sourceInventoryAvailable: false,
         note: 'Resumed saved analysis without source discovery. Original per-region source associations were not retained by the older builder.' },
@@ -194,9 +203,7 @@ export async function auditGlideAssembly(output: string, options: {
         const file = inputFile(cache), input = await readCachedJson<Input>(file, `${file}.build.json`, INPUT_KEY);
         if (!input) throw new Error('Assembly audit requires an intact assembly-input.json; no discovery or analysis was started');
         pool = await GdalPool.create(concurrency, { tools: ['gdalinfo', 'gdalwarp', 'gdal_translate', 'gdalbuildvrt', 'ogr2ogr', 'gdal_rasterize', 'gdal'] });
-        if (input.schemaVersion !== 1 || input.implementation !== glideAnalysisIdentity() ||
-            buildFingerprint(input.manifest.rules) !== buildFingerprint(GLIDE_RULES) ||
-            buildFingerprint(input.versions) !== buildFingerprint(pool.versions)) {
+        if (!compatibleAssembly(input, pool.versions)) {
             throw new Error('Assembly audit requires the recorded analysis policy and GDAL versions');
         }
         if (!await matchesFile(inputProvenance(cache, input.manifest), input.manifest.provenance)) throw new Error('Assembly provenance is missing or corrupt');
@@ -255,9 +262,7 @@ export async function resumeGlideAssembly(output: string, options: {
             if (await fileExists(file)) throw new Error('Assembly input inventory is corrupt; refusing to substitute other analysis checkpoints');
             input = await recoverInput(cache, pool.versions, options.sources, options.bounds, log);
         }
-        if (input.schemaVersion !== 1 || input.implementation !== glideAnalysisIdentity() ||
-            buildFingerprint(input.manifest.rules) !== buildFingerprint(GLIDE_RULES) ||
-            buildFingerprint(input.versions) !== buildFingerprint(pool.versions)) {
+        if (!compatibleAssembly(input, pool.versions)) {
             throw new Error('Saved assembly inputs require the recorded analysis policy and GDAL versions; no analysis fallback');
         }
         if (options.sources && path.resolve(options.sources) !== input.selection.sources ||

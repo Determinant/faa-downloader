@@ -18,5 +18,10 @@ test('review groups duplicate patches and separates contextual counts from actua
     assert.deepEqual(report.probes[0].candidateIds, []);
     assert.deepEqual(report.probes[1].candidateIds, ['a', 'b']);
     assert.equal(report.flags[256], 2);
+    const edge = reviewGlideFeatures(features, { id: 'edge', title: 'Edge', bounds: [-98.01, 24.99, -97.999, 25.01],
+        probes: [{ label: 'Boundary', coordinate: [-97.9995, 25.0008], expected: 'review' }] });
+    assert.equal(edge.patches, 0, 'the eastern neighbor owns centers exactly on the boundary');
+    assert.equal(edge.visiblePatches, 2);
+    assert.equal(edge.probes[0].candidateIds.length, 2, 'probe still sees overlapping polygons');
     assert.equal(reviewGlideFeatures([], { id: 'empty', title: 'Empty', bounds: [-98, 25, -97.99, 25.01] }).geographicGapSample.furthestNm, null);
 });

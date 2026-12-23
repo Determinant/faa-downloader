@@ -9,7 +9,7 @@ import { buildFingerprint, matchesArtifacts, writeCachedJson } from '../../lib/s
 import { GlideAssembly, GlideAssemblyFailures } from '../../lib/glide/glide-assembly.ts';
 import { resumeGlideAssembly } from '../../lib/glide/glide-assembly-resume.ts';
 import { GdalPool, gdalCli } from '../../lib/shared/gdal.ts';
-import { GLIDE_RULES, GLIDE_VERSION, ALL_RASTER_ROLES, OPTIONAL_VECTOR_ROLES, RASTER_ROLES, VECTOR_ROLES,
+import { GLIDE_RULES, GLIDE_VERSION, RASTER_ROLES, VECTOR_ROLES,
     glideChunks, validateGlideInventory, type GlideLandingArea } from '../../lib/glide/glide-model.ts';
 import { GLIDE_SHARD_POLICY, validateGlideShardPatches } from '../../lib/glide/glide-shards.ts';
 import { glideAnalysisFingerprints } from '../../lib/glide/glide-identity.ts';
@@ -257,14 +257,7 @@ test('publication reuses analysis, repairs delivery from saved gzip, and enforce
     await fs.writeFile(sourceFile, JSON.stringify(inventory));
     const cache = path.join(root, 'glide-cache');
     const [region] = await resolveGlideSources(inventory, sourceFile, cache);
-    // Seed the actual pre-optimization receipt format, including its old code
-    // hash and all-dates identity. The builder must adopt it without analysis.
-    const implementation = 'cd4afcbc8f991234b98e8a43cb16343d21963f53818cfe9a6bb5e9f236c051e9';
-    const { areaSimplificationM: _, ...rules } = GLIDE_RULES;
-    const regionFingerprint = buildFingerprint({ version: GLIDE_VERSION, implementation, rules, versions,
-        bounds: region.bounds, coverageBounds: region.coverageBounds,
-        sources: Object.fromEntries([...ALL_RASTER_ROLES, ...OPTIONAL_VECTOR_ROLES, ...VECTOR_ROLES].map(role =>
-            [role, (region.sources[role] ?? []).map(({ sha256, bytes, date }) => ({ sha256, bytes, date }))])) });
+    const [regionFingerprint] = glideAnalysisFingerprints(region, versions);
     const checkpointTimes = new Map<string, number>();
     for (const chunk of glideChunks(region)) {
         const file = path.join(cache, `analysis-v${GLIDE_VERSION}`, 'area-chunks', `${chunk.id}.json`);
@@ -295,8 +288,8 @@ test('publication reuses analysis, repairs delivery from saved gzip, and enforce
     assert.ok(logs.some(message => message.includes('gzip checkpoint saved')));
     const publication = path.join(root, 'charts', 'glide'), manifestFile = path.join(publication, 'manifest.json');
     assert.ok(await matchesArtifacts(publication, [first.provenance, ...first.shards]));
-    // The first run adopted exact legacy keys. Later irrelevant metadata changes
-    // must reuse that analysis under the new keys, even though provenance changes.
+    assert.equal(JSON.parse(await fs.readFile(path.join(publication, first.provenance.file), 'utf8')).analysisRevision, 2);
+    // A date-only obstacle update changes provenance but reuses the same analysis.
     const refreshedInventory = JSON.parse(await fs.readFile(sourceFile, 'utf8'));
     refreshedInventory.regions[0].sources.obstacles[0].date = '2026-02-01';
     await fs.writeFile(sourceFile, JSON.stringify(refreshedInventory));

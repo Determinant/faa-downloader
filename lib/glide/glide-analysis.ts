@@ -165,12 +165,12 @@ export function findGlideCorridors(surface: GlideSurface, grid: GlideGrid, stats
 
 function findGroundCorridors(surface: GlideSurface, grid: GlideGrid,
     components: { labels: Uint32Array; patches: GroundComponent[]; clear: Uint8Array;
-        retain: (label: number, record: GlideCorridor, terrainLimit: number) => void }, stats?: GlideScreening): GlideCorridor[] {
+        retain: (label: number, record: GlideCorridor, terrainLimit: number) => void }, stats?: GlideScreening): void {
     const { width, height, cell } = grid;
     const widths = [surface.fitWidthFt ?? RULES.widthFt];
     if (surface.alternativeWidthFt) widths.push(surface.alternativeWidthFt);
     const clear = components.clear;
-    if (!components.patches.length) return [];
+    if (!components.patches.length) return;
     const stripClear = glideRectangleChecker(clear, width, height);
     // Search gentler openings first inside each component, then the broader
     // landform only when the local target is unavailable. Reuse two integral
@@ -195,6 +195,9 @@ function findGroundCorridors(surface: GlideSurface, grid: GlideGrid,
     const maxLength = RULES.maxUsableLengthM * RULES.metricMargin / cell;
     const minimumFt = surface.minimumLengthFt ?? RULES.tiers[0].minimumLengthFt;
     const minimum = minimumFt * FT * RULES.metricMargin / cell;
+    // Each center sample checks a full cell along the heading. Allow purple
+    // near-misses to use the two checked half-cells at the ends of a run.
+    const endCredit = surface.alternativeWidthFt ? 1 : 0;
     const preferred = RULES.tiers[1].minimumLengthFt + Math.ceil(1 / FT);
 
     // Local ranking only: every disconnected patch can retain its own best
@@ -202,12 +205,15 @@ function findGroundCorridors(surface: GlideSurface, grid: GlideGrid,
     // can suppress the sole opening in another valley. Do not imply a probability.
     const score = (c: Candidate) => Math.min(c.lengthFt, surface.targetLengthFt ?? preferred) * Math.sqrt(c.widthFt) /
         (c.terrainLimit === 3 ? 1.3 : 1);
-    const retain = (candidate: Candidate) => {
+    // Keep a recovery separate so it cannot displace an existing fit or
+    // change which headings are refined in the ordinary search.
+    const recovered = new Map<number, Candidate>();
+    const retain = (candidate: Candidate, recovery: boolean) => {
         const mx = (candidate.ax + candidate.bx) / 2, my = (candidate.ay + candidate.by) / 2;
         if (!inside(grid.bounds, ...grid.coordinate(mx, my))) return;
         const label = components.labels[Math.floor(my) * width + Math.floor(mx)];
-        const old = bins.get(label);
-        if (!old || score(candidate) > score(old) || score(candidate) === score(old) && candidate.lengthFt > old.lengthFt) bins.set(label, candidate);
+        const results = recovery ? recovered : bins, old = results.get(label);
+        if (!old || score(candidate) > score(old) || score(candidate) === score(old) && candidate.lengthFt > old.lengthFt) results.set(label, candidate);
     };
 
     // One full-width witness per connected patch is sufficient for area display.
@@ -265,10 +271,23 @@ function findGroundCorridors(surface: GlideSurface, grid: GlideGrid,
                 for (let q = qStart; q < Math.min(qmax, Math.max(...qq)); q += qStep) {
                     if ((bins.get(patch.label)?.lengthFt ?? 0) >= target) break;
                     let start: number | undefined, last = 0;
-                    const flush = () => {
+                    const flush = (refine: boolean) => {
                         if (start === undefined) return;
-                        const usable = last - start - 2 * reserve;
-                        if (headingIndex < angles.length && usable > bestRun) { bestRun = usable; bestAngle = angle; }
+                        let usable = last - start - 2 * reserve;
+                        if (refine && headingIndex < angles.length && usable > bestRun) { bestRun = usable; bestAngle = angle; }
+                        const recovery = usable < minimum;
+                        if (recovery && usable + endCredit >= minimum && !bins.has(patch.label)) {
+                            const mid = (start + last) / 2, cx = mid * dx + q * nx, cy = mid * dy + q * ny;
+                            const half = (last - start + 1) / 2;
+                            // Recheck the continuous rectangle, including both
+                            // reserves, before crediting either end. Longer
+                            // runs keep their original inset and ranking.
+                            if (fitCheck(cx, cy, dx, dy, half, halfWidth) &&
+                                (!coverClear || coverClear(cx, cy, dx, dy, half + coverMargin, halfWidth + coverMargin))) {
+                                start -= 0.5;
+                                usable += 1;
+                            }
+                        }
                         if (stats) stats.longestUsableFt = Math.max(stats.longestUsableFt, Math.floor(usable * cell / RULES.metricMargin / FT));
                         if (usable >= minimum) {
                             const length = Math.min(usable, maxLength), count = Math.ceil(usable / maxLength);
@@ -277,7 +296,7 @@ function findGroundCorridors(surface: GlideSurface, grid: GlideGrid,
                                 const b = a + length;
                                 retain({ ax: a * dx + q * nx, ay: a * dy + q * ny,
                                     bx: b * dx + q * nx, by: b * dy + q * ny,
-                                    lengthFt: Math.floor(length * cell / RULES.metricMargin / FT), widthFt, terrainLimit });
+                                    lengthFt: Math.floor(length * cell / RULES.metricMargin / FT), widthFt, terrainLimit }, recovery);
                             }
                         }
                         start = undefined;
@@ -285,14 +304,15 @@ function findGroundCorridors(surface: GlideSurface, grid: GlideGrid,
                     // Most ragged patches cannot even fit a straight centerline. Skip
                     // their short runs before doing any full-width rectangle checks.
                     const checkRun = (rawStart: number, rawLast: number) => {
+                        const refine = rawLast - rawStart >= minimum + 2 * reserve;
                         for (let p = rawStart; p <= rawLast; p++) {
                             const cx = p * dx + q * nx, cy = p * dy + q * ny;
                             if (fitCheck(cx, cy, dx, dy, 0.5, halfWidth) &&
                                 (!coverClear || coverClear(cx, cy, dx, dy, 0.5 + coverMargin, halfWidth + coverMargin))) {
                                 start ??= p; last = p;
-                            } else flush();
+                            } else flush(refine);
                         }
-                        flush();
+                        flush(refine);
                     };
                     const cached = lines?.get(q);
                     if (cached) {
@@ -301,7 +321,7 @@ function findGroundCorridors(surface: GlideSurface, grid: GlideGrid,
                         let runs: number[] | undefined = lines && sweepCacheBytes + 128 <= maxSweepCacheBytes ? [] : undefined;
                         let rawStart: number | undefined, rawLast = 0;
                         const finishRun = () => {
-                            if (rawStart !== undefined && rawLast - rawStart >= minimum + 2 * reserve) {
+                            if (rawStart !== undefined && rawLast - rawStart + endCredit >= minimum + 2 * reserve) {
                                 if (runs && sweepCacheBytes + 128 + (runs.length + 2) * 8 > maxSweepCacheBytes) runs = undefined;
                                 runs?.push(rawStart, rawLast);
                                 checkRun(rawStart, rawLast);
@@ -318,14 +338,13 @@ function findGroundCorridors(surface: GlideSurface, grid: GlideGrid,
                         finishRun();
                         if (runs) { lines!.set(q, runs); sweepCacheBytes += 128 + runs.length * 8; }
                     }
-                    flush();
                 }
             }
         }
     }
 
-    const records: GlideCorridor[] = [];
-    for (const candidate of bins.values()) {
+    for (const [label, candidate] of recovered) if (!bins.has(label)) bins.set(label, candidate);
+    for (const [label, candidate] of bins) {
         const { ax, ay, bx, by, widthFt } = candidate;
         const a = grid.coordinate(ax, ay).map(v => Math.round(v * 1e6)) as [number, number];
         const b = grid.coordinate(bx, by).map(v => Math.round(v * 1e6)) as [number, number];
@@ -364,10 +383,8 @@ function findGroundCorridors(surface: GlideSurface, grid: GlideGrid,
         if (!(determinant > 0)) throw new Error('Degenerate glide fit grade');
         const record: GlideCorridor = [...a, ...b, widthFt, lengthFt, Math.ceil(elevation), tier,
             Math.round(1000 * (xz * yy - yz * xy) / determinant), Math.round(1000 * (yz * xx - xz * xy) / determinant)];
-        records.push(record);
-        components.retain(components.labels[Math.floor((ay + by) / 2) * width + Math.floor((ax + bx) / 2)], record, candidate.terrainLimit);
+        components.retain(label, record, candidate.terrainLimit);
     }
-    return records.sort((a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2] || a[3] - b[3]);
 }
 
 /** The displayed object is connected screened ground; the straight fit is only its qualification. */
@@ -377,7 +394,6 @@ export function findGlideLandingGround(surface: GlideSurface, grid: GlideGrid, s
         hazardFree: 0, terrain: 0, width: 0, longestUsableFt: 0, skipped: undefined });
     if (stats) { stats.width = 0; stats.longestUsableFt = 0; stats.skipped = undefined; }
     const ground = surface.screenedGround ?? glideTerrainClear(surface, width, height, glideCoverClear(surface, width, height, stats), stats);
-    const clear = ground;
     const labels = new Uint32Array(ground.length), queue = new Uint32Array(ground.length);
     const patches: GroundComponent[] = [];
     const minimumSpan = ((surface.minimumLengthFt ?? RULES.tiers[0].minimumLengthFt) + 2 * RULES.endClearanceFt) * FT * RULES.metricMargin / grid.cell;
@@ -394,10 +410,8 @@ export function findGlideLandingGround(surface: GlideSurface, grid: GlideGrid, s
             const j = queue[head++], x = j % width, y = Math.floor(j / width);
             if (!alreadyQualified?.[j]) uncovered = true;
             sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
-            if (clear[j]) {
-                patch.left = Math.min(patch.left, x); patch.top = Math.min(patch.top, y);
-                patch.right = Math.max(patch.right, x + 1); patch.bottom = Math.max(patch.bottom, y + 1);
-            }
+            patch.left = Math.min(patch.left, x); patch.top = Math.min(patch.top, y);
+            patch.right = Math.max(patch.right, x + 1); patch.bottom = Math.max(patch.bottom, y + 1);
             surfaceFlags |= surfaceFlagsAt(surface, j);
             // Corner contact does not connect two landing areas across excluded ground.
             const visit = (k: number) => {
@@ -416,7 +430,7 @@ export function findGlideLandingGround(surface: GlideSurface, grid: GlideGrid, s
     }
     const qualifications = new Map<number, GlideCorridor>();
     const limits = new Map<number, number>();
-    findGroundCorridors(surface, grid, { labels, patches, clear, retain: (label, record, terrainLimit) => {
+    findGroundCorridors(surface, grid, { labels, patches, clear: ground, retain: (label, record, terrainLimit) => {
         if (!label) throw new Error('Glide qualification is outside screened ground');
         // Surface uncertainty cannot be promoted by a long straight fit.
         if (flags.get(label)! & ~1) record[7] = 1;

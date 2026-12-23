@@ -1,4 +1,4 @@
-import type { Bounds } from './glide-model.ts';
+import { inside as owns, type Bounds } from './glide-model.ts';
 import type { previewFeature } from './glide-preview.ts';
 
 type Feature = ReturnType<typeof previewFeature>;
@@ -17,8 +17,11 @@ function contains(feature: Feature, [x, y]: number[]): boolean {
 }
 
 /** Review metrics are deliberately not a glide-range or aircraft-suitability score. */
-export function reviewGlideFeatures(features: Feature[], scene: GlideReviewScene) {
-    const points = features.map(f => f.properties.fitCenter ?? [(f.bbox[0] + f.bbox[2]) / 2, (f.bbox[1] + f.bbox[3]) / 2]);
+export function reviewGlideFeatures(visible: Feature[], scene: GlideReviewScene) {
+    // An outline can extend into a neighboring scene. Use the same half-open
+    // ownership as the search and DOF audit. Probes still see all outlines.
+    const features = visible.filter(f => owns(scene.bounds, ...f.properties.fitCenter));
+    const points = features.map(f => f.properties.fitCenter);
     // Single-link groups reduce chunk/overlap inflation; they do not establish independent landing options.
     const parents = points.map((_, i) => i), root = (i: number): number => {
         while (parents[i] !== i) { parents[i] = parents[parents[i]]; i = parents[i]; } return i;
@@ -45,10 +48,20 @@ export function reviewGlideFeatures(features: Feature[], scene: GlideReviewScene
             beyond3Nm += Number(nearest > 3); furthestNm = Math.max(furthestNm, nearest);
         }
     }
-    return { patches: features.length, preferred: features.filter(f => f.properties.tier === 2).length,
+    const reviewed = features.filter(f => f.properties.fitReview);
+    const peak = (field: 'maxStepM' | 'maxMidpointDeviationM' | 'maxCrossGradePercent') => reviewed.length ?
+        reviewed.reduce((max, f) => Math.max(max, f.properties.fitReview![field]), 0) : null;
+    const fitReview = {
+        available: reviewed.length, unknown: features.length - reviewed.length,
+        cropOverlap: reviewed.filter(f => f.properties.fitReview!.cropCells > 0).length,
+        cropElsewhereOnly: reviewed.filter(f => (f.properties.flags & 1) && !f.properties.fitReview!.cropCells).length,
+        maxStepM: peak('maxStepM'), maxMidpointDeviationM: peak('maxMidpointDeviationM'),
+        maxCrossGradePercent: peak('maxCrossGradePercent')
+    };
+    return { visiblePatches: visible.length, patches: features.length, preferred: features.filter(f => f.properties.tier === 2).length,
         purple: features.filter(f => f.properties.tier === 1).length, spatialGroupsWithin1Nm: new Set(points.map((_, i) => root(i))).size,
-        flags, reviewContexts: (scene.contexts ?? []).map(c => ({ label: c.label, patchesWithFitCenterInside: points.filter(p => inside(p, c.bounds)).length })),
+        flags, fitReview, reviewContexts: (scene.contexts ?? []).map(c => ({ label: c.label, patchesWithFitCenterInside: points.filter(p => inside(p, c.bounds)).length })),
         geographicGapSample: { spacingM: 1000, samples, beyond3Nm, furthestNm: Number.isFinite(furthestNm) ? furthestNm : null,
             meaning: 'Distance to fit centers across the entire rectangle, including water. Not land coverage or terrain-aware reachability.' },
-        probes: (scene.probes ?? []).map(p => ({ ...p, candidateIds: features.filter(f => contains(f, p.coordinate)).map(f => f.id) })) };
+        probes: (scene.probes ?? []).map(p => ({ ...p, candidateIds: visible.filter(f => contains(f, p.coordinate)).map(f => f.id) })) };
 }

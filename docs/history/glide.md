@@ -5,6 +5,43 @@ current commands, use [Glide preparation](../glide.md). For the data format,
 see [shared delivery](../glide-delivery.md). The [October 2026 client prototype](glide-client-performance-handoff.md)
 has separate rendering measurements.
 
+## December 23, 2026 · short purple fits
+
+This comparison with `49707c5` measures the search on a **substitute cover mask**. USGS MRLC returned HTTP 500 during cover acquisition. We used
+an identical test mask for both searches across the [six review windows](../../data/glide-review-scenes.json).
+
+The 31 chunks used 10 m grids and the usual halos. We reduced USGS 3DEP
+1/3 arc-second elevation to native extrema and used ESA WorldCover 2021
+v200 grassland and cropland, plus bare ground for purple. This substituted
+for NLCD, canopy, shrub and mapped-ground reconciliation. We applied the
+regular hazard masks with Overture 2026-12-16.0 and FAA DOF 2026-12-22.
+
+| Window | Chunks | Green, both | Purple before | Purple after | 1 NM groups, both tiers |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| East Bay | 9 | 0 | 163 | 181 | 39 → 43 |
+| SF coast | 4 | 0 | 34 | 37 | 9 → 10 |
+| LA basin | 8 | 1 | 130 | 141 | 25 → 25 |
+| Salida | 4 | 11 | 385 | 403 | 9 → 9 |
+| Leadville | 4 | 9 | 349 | 370 | 22 → 22 |
+| Key West | 2 | 0 | 13 | 13 | 2 → 2 |
+
+Every original pre-merge record survived unchanged. All 71 additions
+measured 604 ft long. Of these, 64 were 60 ft wide and seven were 100 ft
+wide. After merging within each window and degree shard, 1,093 records
+became 1,163. The merged polygons passed geometry validation.
+
+Local cross grade exceeded 6% on 40 additions and 12% on one. This
+diagnostic uses adjacent cells and differs from the 3 × 3 fitted plane.
+Twelve Key West fit centers were in the Boca Chica vicinity window.
+Counts cannot establish independent options, safety or injury outcomes.
+
+Separately, the [read-only obstacle audit](../glide.md#check-obstacle-changes)
+checked the October 4 published fits against the December 22 DOF. None of
+784 fit centers in these six windows had a buffer overlap. Three additional
+agricultural windows had 20 affected fits among 31,730. The 42 pairs involved
+28 distinct points. No point itself lay inside a fit. The publication's
+original source inventory was incomplete, so these are review leads.
+
 ## Overview sampling
 
 Run `npm run measure:glide-overview` for the analytic sampling probe: 600 m long

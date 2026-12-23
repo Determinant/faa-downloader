@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { reviewGlideFit } from '../../lib/glide/glide-fit-review.ts';
 import { findGlideCorridors, glideTerrainClear, glideCoverClear, glideLongComponents, glideTerrainBands } from '../../lib/glide/glide-analysis.ts';
 import { GLIDE_RULES, containsBounds, expandBounds, lengthTier, type Bounds, type GlideGrid } from '../../lib/glide/glide-model.ts';
 import { hazardBuffer, hazardQueryBounds, buildingBuffers, type GlideSurface } from '../../lib/glide/glide-raster.ts';
@@ -275,4 +276,42 @@ test('fit grade reports along and cross components without changing flatness scr
     const angle = Math.atan2(-(q[3] - q[1]), q[2] - q[0]);
     assert.ok(Math.abs(q[8]! - 1000 * (.01 * Math.cos(angle) + .005 * Math.sin(angle))) <= 1);
     assert.ok(Math.abs(q[9]! - 1000 * (-.01 * Math.sin(angle) + .005 * Math.cos(angle))) <= 1);
+});
+
+test('purple can use checked end cells only on a continuous full-width near miss', () => {
+    function search(length: number, width: number, blocked?: 'hazards' | 'known' | 'cover') {
+        const { grid, surface } = field(length, width);
+        if (blocked) surface[blocked][69 * grid.width + 200] = Number(blocked === 'hazards');
+        return findGlideCorridors({ ...surface, fitWidthFt: 100, alternativeWidthFt: 60, coverClearanceM: 0 }, grid);
+    }
+    assert.deepEqual(search(19, 3)[0].slice(4, 8), [60, 604, 100, 1]);
+    assert.deepEqual(search(19, 4)[0].slice(4, 8), [100, 604, 100, 1]);
+    assert.deepEqual(search(18, 4), []);
+    assert.deepEqual(search(25, 2), []);
+    for (const blocked of ['hazards', 'known', 'cover'] as const) assert.deepEqual(search(19, 3, blocked), []);
+    assert.deepEqual(search(30, 4)[0].slice(4, 6), [100, 929], 'ordinary fits keep their numerical inset');
+});
+
+test('fit evidence separates nearby crops from overlap and distinguishes constant slope from alternating relief', () => {
+    const { grid, surface } = field();
+    const [q] = findGlideCorridors(surface, grid);
+    surface.cropDependent[89 * grid.width + 150] = 1;
+    assert.equal(reviewGlideFit(surface, grid, q).cropCells, 0);
+    surface.cropDependent.fill(1);
+    const flat = reviewGlideFit(surface, grid, q);
+    assert.ok(flat.cells > 0);
+    assert.equal(flat.cropCells, flat.cells);
+    const terrain = (z: (x: number, y: number) => number) => {
+        for (let i = 0; i < surface.known.length; i++) {
+            surface.elevationMin[i] = surface.elevationMax[i] = z(i % grid.width, Math.floor(i / grid.width));
+        }
+        return reviewGlideFit(surface, grid, q);
+    };
+    const slope = terrain((_, y) => 100 + y * 1.1);
+    assert.equal(slope.maxCrossGradePercent, 11);
+    assert.equal(slope.maxMidpointDeviationM, 0);
+    const rough = terrain(x => 100 + x % 2 * 2);
+    assert.equal(rough.maxMidpointDeviationM, 2);
+    assert.equal(rough.maxStepM, 2);
+    assert.equal(rough.maxCrossGradePercent, 0);
 });

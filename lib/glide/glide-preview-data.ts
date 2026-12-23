@@ -3,6 +3,8 @@ import path from 'node:path';
 import { hasErrorCode } from '../shared/errors.ts';
 import { readCachedJson } from '../shared/build-cache.ts';
 import { mapWithConcurrency } from '../shared/concurrency.ts';
+import type { GlideFitReview } from './glide-fit-review.ts';
+import type { GlideChunkResult } from './glide-worker.ts';
 import { glideAreaPolygon } from './glide-areas.ts';
 import { GLIDE_VERSION, GLIDE_RULES, expandBounds, type Bounds, type GlideLandingArea } from './glide-model.ts';
 
@@ -13,7 +15,7 @@ export const supportedVersion = (version: number) => Number.isInteger(version) &
     (version === GLIDE_VERSION || version >= 14 && version <= 20);
 type Feature = { type: 'Feature'; id: string; bbox: Bounds; geometry: ReturnType<typeof glideAreaPolygon>;
     properties: { tier: number; flags: number; lengthFt: number; widthFt: number; elevationM: number; fitCenter: [number, number];
-        alongGradePercent?: number; crossGradePercent?: number } };
+        fitReview?: GlideFitReview; alongGradePercent?: number; crossGradePercent?: number } };
 type Chunk = { id: string; bounds: Bounds; files: string[] };
 type Sample = { id: string; title: string; center: [number, number]; zoom: number; generatedAt: string;
     version: number; features: Feature[]; bounds?: Bounds };
@@ -69,7 +71,7 @@ export class GlidePreviewSamples {
     }
 }
 
-export function previewFeature(area: GlideLandingArea, id: string): Feature {
+export function previewFeature(area: GlideLandingArea, id: string, fitReview?: GlideFitReview): Feature {
     const q = area[0], geometry = glideAreaPolygon(area), bbox: Bounds = [Infinity, Infinity, -Infinity, -Infinity];
     for (const ring of geometry.coordinates) for (const [x, y] of ring) {
         if (!Number.isFinite(x) || !Number.isFinite(y)) throw new Error('Invalid candidate coordinates');
@@ -78,7 +80,7 @@ export function previewFeature(area: GlideLandingArea, id: string): Feature {
     }
     if (![1, 2].includes(q[7]) || !bbox.every(Number.isFinite)) throw new Error('Invalid candidate area');
     return { type: 'Feature', id, bbox, geometry, properties: {
-        tier: q[7], flags: area[2], lengthFt: q[5], widthFt: q[4], elevationM: q[6], fitCenter: [(q[0] + q[2]) / 2e6, (q[1] + q[3]) / 2e6],
+        ...(fitReview && { fitReview }), tier: q[7], flags: area[2], lengthFt: q[5], widthFt: q[4], elevationM: q[6], fitCenter: [(q[0] + q[2]) / 2e6, (q[1] + q[3]) / 2e6],
         ...(q.length === 10 ? { alongGradePercent: q[8]! / 10, crossGradePercent: q[9]! / 10 } : {}) } };
 }
 
@@ -166,12 +168,12 @@ export class GlidePreviewData {
                 return previous.features;
             }
             try {
-                const data = await readCachedJson<{ areas: GlideLandingArea[] }>(candidate.file,
+                const data = await readCachedJson<GlideChunkResult>(candidate.file,
                     `${candidate.file}.build.json`, inputSha256);
-                if (!data || !Array.isArray(data.areas)) {
+                if (!data || !Array.isArray(data.areas) || data.fitReviews && data.fitReviews.length !== data.areas.length) {
                     this.receipts.set(candidate.file, { stamp: candidate.stamp }); continue;
                 }
-                const features = data.areas.map((area, i) => previewFeature(area, `${chunk.id}:${i}`));
+                const features = data.areas.map((area, i) => previewFeature(area, `${chunk.id}:${i}`, data.fitReviews?.[i]));
                 const replaced = this.cached.get(candidate.file);
                 if (replaced) { this.cacheBytes -= replaced.bytes; this.cached.delete(candidate.file); }
                 if (candidate.bytes <= MAX_CACHE_BYTES) {

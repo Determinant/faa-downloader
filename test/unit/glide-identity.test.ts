@@ -19,7 +19,7 @@ test('analysis identity is an explicit revision, independent of source file cont
     assert.equal(glideAnalysisIdentity(), buildFingerprint({ version: GLIDE_VERSION, analysisRevision: GLIDE_ANALYSIS_REVISION }));
 });
 
-test('known run checkpoints migrate only with exact inputs and verified bytes', async t => {
+test('pre-search rejections migrate with verified inputs, old search results never migrate', async t => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-identity-'));
     t.after(() => fs.rm(root, { recursive: true, force: true }));
     const file = path.join(root, 'chunk.json'), receiptFile = `${file}.build.json`;
@@ -34,6 +34,14 @@ test('known run checkpoints migrate only with exact inputs and verified bytes', 
     for (const ground of [false, true]) for (const legacyDates of [false, true]) {
         const keys = glideAnalysisFingerprints(region, versions, ground).map(key => keyFor(key, ground));
         await writeCachedJson(file, receiptFile, oldKey(ground, legacyDates), result);
+        if (!ground) {
+            assert.equal(await readGlideAnalysis(file, keys), undefined);
+            const revisionOne = buildFingerprint({ version: 1, implementation: glideAnalysisIdentity(1), rules: GLIDE_RULES,
+                versions, ...glideSourceIdentity(region, false, legacyDates) });
+            await writeCachedJson(file, receiptFile, keyFor(revisionOne, false), result);
+            assert.equal(await readGlideAnalysis(file, keys), undefined);
+            continue;
+        }
         const original = await fs.readFile(file), stat = await fs.stat(file);
         assert.deepEqual(await readGlideAnalysis(file, keys), result);
         assert.deepEqual(await fs.readFile(file), original);
@@ -41,34 +49,36 @@ test('known run checkpoints migrate only with exact inputs and verified bytes', 
         assert.equal(JSON.parse(await fs.readFile(receiptFile, 'utf8')).inputSha256, keys[0]);
         assert.deepEqual(await readGlideAnalysis(file, keys), result, 'subsequent resume uses the current receipt');
     }
-    const keys = glideAnalysisFingerprints(region, versions).map(key => keyFor(key, false));
+    const current = (r: ResolvedRegion, tools = versions) => glideAnalysisFingerprints(r, tools).map(key => keyFor(key, false));
+    const keys = current(region);
+    await writeCachedJson(file, receiptFile, keys[0], result);
+    assert.deepEqual(await readGlideAnalysis(file, keys), result);
     for (const mutate of [
         (r: ResolvedRegion) => { r.sources.obstacles[0].sha256 = 'b'.repeat(64); },
         (r: ResolvedRegion) => { r.sources.buildings[0].buildingSource = 'footprint'; },
         (r: ResolvedRegion) => { r.sources.landcover[0].date = '2026-02-01'; },
         (r: ResolvedRegion) => { r.coverageBounds[0] -= 0.1; },
     ]) {
-        await writeCachedJson(file, receiptFile, oldKey(false, false), result);
         const changed = structuredClone(region);
         mutate(changed);
-        assert.equal(await readGlideAnalysis(file, glideAnalysisFingerprints(changed, versions).map(key => keyFor(key, false))), undefined);
+        assert.equal(await readGlideAnalysis(file, current(changed)), undefined);
     }
-    assert.equal(await readGlideAnalysis(file, glideAnalysisFingerprints(region, ['different GDAL']).map(key => keyFor(key, false))), undefined);
+    assert.equal(await readGlideAnalysis(file, current(region, ['different GDAL'])), undefined);
     await writeCachedJson(file, receiptFile, oldKey(false, false, 'f'.repeat(64)), result);
     assert.equal(await readGlideAnalysis(file, keys), undefined, 'unrecognized old algorithms cannot migrate');
-    await writeCachedJson(file, receiptFile, oldKey(false, false), result);
+    await writeCachedJson(file, receiptFile, keys[0], result);
     const originalReceipt = await fs.readFile(receiptFile, 'utf8');
     await fs.writeFile(file, JSON.stringify({ areas: ['corrupt'], screening: null }));
-    assert.equal(await readGlideAnalysis(file, keys), undefined, 'legacy output checksum is required');
+    assert.equal(await readGlideAnalysis(file, keys), undefined, 'output checksum is required');
     assert.equal(await fs.readFile(receiptFile, 'utf8'), originalReceipt, 'corrupt checkpoints are not promoted');
 });
 
 test('policy changes disable migration from the known run', () => {
-    assert.equal(glideAnalysisProfiles().length, 2);
+    assert.equal(glideAnalysisProfiles(true).length, 2);
     const mutableRules = GLIDE_RULES as unknown as Record<string, unknown>, saved = GLIDE_RULES.areaSimplificationM;
     try {
         mutableRules.areaSimplificationM = saved + 1;
-        assert.equal(glideAnalysisProfiles().length, 1);
+        assert.equal(glideAnalysisProfiles(true).length, 1);
     } finally { mutableRules.areaSimplificationM = saved; }
 });
 

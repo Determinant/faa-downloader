@@ -45,7 +45,7 @@ test('targeted replacement rejects changed sources and resumes an interrupted co
     const plan: GlideRebuildPlan = { schemaVersion: 1, inputSha256: manifest.inputSha256, chunks: [chunk.id], regions: [region] };
     const producer = buildFingerprint(await Promise.all(['glide-areas', 'glide-display'].map(name =>
         fs.readFile(new URL(`../../lib/glide/${name}.ts`, import.meta.url), 'utf8'))));
-    const key = buildFingerprint({ plan, producer }), staging = path.join(cache, 'targeted-rebuild', key);
+    const key = buildFingerprint({ plan, producer, implementation: glideAnalysisIdentity() }), staging = path.join(cache, 'targeted-rebuild', key);
     const resultFile = path.join(staging, 'chunks', `${chunk.id}.json`);
     await writeCachedJson(resultFile, `${resultFile}.build.json`, buildFingerprint({ key, chunk }), fixed);
     t.mock.method(GdalPool, 'create', async () => ({ versions: [], run: (task: () => Promise<unknown>) => task(), close: async () => {} }));

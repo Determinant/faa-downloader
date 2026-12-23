@@ -52,14 +52,19 @@ function inspect(feature) {
   const p = feature.properties, box = $('details');
   const heading = element('h2', p.tier === 2 ? 'Preferred area' : 'Best-effort area');
   heading.style.color = colors[p.tier];
+  const fit = p.fitReview;
   const stats = document.createElement('dl'); stats.className = 'detail-stats';
   for (const [label, value] of [['Qualifying length', `${p.lengthFt.toLocaleString()} ft`], ['Screened width', `${p.widthFt} ft`],
     ['Max fit elevation', `${Math.ceil(p.elevationM * 3.28084).toLocaleString()} ft MSL`],
-    ...(Number.isFinite(p.alongGradePercent) ? [['Approx. overall grade', `${Math.abs(p.alongGradePercent).toFixed(1)}% along · ${Math.abs(p.crossGradePercent).toFixed(1)}% across`]] : [])]) {
+    ...(Number.isFinite(p.alongGradePercent) ? [['Approx. overall grade', `${Math.abs(p.alongGradePercent).toFixed(1)}% along · ${Math.abs(p.crossGradePercent).toFixed(1)}% across`]] : []),
+    ...(fit ? [['Fit cells with crop evidence', `${fit.cropCells} of ${fit.cells}`],
+      ['Largest adjacent rise or drop', `${fit.maxStepM} m`],
+      ['Largest midpoint deviation', `${fit.maxMidpointDeviationM} m`],
+      ['Peak local cross grade', `${fit.maxCrossGradePercent}%`]] : [['Local fit evidence', 'Unknown']])]) {
     const item = document.createElement('div'); item.append(element('dt', label), element('dd', value)); stats.append(item);
   }
   const flags = document.createElement('div'); flags.className = 'flags';
-  for (const [bit, label] of [[1, 'Crop condition unverified'], [2, 'Shrub surface unverified'], [4, 'Broader shrub allowance'], [8, 'Canopy models disagree'], [16, 'Sloped/uneven ground'], [32, 'Developed open space'], [64, 'Reduced building setback'], [128, 'Bare/mixed open surface unverified'], [256, 'Constrained fit or ground clearance'], [512, 'Reduced obstacle exclusion'], [1024, 'Opening corroborated despite conflicting cover classifications']]) {
+  for (const [bit, label] of [[1, 'Crop evidence in area'], [2, 'Shrub surface unverified'], [4, 'Broader shrub allowance'], [8, 'Canopy models disagree'], [16, 'Sloped/uneven ground'], [32, 'Developed open space'], [64, 'Reduced building setback'], [128, 'Bare/mixed open surface unverified'], [256, 'Constrained fit or ground clearance'], [512, 'Reduced obstacle exclusion'], [1024, 'Opening corroborated despite conflicting cover classifications']]) {
     if (p.flags & bit) flags.append(element('span', label, 'flag'));
   }
   if (!flags.childNodes.length) flags.append(element('span', 'No additional surface flags', 'flag'));

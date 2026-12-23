@@ -123,15 +123,18 @@ for the library and CLI options. TLS verification uses `CURL_CA_BUNDLE` or
   [glide-identity.ts](../lib/glide/glide-identity.ts). Ground-only rejection keys omit
   hazard identities. Full candidate keys include them. Only land-cover, fine-cover,
   canopy and mapped-ground dates affect these keys, because their relative recency
-  affects cover reconciliation. Other source dates remain in provenance. An exact
-  match against the former all-dates key can adopt a verified checkpoint without
-  rerunning analysis. A pinned compatibility profile also adopts the known
-  October 3 run's old code-hash receipts, retaining its outlines. No source code
-  is hashed to decide whether analysis needs rebuilding. Changed screening inputs
-  still require reanalysis. Unknown historical implementations are not adopted.
+  affects cover reconciliation. Other dates remain in provenance.
+- Revision 2 reruns candidate searches, including earlier searches that found
+  nothing. Verified cover prechecks and pre-search terrain rejections retain
+  revision 1 identities. Only those stages can reuse the October 3 legacy
+  receipts or older all-dates keys. Original source downloads remain reusable.
+- Assembly-only can finish a pinned revision 1 publication. A targeted rebuild
+  requires matching analysis revisions. Recovery without an inventory records
+  an unknown revision and incomplete source history.
 - Bump `GLIDE_ANALYSIS_REVISION` in [glide-identity.ts](../lib/glide/glide-identity.ts)
   deliberately when changed analysis semantics invalidate saved results. Compatible
-  performance edits leave it unchanged. This revision is independent of public
+  performance edits leave it unchanged. Advance `PRECHECK_REVISION` when the
+  early rejection logic changes. This revision is independent of public
   engine **v1**, record schema **9**, and delivery schema **1**.
   The historical v20→v1 label reset changed neither screening rules nor record
   encoding. Repackaging older publications preserves their original engine label.

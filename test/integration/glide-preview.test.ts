@@ -5,6 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 import { buildFingerprint, writeCachedJson } from '../../lib/shared/build-cache.ts';
 import { GLIDE_VERSION, glideChunks, type Bounds, type GlideLandingArea } from '../../lib/glide/glide-model.ts';
+import { reviewGlideFeatures } from '../../lib/glide/glide-review.ts';
 import { GlidePreviewData, previewBounds } from '../../lib/glide/glide-preview.ts';
 import { GlidePreviewSamples, previewLabels } from '../../lib/glide/glide-preview-data.ts';
 
@@ -29,6 +30,16 @@ test('preview reads nearby committed areas, preserves holes, and honors newer re
     assert.deepEqual(result.features[0].geometry.coordinates[0][0], [-97.98, 25.02]);
     assert.equal((await data.view([-110, 35, -109.9, 35.1], 12)).features.length, 0);
     assert.equal((await data.view(bounds, 5)).meta.mode, 'overview');
+    const scene = { id: 'fixture', title: 'Fixture', bounds };
+    assert.equal(reviewGlideFeatures(result.features, scene).fitReview.unknown, 1);
+    const fitReview = { cells: 100, cropCells: 0, maxStepM: 0.2, maxMidpointDeviationM: 0.1, maxCrossGradePercent: 2 };
+    await writeCachedJson(candidate, `${candidate}.build.json`, key, { areas: [area], fitReviews: [fitReview], screening: null });
+    const refreshed = await new GlidePreviewData(root).view(bounds, 12);
+    assert.deepEqual(refreshed.features[0].properties.fitReview, fitReview);
+    const report = reviewGlideFeatures(refreshed.features, scene).fitReview;
+    assert.equal(report.cropElsewhereOnly, 1);
+    assert.equal(report.cropOverlap, 0);
+    assert.equal(report.unknown, 0);
     const rejected = path.join(cache, 'ground-rejections', name);
     await writeCachedJson(rejected, `${rejected}.build.json`, key, { areas: [], screening: null });
     const later = new Date(Date.now() + 1000); await fs.utimes(`${rejected}.build.json`, later, later);

@@ -31,7 +31,7 @@ export async function rebuildGlideChunks(output: string, plan: GlideRebuildPlan,
         // recorded sources. A code fix must not silently reuse an earlier trial.
         const producer = buildFingerprint(await Promise.all(['glide-areas', 'glide-display'].map(name =>
             fs.readFile(new URL(`./${name}.ts`, import.meta.url), 'utf8'))));
-        const key = buildFingerprint({ plan, producer }), staging = path.join(cache, 'targeted-rebuild', key);
+        const key = buildFingerprint({ plan, producer, implementation: glideAnalysisIdentity() }), staging = path.join(cache, 'targeted-rebuild', key);
         const committed = path.join(staging, 'committed.json');
         const previousCommit = await readCachedJson<{ input: GlideAssemblyInput }>(committed, `${committed}.build.json`, key);
         let input = await readGlideAssemblyInput(cache);

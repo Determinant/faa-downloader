@@ -44,12 +44,12 @@ async function main() {
                 zoom: 12, generatedAt: new Date().toISOString(), version: view.meta.version, features: view.features,
             }) + '\n');
             report.push(row);
-            console.log(`${scene.id}: ${row.preferred} green, ${row.purple} purple patches; ${row.spatialGroupsWithin1Nm} groups within 1 NM; ${unionKm2.toFixed(2)} km² union.`);
+            console.log(`${scene.id}: ${row.preferred} green, ${row.purple} purple fit centers, ${row.spatialGroupsWithin1Nm} groups within 1 NM; ${unionKm2.toFixed(2)} km² union.`);
         }
     }); } finally { await pool.close(); await fs.rm(work, { recursive: true, force: true }); }
     await fs.writeFile(path.join(directory, 'report.json'), JSON.stringify({ generatedAt: new Date().toISOString(),
-        currentImplementation: await glideAnalysisIdentity(),
-        note: 'Reads committed checkpoints, which can predate current screening during rebuild. Counts are not independently usable landing options; review contexts are approximate.',
+        currentImplementation: glideAnalysisIdentity(),
+        note: 'Reads committed checkpoints, which can predate current screening during rebuild. Counts use fit centers. Outlines may cross scene edges. Review contexts are approximate.',
         scenes: report }, null, 2) + '\n');
     console.log(`Saved ${path.join(directory, 'report.json')} and scene GeoJSONs.`);
 }
