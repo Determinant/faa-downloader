@@ -8,8 +8,8 @@ import { glideCoverClass, prepareGlideRasterRole } from '../../lib/glide/glide-s
 import { sha256File } from '../../lib/shared/fs-utils.ts';
 import { terrainCommand } from '../../lib/terrain/terrain-raster.ts';
 import { parseGlideCanopyService } from '../../lib/glide/glide-canopy.ts';
-import { glideGrid, type ResolvedRegion } from '../../lib/glide/glide-model.ts';
-import { readGlideSurface, readGlideGround } from '../../lib/glide/glide-raster.ts';
+import { glideGrid } from '../../lib/glide/glide-model.ts';
+import { readGlideGround } from '../../lib/glide/glide-raster.ts';
 import type { GlideRasterSources } from '../../lib/glide/glide-sources.ts';
 
 let hasGdal = true;
@@ -92,9 +92,7 @@ test('a second tree model cannot override rejected canopy for any land class or 
     { skip: hasGdal ? false : 'Requires GDAL' }, async t => {
         const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-canopy-gate-'));
         t.after(() => fs.rm(directory, { recursive: true, force: true }));
-        const region: ResolvedRegion = { id: 'fixture', bounds: [-98, 25, -97.99, 25.01],
-            coverageBounds: [-99, 24, -97, 26], sources: {} as never };
-        const grid = glideGrid(region.bounds), rasters: string[] = [];
+        const grid = glideGrid([-98, 25, -97.99, 25.01]), rasters: string[] = [];
         for (const value of [0, 1, 2, 3, 4]) {
             const name = `${value}`, file = path.join(directory, `${name}.vrt`);
             await fs.writeFile(path.join(directory, `${name}.bin`), new Uint8Array(grid.width * grid.height).fill(value));
@@ -109,8 +107,7 @@ test('a second tree model cannot override rejected canopy for any land class or 
             landcover: { eligible: rasters[3], shrub: rasters[1] }, canopy: { eligible: rasters[1] },
             impervious: { eligible: rasters[2] }, shrubCover: { eligible: rasters[1] },
             shrubHeight: { eligible: rasters[1] }, shrubTreeCover: { eligible: rasters[1] } };
-        const acquire = () => readGlideSurface(region, sources, grid, directory, {
-            prepareHazards: async () => { throw new Error('Reached hazard screening'); } });
+        const acquire = () => readGlideGround(sources, grid, directory);
         assert.equal(await acquire(), null, 'legacy relaxed canopy cannot pass even with known zero RCMAP trees');
         sources.landcover.urban = rasters[1];
         assert.equal(await acquire(), null, 'mixed shrub/urban contributors remain excluded');
@@ -127,13 +124,13 @@ test('a second tree model cannot override rejected canopy for any land class or 
         sources.canopy.eligible = rasters[0];
         assert.equal(await acquire(), null, 'unknown or above-cap Science pixels remain excluded');
         sources.canopy.eligible = rasters[2];
-        await assert.rejects(acquire, /Reached hazard screening/, 'strict canopy retains the existing shrub policy without extra data');
+        assert.ok(await acquire(), 'strict canopy retains the existing shrub policy without extra data');
         sources.landcover = { eligible: rasters[4], urban: rasters[1] };
         sources.impervious.eligible = rasters[2];
-        await assert.rejects(acquire, /Reached hazard screening/, 'urban-only low impervious allowance reaches full screening');
+        assert.ok(await acquire(), 'urban-only low impervious allowance reaches full screening');
         for (const land of [1, 2, 3]) {
             sources.landcover.eligible = rasters[land];
-            await assert.rejects(acquire, /Reached hazard screening/, 'low impervious remains potential purple ground across open classes');
+            assert.ok(await acquire(), 'low impervious remains potential purple ground across open classes');
         }
         sources.landcover.eligible = rasters[4]; sources.impervious.eligible = rasters[0];
         assert.equal(await acquire(), null, 'above-cap or unknown impervious cannot qualify urban open ground');

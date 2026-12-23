@@ -1,9 +1,13 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { reviewGlideFit } from '../../lib/glide/glide-fit-review.ts';
-import { findGlideCorridors, glideTerrainClear, glideCoverClear, glideLongComponents, glideTerrainBands } from '../../lib/glide/glide-analysis.ts';
+import { findGlideLandingGround, glideTerrainClear, glideCoverClear, glideLongComponents, glideTerrainBands } from '../../lib/glide/glide-analysis.ts';
 import { GLIDE_RULES, containsBounds, expandBounds, lengthTier, type Bounds, type GlideGrid } from '../../lib/glide/glide-model.ts';
 import { hazardBuffer, hazardQueryBounds, buildingBuffers, type GlideSurface } from '../../lib/glide/glide-raster.ts';
+
+function corridors(surface: GlideSurface, grid: GlideGrid) {
+    return [...findGlideLandingGround(surface, grid).qualifications.values()];
+}
 
 function field(lengthCells = 300, widthCells = 40): { grid: GlideGrid; surface: GlideSurface } {
     const width = 400, height = 140, cells = width * height;
@@ -46,13 +50,13 @@ test('length precheck rejects disconnected short patches while retaining both la
 
 test('tiers measure screened length without hidden end reserves; both use whole-width clearance', () => {
     const long = field(), short = field(55), narrow = field(300, 6);
-    const preferred = findGlideCorridors(long.surface, long.grid);
-    const emergency = findGlideCorridors(short.surface, short.grid);
+    const preferred = corridors(long.surface, long.grid);
+    const emergency = corridors(short.surface, short.grid);
     assert.ok(preferred.some(record => record[7] === 2));
     assert.ok(emergency.length > 0);
     assert.ok(emergency.every(record => record[7] === 1 && record[5] >= 1500 && record[5] < 2000));
     assert.ok(preferred.every(record => record[4] === GLIDE_RULES.widthFt && record[6] === 100));
-    assert.deepEqual(findGlideCorridors(narrow.surface, narrow.grid), []);
+    assert.deepEqual(corridors(narrow.surface, narrow.grid), []);
 });
 
 test('a cross-field wire or missing strip splits runs instead of bridging them', () => {
@@ -63,7 +67,7 @@ test('a cross-field wire or missing strip splits runs instead of bridging them',
             if (kind === 'wire') surface.hazards[i] = 1;
             else surface.known[i] = 0;
         }
-        const records = findGlideCorridors(surface, grid);
+        const records = corridors(surface, grid);
         assert.ok(records.length > 0);
         const longitude = 200 * 10 / 111195 * 1e6;
         assert.ok(records.every(record => Math.max(record[0], record[2]) < longitude || Math.min(record[0], record[2]) > longitude));
@@ -80,7 +84,7 @@ test('rejected native cover, NoData and uneven elevation cannot qualify', () => 
     ]) {
         const { surface, grid } = field();
         reject(surface);
-        assert.deepEqual(findGlideCorridors(surface, grid), []);
+        assert.deepEqual(corridors(surface, grid), []);
     }
 });
 
@@ -88,12 +92,12 @@ test('zero cover margin reuses screened clearance without trusting rejected cove
     const { surface, grid } = field(120, 8);
     const screenedGround = Uint8Array.from(surface.hazards, value => Number(!value));
     const selected = { ...surface, screenedGround, coverClearanceM: 0 };
-    const records = findGlideCorridors(selected, grid);
+    const records = corridors(selected, grid);
     assert.ok(records.length > 0);
-    assert.deepEqual(records, findGlideCorridors({ ...selected, coverClearanceM: GLIDE_RULES.coverBoundaryClearanceM }, grid),
+    assert.deepEqual(records, corridors({ ...selected, coverClearanceM: GLIDE_RULES.coverBoundaryClearanceM }, grid),
         'extra clearance changes nothing when all surrounding cover is known and eligible');
     for (const missing of ['cover', 'known'] as const) {
-        assert.deepEqual(findGlideCorridors({ ...selected, [missing]: new Uint8Array(surface.cover.length) }, grid), [],
+        assert.deepEqual(corridors({ ...selected, [missing]: new Uint8Array(surface.cover.length) }, grid), [],
             `a supplied fit mask cannot override rejected ${missing}`);
     }
 });
@@ -209,10 +213,10 @@ test('identified building and barrier setbacks can narrow; untyped sources and w
 
 test('actual strip geometry retains a 70 m hazard-free strip and a 90 m field with cover setbacks', () => {
     const narrow = field(75, 7);
-    assert.ok(findGlideCorridors(narrow.surface, narrow.grid).some(q => q[7] === 2), '200 ft fits without extra isotropic end/side erosion');
+    assert.ok(corridors(narrow.surface, narrow.grid).some(q => q[7] === 2), '200 ft fits without extra isotropic end/side erosion');
     const edged = field(75, 9);
     edged.surface.cover = Uint8Array.from(edged.surface.hazards, value => Number(!value));
-    assert.ok(findGlideCorridors(edged.surface, edged.grid).some(q => q[7] === 2), '10 m cover clearance is applied once around the full strip');
+    assert.ok(corridors(edged.surface, edged.grid).some(q => q[7] === 2), '10 m cover clearance is applied once around the full strip');
 });
 
 test('principal-direction search finds a narrow oblique field without crossing its boundary', () => {
@@ -224,7 +228,7 @@ test('principal-direction search finds a narrow oblique field without crossing i
         if ([[x,y],[x+1,y],[x,y+1],[x+1,y+1]].every(([xx,yy]) =>
             Math.abs((xx-200)*dx+(yy-70)*dy) < 42.5 && Math.abs(-(xx-200)*dy+(yy-70)*dx) < 5)) surface.hazards[y*grid.width+x] = 0;
     }
-    const records = findGlideCorridors(surface,grid);
+    const records = corridors(surface,grid);
     assert.ok(records.some(q=>q[7]===2));
     for(const q of records) assert.ok(q[5] <= 850 / 0.3048);
 });
@@ -271,7 +275,7 @@ test('fit grade reports along and cross components without changing flatness scr
     for (let y = 0; y < grid.height; y++) for (let x = 0; x < grid.width; x++) {
         surface.elevationMin[y * grid.width + x] = surface.elevationMax[y * grid.width + x] = 100 + x * .1 + y * .05;
     }
-    const [q] = findGlideCorridors(surface, grid);
+    const [q] = corridors(surface, grid);
     assert.ok(q);
     const angle = Math.atan2(-(q[3] - q[1]), q[2] - q[0]);
     assert.ok(Math.abs(q[8]! - 1000 * (.01 * Math.cos(angle) + .005 * Math.sin(angle))) <= 1);
@@ -282,7 +286,7 @@ test('purple can use checked end cells only on a continuous full-width near miss
     function search(length: number, width: number, blocked?: 'hazards' | 'known' | 'cover') {
         const { grid, surface } = field(length, width);
         if (blocked) surface[blocked][69 * grid.width + 200] = Number(blocked === 'hazards');
-        return findGlideCorridors({ ...surface, fitWidthFt: 100, alternativeWidthFt: 60, coverClearanceM: 0 }, grid);
+        return corridors({ ...surface, fitWidthFt: 100, alternativeWidthFt: 60, coverClearanceM: 0 }, grid);
     }
     assert.deepEqual(search(19, 3)[0].slice(4, 8), [60, 604, 100, 1]);
     assert.deepEqual(search(19, 4)[0].slice(4, 8), [100, 604, 100, 1]);
@@ -294,13 +298,18 @@ test('purple can use checked end cells only on a continuous full-width near miss
 
 test('fit evidence separates nearby crops from overlap and distinguishes constant slope from alternating relief', () => {
     const { grid, surface } = field();
-    const [q] = findGlideCorridors(surface, grid);
+    const [q] = corridors(surface, grid);
+    surface.obstacleUncertain = new Uint8Array(surface.cover.length);
+    surface.obstacleUncertain[89 * grid.width + 150] = 1;
+    assert.equal(reviewGlideFit(surface, grid, q).cellFlags, 0);
+    surface.obstacleUncertain.fill(1);
     surface.cropDependent[89 * grid.width + 150] = 1;
     assert.equal(reviewGlideFit(surface, grid, q).cropCells, 0);
     surface.cropDependent.fill(1);
     const flat = reviewGlideFit(surface, grid, q);
     assert.ok(flat.cells > 0);
     assert.equal(flat.cropCells, flat.cells);
+    assert.equal(flat.cellFlags, 512 | 1);
     const terrain = (z: (x: number, y: number) => number) => {
         for (let i = 0; i < surface.known.length; i++) {
             surface.elevationMin[i] = surface.elevationMax[i] = z(i % grid.width, Math.floor(i / grid.width));

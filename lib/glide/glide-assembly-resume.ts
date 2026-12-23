@@ -4,14 +4,14 @@ import { createHash } from 'node:crypto';
 import { gunzipSync } from 'node:zlib';
 import { hasErrorCode } from '../shared/errors.ts';
 import { acquireChartBuildLock } from '../shared/chart-build-lock.ts';
-import { buildFingerprint, isRecord, matchesArtifacts, matchesFile, readCachedJson, readJson, writeCachedJson } from '../shared/build-cache.ts';
+import { buildFingerprint, matchesArtifacts, matchesFile, readCachedJson, writeCachedJson } from '../shared/build-cache.ts';
 import { copyFileAtomic, fileExists, writeFileAtomic } from '../shared/fs-utils.ts';
 import { mapWithConcurrency } from '../shared/concurrency.ts';
 import { GdalPool } from '../shared/gdal.ts';
 import { GlideAssembly, GlideAssemblyFailures, glideAssemblyConcurrency, type GlideAssemblySpool } from './glide-assembly.ts';
 import { GLIDE_DELIVERY_VERSION, GLIDE_SHARD_POLICY } from './glide-shards.ts';
 import { GLIDE_RULES, GLIDE_VERSION, glideChunks, validateGlideInventory, type Bounds, type GlideLandingArea } from './glide-model.ts';
-import { glideAnalysisIdentity } from './glide-identity.ts';
+import { GLIDE_ANALYSIS_REVISION, glideAnalysisIdentity, glideCheckpointReceipt } from './glide-identity.ts';
 import { defaultGlideAreas } from './glide-defaults.ts';
 import { freezeGlideAnalysis, type FrozenChunk } from './glide-frozen-analysis.ts';
 import type { GlideManifest } from './glide.ts';
@@ -28,10 +28,9 @@ type Input = { schemaVersion: 1; deliveryVersion: number; selection: Selection;
     chunks: Chunk[]; groups: Group[]; recovered: boolean };
 export type GlideAssemblyInput = Input;
 
-// A pinned revision 1 run can finish assembling its own polygons. It cannot
-// supply revision 2 search results or mix in newly analyzed chunks.
+// Pinned runs can finish assembling their own polygons without mixing revisions.
 function compatibleAssembly(input: Input, versions: readonly string[]): boolean {
-    return input.schemaVersion === 1 && [glideAnalysisIdentity(), glideAnalysisIdentity(1)].includes(input.implementation) &&
+    return input.schemaVersion === 1 && [glideAnalysisIdentity(), glideAnalysisIdentity(2), glideAnalysisIdentity(1)].includes(input.implementation) &&
         buildFingerprint(input.manifest.rules) === buildFingerprint(GLIDE_RULES) &&
         buildFingerprint(input.versions) === buildFingerprint(versions);
 }
@@ -87,7 +86,7 @@ export async function saveGlideAssemblyInput(cache: string, manifest: GlideManif
             groups: [...groups.values()], recovered: false } satisfies Input);
 }
 
-/** One-time adoption of the user's completed pre-inventory run. Pin exact local
+/** Recovery without a pinned inventory. Verify exact local
  * checkpoint receipts, require every chunk of each included region, and leave
  * regions with no saved analysis unassessed. Never infer their empty coverage. */
 async function readCompletedGlideChunks(cache: string, sourceFile?: string, bounds?: Bounds) {
@@ -100,7 +99,7 @@ async function readCompletedGlideChunks(cache: string, sourceFile?: string, boun
     const [candidates, empty] = await Promise.all([list('area-chunks'), list('ground-rejections')]);
     const chunks: Chunk[] = [], groups: Group[] = [], coverage: GlideManifest['coverage'] = [];
     for (const area of areas) {
-        const expected = [...glideChunks({ ...area, sources: {} } as Parameters<typeof glideChunks>[0])];
+        const expected = [...glideChunks(area)];
         if (!expected.some(c => candidates.has(`${c.id}.json`) || empty.has(`${c.id}.json`))) continue;
         const start = chunks.length;
         const saved = await mapWithConcurrency(expected, 8, async chunk => {
@@ -108,9 +107,13 @@ async function readCompletedGlideChunks(cache: string, sourceFile?: string, boun
             if (candidate === rejected) throw new Error(`Assembly-only requires one completed checkpoint for ${chunk.id}; ` +
                 `${candidate ? 'both candidate and rejection checkpoints exist' : 'checkpoint is missing'}. No analysis or download was started.`);
             const file = `${directory}/${candidate ? 'area-chunks' : 'ground-rejections'}/${name}`;
-            const receipt = await readJson(path.join(cache, `${file}.build.json`));
-            if (!isRecord(receipt) || receipt.schemaVersion !== 1 || !digest(receipt.inputSha256) || !digest(receipt.outputSha256)) {
-                throw new Error(`Missing or invalid analysis receipt: ${file}. No analysis or download was started.`);
+            const receipt = await glideCheckpointReceipt(path.join(cache, file));
+            if (!receipt?.bounds || receipt.id !== chunk.id || receipt.ground !== rejected ||
+                !chunk.bounds.every((v, i) => v === receipt.bounds![i])) {
+                throw new Error(`Missing or mismatched checkpoint bounds for ${chunk.id}. Use the original assembly inventory or resume analysis.`);
+            }
+            if (candidate && receipt.analysisRevision !== GLIDE_ANALYSIS_REVISION) {
+                throw new Error(`Incompatible analysis revision for ${chunk.id}. Use the original assembly inventory or resume analysis.`);
             }
             return { id: chunk.id, group: chunk.shard, bounds: chunk.bounds, file,
                 sha256: receipt.outputSha256, bytes: (await fs.stat(path.join(cache, file))).size,
@@ -133,12 +136,10 @@ async function recoverInput(cache: string, versions: readonly string[], sourceFi
     bounds: Bounds | undefined, log: (message: string) => void): Promise<Input> {
     const { chunks, groups, coverage } = await readCompletedGlideChunks(cache, sourceFile, bounds);
     const implementation = glideAnalysisIdentity(), inventorySha256 = buildFingerprint(chunks);
-    // Old builders discarded source associations with the failed work directory.
-    // Record this limitation rather than inventing a historical source inventory.
-    const provenance = Buffer.from(JSON.stringify({ schemaVersion: 1, analysisRevision: null, recovery: {
+    const provenance = Buffer.from(JSON.stringify({ schemaVersion: 1, analysisRevision: GLIDE_ANALYSIS_REVISION, recovery: {
         mode: 'completed-analysis-checkpoints', inventorySha256, chunks: chunks.length,
         sourceInventoryAvailable: false,
-        note: 'Resumed saved analysis without source discovery. Original per-region source associations were not retained by the older builder.' },
+        note: 'Resumed saved analysis without source discovery. Checkpoint receipts cannot reconstruct the original source inventory.' },
         regions: coverage, tools: versions }) + '\n');
     const sha256 = hash(provenance), artifact = { file: `${sha256}.glide-sources.json`, sha256, bytes: provenance.length };
     const inputSha256 = buildFingerprint({ delivery: GLIDE_DELIVERY_VERSION, packaging: GLIDE_SHARD_POLICY,
@@ -150,7 +151,7 @@ async function recoverInput(cache: string, versions: readonly string[], sourceFi
     await writeFileAtomic(inputProvenance(cache, manifest), provenance);
     await writeCachedJson(inputFile(cache), `${inputFile(cache)}.build.json`, INPUT_KEY, input);
     log(`Glide assembly-only: pinned ${chunks.length} saved chunks in ${coverage.length} complete regions; ` +
-        'older-run source associations were not retained. Regions without checkpoints remain unassessed.');
+        'Source inventory unavailable. Regions without checkpoints remain unassessed.');
     return input;
 }
 

@@ -1,8 +1,9 @@
+import { surfaceFlagsAt } from './glide-analysis.ts';
 import { FT, type GlideCorridor, type GlideGrid } from './glide-model.ts';
 import type { GlideSurface } from './glide-raster.ts';
 
 export type GlideFitReview = {
-    cells: number; cropCells: number;
+    cells: number; cropCells: number; cellFlags?: number;
     maxStepM: number; maxMidpointDeviationM: number; maxCrossGradePercent: number;
 };
 
@@ -18,7 +19,7 @@ export function reviewGlideFit(surface: GlideSurface, grid: GlideGrid, q: GlideC
     const rx = Math.abs(dx) * half + Math.abs(dy) * radius, ry = Math.abs(dy) * half + Math.abs(dx) * radius;
     const projection = (Math.abs(dx) + Math.abs(dy)) / 2;
     const elevations = new Map<number, number>();
-    let cropCells = 0;
+    let cropCells = 0, cellFlags = 0;
     for (let y = Math.floor(cy - ry); y < Math.ceil(cy + ry); y++) {
         for (let x = Math.floor(cx - rx); x < Math.ceil(cx + rx); x++) {
             const u = x + 0.5 - cx, v = y + 0.5 - cy;
@@ -28,6 +29,7 @@ export function reviewGlideFit(surface: GlideSurface, grid: GlideGrid, q: GlideC
                 throw new Error('Missing terrain in selected glide fit');
             }
             elevations.set(i, z);
+            cellFlags |= surfaceFlagsAt(surface, i);
             if (surface.cropDependent[i]) cropCells++;
         }
     }
@@ -50,6 +52,6 @@ export function reviewGlideFit(surface: GlideSurface, grid: GlideGrid, q: GlideC
         }
     }
     if (!elevations.size) throw new Error('Empty glide fit footprint');
-    return { cells: elevations.size, cropCells, maxStepM: Math.round(step * 100) / 100,
+    return { cells: elevations.size, cropCells, cellFlags, maxStepM: Math.round(step * 100) / 100,
         maxMidpointDeviationM: Math.round(deviation * 100) / 100, maxCrossGradePercent: Math.round(1000 * cross / cell) / 10 };
 }

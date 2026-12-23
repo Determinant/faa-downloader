@@ -10,18 +10,18 @@ Use [assembly-only mode](glide.md#resume-an-interrupted-assembly) after
 screening completes. New runs save `glide-cache/assembly-input.json`
 before assembly, including provenance, chunk references and spool hashes.
 
-For completed runs from before that inventory existed, the first assembly-only
-invocation adopts the saved `analysis-v1/area-chunks/` and `ground-rejections/`
-receipts. It requires exactly one checkpoint for every chunk of each included
-region, checks polygon bytes against their receipts, and pins the selected inputs.
-For an older custom/bounded run, supply the original `--sources=FILE` or `--bbox` on
-that first invocation. Subsequent resumes use the pinned inventory. Regions with
-no checkpoints remain unassessed. This older-run recovery records that historical
-per-region source associations were not retained. It does not invent source
-provenance or export a complete historical frozen snapshot. It can still publish
-and package the recovered polygons. Keep the selected cache files until assembly
-finishes. `--rebuild`, `--refresh-sources`, `--estimate`, `--concurrency`, and
-`--region-concurrency` cannot be combined with this mode.
+With a pinned inventory, assembly can finish a revision 1 or 2 run using its
+own results. Keep the files it references until assembly finishes.
+
+Without the inventory, supply the original `--sources=FILE` or `--bbox` for a
+custom run. Every included region needs one verified checkpoint per chunk.
+Receipts must identify the exact analyzed bounds and candidate searches must
+match the current revision. The first successful recovery pins those inputs.
+Regions without checkpoints remain unassessed. Source history is incomplete.
+
+Older digest-only receipts cannot establish coverage. Restore the original
+inventory or [resume analysis](glide.md#resume-analysis). A filename alone
+cannot distinguish a partial build from an entire grid cell.
 
 ## Test final assembly without screening
 
@@ -124,13 +124,11 @@ for the library and CLI options. TLS verification uses `CURL_CA_BUNDLE` or
   hazard identities. Full candidate keys include them. Only land-cover, fine-cover,
   canopy and mapped-ground dates affect these keys, because their relative recency
   affects cover reconciliation. Other dates remain in provenance.
-- Revision 2 reruns candidate searches, including earlier searches that found
+- Revision 3 reruns candidate searches, including earlier searches that found
   nothing. Verified cover prechecks and pre-search terrain rejections retain
   revision 1 identities. Only those stages can reuse the October 3 legacy
   receipts or older all-dates keys. Original source downloads remain reusable.
-- Assembly-only can finish a pinned revision 1 publication. A targeted rebuild
-  requires matching analysis revisions. Recovery without an inventory records
-  an unknown revision and incomplete source history.
+- Targeted rebuilds require matching analysis revisions and source identities.
 - Bump `GLIDE_ANALYSIS_REVISION` in [glide-identity.ts](../lib/glide/glide-identity.ts)
   deliberately when changed analysis semantics invalidate saved results. Compatible
   performance edits leave it unchanged. Advance `PRECHECK_REVISION` when the

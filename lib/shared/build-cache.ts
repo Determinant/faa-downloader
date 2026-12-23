@@ -75,19 +75,23 @@ export async function readCachedJson<T>(file: string, receiptFile: string, input
     }
 }
 
-export async function writeCachedJson(file: string, receiptFile: string, inputSha256: string, value: unknown): Promise<void> {
+// Small structured keys let offline readers verify the inputs (e.g. exact
+// analysis bounds). Existing digest-only receipts keep their original format.
+type CacheKey = string | Record<string, unknown>;
+async function writeReceipt(file: string, key: CacheKey, outputSha256: string) {
+    const input = typeof key === 'string' ? { inputSha256: key } : { inputSha256: buildFingerprint(key), inputs: key };
+    await writeFileAtomic(file, JSON.stringify({ schemaVersion: 1, ...input, outputSha256 }) + '\n');
+}
+
+export async function writeCachedJson(file: string, receiptFile: string, key: CacheKey, value: unknown): Promise<void> {
     const contents = `${JSON.stringify(value)}\n`;
     await writeFileAtomic(file, contents);
-    await writeFileAtomic(receiptFile, `${JSON.stringify({
-        schemaVersion: 1, inputSha256, outputSha256: checksum(contents)
-    })}\n`);
+    await writeReceipt(receiptFile, key, checksum(contents));
 }
 
 /** Record an already atomically published document without rewriting it. */
-export async function recordCachedJson(file: string, receiptFile: string, inputSha256: string): Promise<void> {
-    await writeFileAtomic(receiptFile, `${JSON.stringify({
-        schemaVersion: 1, inputSha256, outputSha256: await sha256File(file)
-    })}\n`);
+export async function recordCachedJson(file: string, receiptFile: string, key: CacheKey): Promise<void> {
+    await writeReceipt(receiptFile, key, await sha256File(file));
 }
 
 /** A separately scheduled producer has already selected the input version.

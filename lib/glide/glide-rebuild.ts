@@ -5,7 +5,7 @@ import { buildFingerprint, matchesFile, readCachedJson, writeCachedJson } from '
 import { sha256File, writeFileAtomic } from '../shared/fs-utils.ts';
 import { mapWithConcurrency } from '../shared/concurrency.ts';
 import { GdalPool } from '../shared/gdal.ts';
-import { glideAnalysisFingerprints, glideAnalysisIdentity } from './glide-identity.ts';
+import { glideAnalysisInputs, glideAnalysisIdentity } from './glide-identity.ts';
 import { glideChunks, GLIDE_RULES, type ResolvedRegion } from './glide-model.ts';
 import { GlideChunkWorkers, type GlideChunkResult } from './glide-worker.ts';
 import { inspectGlideVectors, prepareGlideRasters } from './glide-sources.ts';
@@ -45,15 +45,17 @@ export async function rebuildGlideChunks(output: string, plan: GlideRebuildPlan,
             }
         }
         if (!input) throw new Error('Targeted rebuild requires an intact assembly inventory');
+        const selected = new Set(plan.chunks);
+        const jobs = plan.regions.map(region => ({ region, inputs: glideAnalysisInputs(region, input.versions),
+            chunks: [...glideChunks(region)].filter(c => selected.has(c.id)) }));
+        const stagedFile = (id: string) => path.join(staging, 'chunks', `${id}.json`);
         const refreshAnalysisCache = async () => {
-            const selected = new Set(plan.chunks);
-            for (const region of plan.regions) for (const chunk of glideChunks(region)) if (selected.has(chunk.id)) {
-                const source = path.join(staging, 'chunks', `${chunk.id}.json`);
+            for (const { inputs, chunks } of jobs) for (const chunk of chunks) {
+                const source = stagedFile(chunk.id);
                 const result = await readCachedJson<GlideChunkResult>(source, `${source}.build.json`, buildFingerprint({ key, chunk }));
                 if (!result) throw new Error(`Rebuilt chunk is missing or corrupt: ${chunk.id}`);
                 const file = path.join(cache, 'analysis-v1', 'area-chunks', `${chunk.id}.json`);
-                const regionFingerprint = glideAnalysisFingerprints(region, input.versions)[0];
-                await writeCachedJson(file, `${file}.build.json`, buildFingerprint({ regionFingerprint, chunk }), result);
+                await writeCachedJson(file, `${file}.build.json`, inputs(chunk)[0], result);
             }
         };
         if (previousCommit && input.manifest.inputSha256 === previousCommit.input.manifest.inputSha256) {
@@ -65,21 +67,25 @@ export async function rebuildGlideChunks(output: string, plan: GlideRebuildPlan,
         pool = await GdalPool.create(Math.min(8, concurrency), {
             tools: ['gdalinfo', 'gdalwarp', 'gdal_translate', 'gdalbuildvrt', 'ogr2ogr', 'gdal_rasterize', 'gdal'] });
         if (buildFingerprint(pool.versions) !== buildFingerprint(input.versions)) throw new Error('Targeted rebuild requires the recorded GDAL versions');
-        const selected = new Set(plan.chunks), entries = input.chunks.filter(c => selected.has(c.id));
+        const entries = input.chunks.filter(c => selected.has(c.id));
         if (entries.length !== selected.size || entries.some(c => c.kind !== 'analysis' || !c.inputSha256)) throw new Error('Rebuild plan requires saved analysis chunks');
         const byId = new Map(entries.map(c => [c.id, c]));
-        const jobs = plan.regions.map(region => ({ region, chunks: [...glideChunks(region)].filter(c => selected.has(c.id)) }));
-        if (jobs.some(job => !job.chunks.length) || jobs.reduce((n, j) => n + j.chunks.length, 0) !== selected.size) throw new Error('Rebuild plan does not cover every selected chunk exactly once');
-        for (const { region, chunks } of jobs) for (const chunk of chunks) {
-            const keys = glideAnalysisFingerprints(region, input.versions).map(regionFingerprint => buildFingerprint({ regionFingerprint, chunk }));
-            if (!keys.includes(byId.get(chunk.id)!.inputSha256!)) throw new Error(`Historical source fingerprint mismatch: ${chunk.id}`);
+        const pending = new Set(selected);
+        for (const { inputs, chunks } of jobs) {
+            if (!chunks.length) throw new Error('Rebuild plan contains an unused region');
+            for (const chunk of chunks) {
+                if (!pending.delete(chunk.id)) throw new Error(`Duplicate planned chunk: ${chunk.id}`);
+                if (buildFingerprint(inputs(chunk)[0]) !== byId.get(chunk.id)!.inputSha256) {
+                    throw new Error(`Historical source fingerprint mismatch: ${chunk.id}`);
+                }
+            }
         }
+        if (pending.size) throw new Error('Rebuild plan does not cover every selected chunk');
         await fs.mkdir(staging, { recursive: true });
         await writeFileAtomic(path.join(staging, 'before-input.json'), JSON.stringify(input) + '\n');
         await writeFileAtomic(path.join(staging, 'plan.json'), JSON.stringify(plan) + '\n');
         work = await fs.mkdtemp(path.join(cache, '.targeted-rebuild-'));
         const verified = new Map<string, Promise<void>>();
-        const results = new Map<string, { file: string; key: string; result: GlideChunkResult }>();
         let completed = 0;
         await pool.run(() => withGlideSourceCache(() => mapWithConcurrency(jobs, Math.min(8, concurrency), async ({ region, chunks }) => {
             const directory = path.join(work!, region.id); await fs.mkdir(directory);
@@ -99,7 +105,7 @@ export async function rebuildGlideChunks(output: string, plan: GlideRebuildPlan,
                     const entry = byId.get(chunk.id)!;
                     if (!await matchesFile(path.join(cache, entry.file), entry)) throw new Error(`Original analysis changed: ${chunk.id}`);
                     const original: GlideChunkResult = JSON.parse(await fs.readFile(path.join(cache, entry.file), 'utf8'));
-                    const chunkKey = buildFingerprint({ key, chunk }), file = path.join(staging, 'chunks', `${chunk.id}.json`);
+                    const chunkKey = buildFingerprint({ key, chunk }), file = stagedFile(chunk.id);
                     let result = await readCachedJson<GlideChunkResult>(file, `${file}.build.json`, chunkKey);
                     if (!result) {
                         if (!rasters) { await inspectGlideVectors(region); rasters = await prepareGlideRasters(region, directory, cache); }
@@ -111,7 +117,6 @@ export async function rebuildGlideChunks(output: string, plan: GlideRebuildPlan,
                         }
                         await writeCachedJson(file, `${file}.build.json`, chunkKey, result);
                     }
-                    results.set(chunk.id, { file, key: chunkKey, result });
                     log(`Glide targeted rebuild: ${++completed}/${selected.size}; ${chunk.id}: ${original.areas.length} → ${result.areas.length} valid polygons; original fits retained.`);
                 }
             } finally { await fs.rm(directory, { recursive: true, force: true }); }
@@ -126,13 +131,12 @@ export async function rebuildGlideChunks(output: string, plan: GlideRebuildPlan,
             entry.file = path.relative(cache, backup);
         }
         await writeFileAtomic(path.join(staging, 'before-input.json'), JSON.stringify(before) + '\n');
-        const analysisKeys = new Map(jobs.flatMap(({ region, chunks }) => chunks.map(chunk => [chunk.id,
-            buildFingerprint({ regionFingerprint: glideAnalysisFingerprints(region, input.versions)[0], chunk })] as const)));
+        // The source key was verified above. Only the output changes.
         for (const entry of next.chunks) if (selected.has(entry.id)) {
-            const result = results.get(entry.id)!;
-            entry.file = path.relative(cache, result.file); entry.sha256 = await sha256File(result.file);
-            entry.bytes = (await fs.stat(result.file)).size;
-            entry.inputSha256 = analysisKeys.get(entry.id);
+            const file = stagedFile(entry.id);
+            entry.file = path.relative(cache, file);
+            entry.sha256 = await sha256File(file);
+            entry.bytes = (await fs.stat(file)).size;
         }
         for (const group of next.groups) for (const spool of group.spools) {
             if (spool.chunks.some(index => selected.has(next.chunks[index].id))) delete spool.sha256;
@@ -161,7 +165,7 @@ export async function rebuildGlideChunks(output: string, plan: GlideRebuildPlan,
         // inventory already points at immutable staging files, so an interrupted
         // refresh of these convenience caches cannot damage assembly resumption.
         await refreshAnalysisCache();
-        log(`Glide targeted rebuild complete: ${results.size} chunks replaced; ${input.chunks.length - results.size} retained. Ready for assembly-only.`);
+        log(`Glide targeted rebuild complete: ${selected.size} chunks replaced; ${input.chunks.length - selected.size} retained. Ready for assembly-only.`);
     } finally {
         try { await workers.close(); await pool?.close(); if (work) await fs.rm(work, { recursive: true, force: true }); }
         finally { await release(); }

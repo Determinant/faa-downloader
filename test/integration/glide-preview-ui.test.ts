@@ -24,7 +24,7 @@ async function dashboard(t: TestContext, hash = '') {
     const layer = () => ({ addTo() { shown.add(this); return this; }, clearLayers() { return this; }, addData() { return this; },
         bringToFront() { return this; }, addLayer() { return this; }, bindTooltip() { return this; }, on() { return this; } });
     w.L = { map: () => map, control: { zoom: layer, scale: layer }, tileLayer: layer,
-        canvas: layer, geoJSON: layer, layerGroup: layer, rectangle: layer };
+        canvas: layer, geoJSON: layer, layerGroup: layer, rectangle: layer, circleMarker: layer };
     w.URL.createObjectURL = () => 'blob:fixture'; w.URL.revokeObjectURL = () => {};
     // Tests explicitly flush refreshes so they can also inspect the debounce interval.
     w.setTimeout = () => 1; w.clearTimeout = () => {}; w.setInterval = () => 1;
@@ -56,7 +56,7 @@ async function dashboard(t: TestContext, hash = '') {
         assert.ok(node instanceof w.HTMLSelectElement || node instanceof w.HTMLInputElement);
         return node;
     };
-    return { requests, element, field, w,
+    return { requests, element, field, w, context,
         choose(id: string, value: string) { field(id).value = value; element(id).dispatchEvent(new w.Event('change')); },
         refresh: () => vm.runInContext('refresh()', context),
         deferNext() { defer = true; }, release() { assert.ok(release); release(); },
@@ -93,4 +93,14 @@ test('a response from the previous source cannot reset selection during the refr
     ui.choose('place', 'sample-old'); ui.release(); await pending;
     assert.equal(ui.field('analysis-version').value, '20'); assert.equal(ui.location().get('sample'), 'old');
     await ui.refresh(); assert.equal(ui.element('version').textContent, 'v20');
+});
+
+test('inspection labels evidence inside the fit separately from the surrounding area', async t => {
+    const ui = await dashboard(t);
+    vm.runInContext(`inspect({ id: 'site', properties: { tier: 1, lengthFt: 600, widthFt: 60, elevationM: 10,
+        flags: 1 | 256 | 512, fitReview: { cells: 45, cropCells: 3, cellFlags: 1 } } })`, ui.context);
+    const details = ui.element('details').textContent;
+    assert.match(details, /Crop evidence · in fit/);
+    assert.match(details, /Reduced obstacle exclusion · area only/);
+    assert.doesNotMatch(details, /ground clearance · area only/);
 });

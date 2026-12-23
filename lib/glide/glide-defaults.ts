@@ -82,7 +82,7 @@ export async function createDefaultGlideSources(output: string, options: SourceO
             // Only vectors need the large buffer for distant tall obstacles.
             const rasterBounds = expandBounds(area.bounds, GLIDE_RULES.analysisHaloM + 100);
             const work = await fs.mkdtemp(path.join(cache, '.cover-'));
-            let possible = [...glideChunks({ ...area, sources })];
+            let possible = [...glideChunks(area)];
             let missingCover: string | undefined;
             let shrubPossible = false;
             const rasters: Partial<GlideRasterSources> = {};

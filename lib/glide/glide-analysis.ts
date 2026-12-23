@@ -1,5 +1,5 @@
-import { FT, GLIDE_RULES as RULES, inside, lengthTier, type GlideCorridor, type GlideGrid } from './glide-model.ts';
-import { glideRectangleChecker } from './glide-fit.ts';
+import { FT, GLIDE_RULES as RULES, type GlideCorridor, type GlideGrid } from './glide-model.ts';
+import { findGroundCorridors, type GroundComponent } from './glide-search.ts';
 import type { GlideSurface } from './glide-raster.ts';
 
 /** Preparation diagnostics only; never included in delivered shards. Counts include the analysis halo. */
@@ -138,11 +138,9 @@ export function glideLongComponents(clear: Uint8Array, width: number, height: nu
     return false;
 }
 
-type Candidate = { ax: number; ay: number; bx: number; by: number; lengthFt: number; widthFt: number; terrainLimit: number };
-type GroundComponent = { label: number; left: number; top: number; right: number; bottom: number; angle?: number; fallback?: boolean };
 type LandingGround = { labels: Uint32Array; qualifications: Map<number, GlideCorridor>; flags: Map<number, number> };
 
-function surfaceFlagsAt(surface: GlideSurface, i: number): number {
+export function surfaceFlagsAt(surface: GlideSurface, i: number): number {
     return (surface.cropDependent[i] ? 1 : 0) |
         (surface.shrubBand?.[i] ? surface.shrubBand[i] === 1 ? 2 : 6 : 0) |
         ((surface.terrainBand?.[i] ?? 1) > 1 ? 16 : 0) |
@@ -152,239 +150,20 @@ function surfaceFlagsAt(surface: GlideSurface, i: number): number {
         (surface.coverUncertain?.[i] ? 1024 : 0);
 }
 
-function geographicDistance(a: [number, number], b: [number, number]): number {
-    const rad = Math.PI / 180, dlat = (b[1] - a[1]) * rad, dlon = (b[0] - a[0]) * rad;
-    const h = Math.sin(dlat / 2) ** 2 + Math.cos(a[1] * rad) * Math.cos(b[1] * rad) * Math.sin(dlon / 2) ** 2;
-    return 6371008.8 * 2 * Math.atan2(Math.sqrt(h), Math.sqrt(1 - h));
-}
-
-/** Full oriented strip checks. Never join separated clear runs or average rejected cells. */
-export function findGlideCorridors(surface: GlideSurface, grid: GlideGrid, stats?: GlideScreening): GlideCorridor[] {
-    return [...findGlideLandingGround(surface, grid, stats).qualifications.values()];
-}
-
-function findGroundCorridors(surface: GlideSurface, grid: GlideGrid,
-    components: { labels: Uint32Array; patches: GroundComponent[]; clear: Uint8Array;
-        retain: (label: number, record: GlideCorridor, terrainLimit: number) => void }, stats?: GlideScreening): void {
-    const { width, height, cell } = grid;
-    const widths = [surface.fitWidthFt ?? RULES.widthFt];
-    if (surface.alternativeWidthFt) widths.push(surface.alternativeWidthFt);
-    const clear = components.clear;
-    if (!components.patches.length) return;
-    const stripClear = glideRectangleChecker(clear, width, height);
-    // Search gentler openings first inside each component, then the broader
-    // landform only when the local target is unavailable. Reuse two integral
-    // masks for all patches/headings; never run another raster/GDAL pass.
-    let differentTerrain = false;
-    const gentle = surface.alternativeWidthFt && surface.terrainBand ?
-        Uint8Array.from(clear, (value, i) => {
-            const eligible = Number(value && surface.terrainBand![i] <= 2);
-            if (value && !eligible) differentTerrain = true;
-            return eligible;
-        }) : undefined;
-    const gentleCheck = gentle && differentTerrain ? glideRectangleChecker(gentle, width, height) : stripClear;
-    const coverMargin = (surface.coverClearanceM ?? RULES.coverBoundaryClearanceM) * RULES.metricMargin / cell;
-    const cover = glideCoverClear(surface, width, height);
-    // At zero extra margin, a full-width fit already proves cover clearance if
-    // its mask is a subset of known eligible cover. Verify once, including for
-    // caller-supplied screened masks; otherwise retain the independent check.
-    const coverClear = coverMargin === 0 && clear.every((value, i) => !value || cover[i]) ?
-        undefined : glideRectangleChecker(cover, width, height);
-    const bins = new Map<number, Candidate>();
-    const reserve = (RULES.endClearanceFt * FT * RULES.metricMargin + 2) / cell;
-    const maxLength = RULES.maxUsableLengthM * RULES.metricMargin / cell;
-    const minimumFt = surface.minimumLengthFt ?? RULES.tiers[0].minimumLengthFt;
-    const minimum = minimumFt * FT * RULES.metricMargin / cell;
-    // Each center sample checks a full cell along the heading. Allow purple
-    // near-misses to use the two checked half-cells at the ends of a run.
-    const endCredit = surface.alternativeWidthFt ? 1 : 0;
-    const preferred = RULES.tiers[1].minimumLengthFt + Math.ceil(1 / FT);
-
-    // Local ranking only: every disconnected patch can retain its own best
-    // witness. Length is rewarded up to the target, then width; no distant field
-    // can suppress the sole opening in another valley. Do not imply a probability.
-    const score = (c: Candidate) => Math.min(c.lengthFt, surface.targetLengthFt ?? preferred) * Math.sqrt(c.widthFt) /
-        (c.terrainLimit === 3 ? 1.3 : 1);
-    // Keep a recovery separate so it cannot displace an existing fit or
-    // change which headings are refined in the ordinary search.
-    const recovered = new Map<number, Candidate>();
-    const retain = (candidate: Candidate, recovery: boolean) => {
-        const mx = (candidate.ax + candidate.bx) / 2, my = (candidate.ay + candidate.by) / 2;
-        if (!inside(grid.bounds, ...grid.coordinate(mx, my))) return;
-        const label = components.labels[Math.floor(my) * width + Math.floor(mx)];
-        const results = recovery ? recovered : bins, old = results.get(label);
-        if (!old || score(candidate) > score(old) || score(candidate) === score(old) && candidate.lengthFt > old.lengthFt) results.set(label, candidate);
-    };
-
-    // One full-width witness per connected patch is sufficient for area display.
-    const patches = components.patches;
-    // An identical broader mask can only repeat candidates with a lower score.
-    const choices = (gentle ? differentTerrain ? [2, 3] : [2] : [Infinity])
-        .flatMap(terrainLimit => widths.map(widthFt => ({ terrainLimit, widthFt })));
-    const corners = [[0, 0], [width, 0], [0, height], [width, height]];
-    for (const patch of patches) {
-        // A wholly external component cannot own a retained midpoint. Keep the
-        // halo in every mask and retain complete components crossing ownership.
-        const [left, bottom] = grid.coordinate(patch.left, patch.bottom);
-        const [right, top] = grid.coordinate(patch.right, patch.top);
-        if (right < grid.bounds[0] || left > grid.bounds[2] || top < grid.bounds[1] || bottom > grid.bounds[3]) continue;
-        // Cache only raw centerline runs, separately for each mask and heading.
-        // Lazy population preserves early exits and search order. Bound retained
-        // entries/numbers to avoid an unbounded cache on a fragmented component.
-        const sweeps = new Map<Uint8Array, Map<number, Map<number, number[]>>>();
-        let sweepCacheBytes = 0;
-        const maxSweepCacheBytes = 2 * 1024 * 1024;
-        const angles = [...new Set([patch.angle ?? 0, 0, 90,
-            ...Array.from({ length: 180 / RULES.headingStepDegrees }, (_, i) => i * RULES.headingStepDegrees)])];
-        const target = surface.targetLengthFt ? surface.targetLengthFt + Math.ceil(1 / FT) :
-            patch.fallback || Math.hypot(patch.right - patch.left, patch.bottom - patch.top) * cell / FT < preferred ?
-                minimumFt + Math.ceil(1 / FT) : preferred;
-        for (const { terrainLimit, widthFt } of choices) {
-            const fitClear = terrainLimit === 2 ? gentle! : clear;
-            const fitCheck = terrainLimit === 2 ? gentleCheck : stripClear;
-            if ((bins.get(patch.label)?.lengthFt ?? 0) >= target) break;
-            const halfWidth = (widthFt * FT / 2 * RULES.metricMargin + RULES.areaInsetM + 1) / cell;
-            // Principal direction first catches long oblique fields. Refine the
-            // remaining headings only if the coarse search has not qualified it.
-            let bestAngle = patch.angle ?? 0, bestRun = 0;
-            for (let headingIndex = 0; headingIndex < angles.length + 4; headingIndex++) {
-                const angle = headingIndex < angles.length ? angles[headingIndex] :
-                    (bestAngle + [-4, -2, 2, 4][headingIndex - angles.length] + 180) % 180;
-                if ((bins.get(patch.label)?.lengthFt ?? 0) >= target) break;
-                const theta = angle * Math.PI / 180, dx = Math.cos(theta), dy = Math.sin(theta), nx = -dy, ny = dx;
-                const ps = corners.map(([x, y]) => x * dx + y * dy), qs = corners.map(([x, y]) => x * nx + y * ny);
-                const pmin = Math.min(...ps), pmax = Math.max(...ps), qmax = Math.max(...qs);
-                const cornersHere = [[patch.left, patch.top], [patch.right, patch.top],
-                    [patch.left, patch.bottom], [patch.right, patch.bottom]];
-                const pp = cornersHere.map(([x, y]) => x * dx + y * dy), qq = cornersHere.map(([x, y]) => x * nx + y * ny);
-                const qStep = 0.5, qOrigin = Math.min(...qs) + 0.5;
-                const pStart = pmin + 0.5 + Math.max(0, Math.ceil(Math.min(...pp) - pmin - 0.5));
-                const pEnd = Math.min(pmax, Math.max(...pp));
-                const qStart = qOrigin + Math.max(0, Math.ceil((Math.min(...qq) - qOrigin) / qStep)) * qStep;
-                let lines = sweeps.get(fitClear)?.get(angle);
-                if (!lines && widths.length > 1 && sweepCacheBytes + 128 <= maxSweepCacheBytes) {
-                    let headings = sweeps.get(fitClear);
-                    if (!headings) sweeps.set(fitClear, headings = new Map());
-                    headings.set(angle, lines = new Map());
-                    sweepCacheBytes += 128;
-                }
-                for (let q = qStart; q < Math.min(qmax, Math.max(...qq)); q += qStep) {
-                    if ((bins.get(patch.label)?.lengthFt ?? 0) >= target) break;
-                    let start: number | undefined, last = 0;
-                    const flush = (refine: boolean) => {
-                        if (start === undefined) return;
-                        let usable = last - start - 2 * reserve;
-                        if (refine && headingIndex < angles.length && usable > bestRun) { bestRun = usable; bestAngle = angle; }
-                        const recovery = usable < minimum;
-                        if (recovery && usable + endCredit >= minimum && !bins.has(patch.label)) {
-                            const mid = (start + last) / 2, cx = mid * dx + q * nx, cy = mid * dy + q * ny;
-                            const half = (last - start + 1) / 2;
-                            // Recheck the continuous rectangle, including both
-                            // reserves, before crediting either end. Longer
-                            // runs keep their original inset and ranking.
-                            if (fitCheck(cx, cy, dx, dy, half, halfWidth) &&
-                                (!coverClear || coverClear(cx, cy, dx, dy, half + coverMargin, halfWidth + coverMargin))) {
-                                start -= 0.5;
-                                usable += 1;
-                            }
-                        }
-                        if (stats) stats.longestUsableFt = Math.max(stats.longestUsableFt, Math.floor(usable * cell / RULES.metricMargin / FT));
-                        if (usable >= minimum) {
-                            const length = Math.min(usable, maxLength), count = Math.ceil(usable / maxLength);
-                            for (let k = 0; k < count; k++) {
-                                const a = start + reserve + (count === 1 ? 0 : k * (usable - length) / (count - 1));
-                                const b = a + length;
-                                retain({ ax: a * dx + q * nx, ay: a * dy + q * ny,
-                                    bx: b * dx + q * nx, by: b * dy + q * ny,
-                                    lengthFt: Math.floor(length * cell / RULES.metricMargin / FT), widthFt, terrainLimit }, recovery);
-                            }
-                        }
-                        start = undefined;
-                    };
-                    // Most ragged patches cannot even fit a straight centerline. Skip
-                    // their short runs before doing any full-width rectangle checks.
-                    const checkRun = (rawStart: number, rawLast: number) => {
-                        const refine = rawLast - rawStart >= minimum + 2 * reserve;
-                        for (let p = rawStart; p <= rawLast; p++) {
-                            const cx = p * dx + q * nx, cy = p * dy + q * ny;
-                            if (fitCheck(cx, cy, dx, dy, 0.5, halfWidth) &&
-                                (!coverClear || coverClear(cx, cy, dx, dy, 0.5 + coverMargin, halfWidth + coverMargin))) {
-                                start ??= p; last = p;
-                            } else flush(refine);
-                        }
-                        flush(refine);
-                    };
-                    const cached = lines?.get(q);
-                    if (cached) {
-                        for (let i = 0; i < cached.length; i += 2) checkRun(cached[i], cached[i + 1]);
-                    } else {
-                        let runs: number[] | undefined = lines && sweepCacheBytes + 128 <= maxSweepCacheBytes ? [] : undefined;
-                        let rawStart: number | undefined, rawLast = 0;
-                        const finishRun = () => {
-                            if (rawStart !== undefined && rawLast - rawStart + endCredit >= minimum + 2 * reserve) {
-                                if (runs && sweepCacheBytes + 128 + (runs.length + 2) * 8 > maxSweepCacheBytes) runs = undefined;
-                                runs?.push(rawStart, rawLast);
-                                checkRun(rawStart, rawLast);
-                            }
-                            rawStart = undefined;
-                        };
-                        for (let p = pStart; p <= pEnd; p++) {
-                            const x = Math.floor(p * dx + q * nx), y = Math.floor(p * dy + q * ny);
-                            if (x >= patch.left && x < patch.right && y >= patch.top && y < patch.bottom &&
-                                fitClear[y * width + x] && components.labels[y * width + x] === patch.label) {
-                                rawStart ??= p; rawLast = p;
-                            } else finishRun();
-                        }
-                        finishRun();
-                        if (runs) { lines!.set(q, runs); sweepCacheBytes += 128 + runs.length * 8; }
-                    }
-                }
-            }
-        }
+// Reuse the caller's queue for both labeling and recovery. Diagonal
+// contact alone cannot connect two areas across excluded ground.
+function collectComponent(seed: number, width: number, queue: Uint32Array, claim: (i: number) => boolean) {
+    let size = 0;
+    const visit = (i: number) => { if (claim(i)) queue[size++] = i; };
+    visit(seed);
+    for (let head = 0; head < size; head++) {
+        const i = queue[head], x = i % width;
+        if (x) visit(i - 1);
+        if (x + 1 < width) visit(i + 1);
+        if (i >= width) visit(i - width);
+        if (i + width < queue.length) visit(i + width);
     }
-
-    for (const [label, candidate] of recovered) if (!bins.has(label)) bins.set(label, candidate);
-    for (const [label, candidate] of bins) {
-        const { ax, ay, bx, by, widthFt } = candidate;
-        const a = grid.coordinate(ax, ay).map(v => Math.round(v * 1e6)) as [number, number];
-        const b = grid.coordinate(bx, by).map(v => Math.round(v * 1e6)) as [number, number];
-        // Quantization never promotes a length into a higher tier.
-        const lengthFt = Math.min(candidate.lengthFt,
-            Math.floor((geographicDistance([a[0] / 1e6, a[1] / 1e6], [b[0] / 1e6, b[1] / 1e6]) - 1) / FT));
-        const tier = lengthTier(lengthFt);
-        if (!tier || lengthFt < minimumFt) continue;
-        const length = Math.hypot(bx - ax, by - ay), dx = (bx - ax) / length, dy = (by - ay) / length;
-        const radius = widthFt * FT / 2 * RULES.metricMargin / cell;
-        const cellProjection = (Math.abs(dx) + Math.abs(dy)) / 2;
-        let elevation = -Infinity;
-        let samples = 0, sx = 0, sy = 0, sz = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0;
-        const mx = (ax + bx) / 2, my = (ay + by) / 2;
-        const rx = Math.abs(dx) * (length / 2 + reserve) + Math.abs(dy) * radius;
-        const ry = Math.abs(dy) * (length / 2 + reserve) + Math.abs(dx) * radius;
-        for (let y = Math.max(0, Math.floor(my - ry)); y < Math.min(height, Math.ceil(my + ry)); y++) {
-            for (let x = Math.max(0, Math.floor(mx - rx)); x < Math.min(width, Math.ceil(mx + rx)); x++) {
-                const along = (x + 0.5 - ax) * dx + (y + 0.5 - ay) * dy;
-                const across = -(x + 0.5 - ax) * dy + (y + 0.5 - ay) * dx;
-                if (along >= -reserve - cellProjection && along <= length + reserve + cellProjection && Math.abs(across) <= radius + cellProjection) {
-                    elevation = Math.max(elevation, surface.elevationMax[y * width + x]);
-                    const px = (along - length / 2) * cell, py = across * cell;
-                    const z = (surface.elevationMin[y * width + x] + surface.elevationMax[y * width + x]) / 2;
-                    samples++; sx += px; sy += py; sz += z;
-                    sxx += px * px; syy += py * py; sxy += px * py; sxz += px * z; syz += py * z;
-                }
-            }
-        }
-        if (!Number.isFinite(elevation)) throw new Error('Unknown elevation in retained glide corridor');
-        // Overall least-squares grade of the inspected footprint, not maximum
-        // local grade or a recommended landing direction. Local screening above
-        // remains responsible for undulation and elevation extrema.
-        const xx = sxx - sx * sx / samples, yy = syy - sy * sy / samples, xy = sxy - sx * sy / samples;
-        const xz = sxz - sx * sz / samples, yz = syz - sy * sz / samples, determinant = xx * yy - xy * xy;
-        if (!(determinant > 0)) throw new Error('Degenerate glide fit grade');
-        const record: GlideCorridor = [...a, ...b, widthFt, lengthFt, Math.ceil(elevation), tier,
-            Math.round(1000 * (xz * yy - yz * xy) / determinant), Math.round(1000 * (yz * xx - xz * xy) / determinant)];
-        components.retain(label, record, candidate.terrainLimit);
-    }
+    return size;
 }
 
 /** The displayed object is connected screened ground; the straight fit is only its qualification. */
@@ -402,41 +181,35 @@ export function findGlideLandingGround(surface: GlideSurface, grid: GlideGrid, s
     for (let i = 0; i < ground.length; i++) {
         if (!ground[i] || labels[i]) continue;
         const label = ++count;
-        const patch: GroundComponent = { label, left: width, top: height, right: 0, bottom: 0 };
-        let head = 0, tail = 1, surfaceFlags = (surface.fitWidthFt ?? RULES.widthFt) < RULES.widthFt ? 256 : 0,
+        const patch = { label, left: width, top: height, right: 0, bottom: 0 };
+        let surfaceFlags = (surface.fitWidthFt ?? RULES.widthFt) < RULES.widthFt ? 256 : 0,
             uncovered = false, sx = 0, sy = 0, sxx = 0, syy = 0, sxy = 0;
-        queue[0] = i; labels[i] = label;
-        while (head < tail) {
-            const j = queue[head++], x = j % width, y = Math.floor(j / width);
+        const tail = collectComponent(i, width, queue, j => {
+            if (!ground[j] || labels[j]) return false;
+            labels[j] = label;
+            const x = j % width, y = Math.floor(j / width);
             if (!alreadyQualified?.[j]) uncovered = true;
             sx += x; sy += y; sxx += x * x; syy += y * y; sxy += x * y;
             patch.left = Math.min(patch.left, x); patch.top = Math.min(patch.top, y);
             patch.right = Math.max(patch.right, x + 1); patch.bottom = Math.max(patch.bottom, y + 1);
             surfaceFlags |= surfaceFlagsAt(surface, j);
-            // Corner contact does not connect two landing areas across excluded ground.
-            const visit = (k: number) => {
-                if (ground[k] && !labels[k]) { labels[k] = label; queue[tail++] = k; }
-            };
-            if (x) visit(j - 1);
-            if (x + 1 < width) visit(j + 1);
-            if (y) visit(j - width);
-            if (y + 1 < height) visit(j + width);
-        }
+            return true;
+        });
         flags.set(label, surfaceFlags);
-        patch.angle = (Math.atan2(2 * (sxy - sx * sy / tail), sxx - sx * sx / tail - syy + sy * sy / tail) * 90 / Math.PI + 180) % 180;
-        patch.fallback = Boolean(surfaceFlags & ~1);
+        const angle = (Math.atan2(2 * (sxy - sx * sy / tail), sxx - sx * sx / tail - syy + sy * sy / tail) * 90 / Math.PI + 180) % 180;
         if (uncovered && tail >= minimumSpan * (surface.alternativeWidthFt ?? surface.fitWidthFt ?? RULES.widthFt) * FT * RULES.metricMargin / grid.cell &&
-            patch.right > patch.left && Math.hypot(patch.right - patch.left, patch.bottom - patch.top) >= minimumSpan) patches.push(patch);
+            patch.right > patch.left && Math.hypot(patch.right - patch.left, patch.bottom - patch.top) >= minimumSpan) {
+            patches.push({ ...patch, angle, cx: sx / tail + 0.5, cy: sy / tail + 0.5, fallback: Boolean(surfaceFlags & ~1) });
+        }
     }
     const qualifications = new Map<number, GlideCorridor>();
     const limits = new Map<number, number>();
-    findGroundCorridors(surface, grid, { labels, patches, clear: ground, retain: (label, record, terrainLimit) => {
-        if (!label) throw new Error('Glide qualification is outside screened ground');
+    for (const { label, record, terrainLimit } of findGroundCorridors(surface, grid, ground, labels, patches, stats)) {
         // Surface uncertainty cannot be promoted by a long straight fit.
         if (flags.get(label)! & ~1) record[7] = 1;
         qualifications.set(label, record);
         limits.set(label, terrainLimit);
-    } }, stats);
+    }
     // Do not grow a gentler witness into a steeper/bumpier hillside just because
     // they touch. Polygonization also removes separated lobes without a witness.
     let trimmed = false;
@@ -457,20 +230,14 @@ export function findGlideLandingGround(surface: GlideSurface, grid: GlideGrid, s
         for (let i = 0; i < labels.length; i++) {
             const label = labels[i];
             if (!label || seen[i] || limits.get(label) !== 2) continue;
-            let head = 0, tail = 1, containsWitness = false, componentFlags = 256;
-            queue[0] = i; seen[i] = 1;
-            while (head < tail) {
-                const j = queue[head++], x = j % width, y = Math.floor(j / width);
+            let containsWitness = false, componentFlags = 256;
+            const tail = collectComponent(i, width, queue, j => {
+                if (labels[j] !== label || seen[j]) return false;
+                seen[j] = 1;
                 containsWitness ||= j === witnessCells.get(label);
                 componentFlags |= surfaceFlagsAt(surface, j);
-                const visit = (k: number) => {
-                    if (labels[k] === label && !seen[k]) { seen[k] = 1; queue[tail++] = k; }
-                };
-                if (x) visit(j - 1);
-                if (x + 1 < width) visit(j + 1);
-                if (y) visit(j - width);
-                if (y + 1 < height) visit(j + width);
-            }
+                return true;
+            });
             if (containsWitness) flags.set(label, componentFlags);
             else for (let k = 0; k < tail; k++) { recovery[queue[k]] = 1; labels[queue[k]] = 0; }
         }

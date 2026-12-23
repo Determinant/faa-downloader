@@ -8,7 +8,7 @@ import test, { type TestContext } from 'node:test';
 import { main } from '../../build-glide.ts';
 import { auditGlideAssembly, readGlideAssemblyInput, resumeGlideAssembly, writeGlideAssemblyInput } from '../../lib/glide/glide-assembly-resume.ts';
 import { GlideAssembly } from '../../lib/glide/glide-assembly.ts';
-import { glideAnalysisIdentity } from '../../lib/glide/glide-identity.ts';
+import { GLIDE_ANALYSIS_REVISION, glideAnalysisIdentity } from '../../lib/glide/glide-identity.ts';
 import { GdalPool, gdalCli } from '../../lib/shared/gdal.ts';
 import { buildFingerprint, matchesArtifacts, writeCachedJson } from '../../lib/shared/build-cache.ts';
 import { glideChunks, RASTER_ROLES, VECTOR_ROLES, type GlideLandingArea, type GlideRegion } from '../../lib/glide/glide-model.ts';
@@ -29,14 +29,16 @@ async function fixture(t: TestContext) {
     await fs.writeFile(sources, JSON.stringify({ schemaVersion: 1, regions: [region] }));
     const chunks = [...glideChunks(region)];
     const files = chunks.map((chunk, i) => path.join(analysis, i ? 'ground-rejections' : 'area-chunks', `${chunk.id}.json`));
-    for (const [i, file] of files.entries()) await writeCachedJson(file, `${file}.build.json`, buildFingerprint({ chunk: chunks[i] }),
+    for (const [i, file] of files.entries()) await writeCachedJson(file, `${file}.build.json`, i ?
+        { groundFingerprint: buildFingerprint('terrain'), chunk: chunks[i] } :
+        { regionFingerprint: buildFingerprint('region'), chunk: chunks[i], analysisRevision: GLIDE_ANALYSIS_REVISION },
         { areas: i ? [] : [area], screening: null });
     t.mock.method(globalThis, 'fetch', async () => { throw new Error('Network must not be used during assembly-only'); });
     t.mock.method(GlideChunkWorkers.prototype, 'run', () => { throw new Error('Analysis must not run during assembly-only'); });
     return { root, cache, analysis, sources, chunks, files };
 }
 
-test('older completed checkpoints resume existing gzip groups without source reads, and remain pinned on restart', async t => {
+test('verified checkpoints resume existing gzip groups without source reads, and remain pinned on restart', async t => {
     const f = await fixture(t), versions = await Promise.all(tools.map(tool => gdalCli(tool, ['--version']).then(v => v.trim())));
     const spoolFile = path.join(f.root, 'original.jsonl'), text = JSON.stringify(area) + '\n';
     await fs.writeFile(spoolFile, text);
@@ -54,7 +56,7 @@ test('older completed checkpoints resume existing gzip groups without source rea
     assert.ok(await matchesArtifacts(publication, [result.provenance, ...result.shards]));
     const provenance = JSON.parse(await fs.readFile(path.join(publication, result.provenance.file), 'utf8'));
     assert.equal(provenance.recovery.sourceInventoryAvailable, false);
-    assert.equal(provenance.analysisRevision, null);
+    assert.equal(provenance.analysisRevision, GLIDE_ANALYSIS_REVISION);
     // With known spool hashes, saved groups need no original polygons at all.
     await Promise.all(f.files.map(file => fs.rm(file)));
     await fs.rm(f.sources);
@@ -73,8 +75,10 @@ test('assembly-only builds missing shards from verified analysis without acquiri
     assert.deepEqual(JSON.parse(gunzipSync(await fs.readFile(path.join(f.root, 'charts/glide', result.shards[0].file))).toString()), [area]);
     assert.equal((await fs.readdir(f.cache)).some(name => name.startsWith('.assembly-')), false);
     const input = (await readGlideAssemblyInput(f.cache))!;
-    await writeGlideAssemblyInput(f.cache, { ...input, implementation: glideAnalysisIdentity(1) });
-    assert.deepEqual((await resumeGlideAssembly(f.root, { log: () => {} })).shards, result.shards);
+    for (const revision of [1, 2]) {
+        await writeGlideAssemblyInput(f.cache, { ...input, implementation: glideAnalysisIdentity(revision) });
+        assert.deepEqual((await resumeGlideAssembly(f.root, { log: () => {} })).shards, result.shards);
+    }
     await writeGlideAssemblyInput(f.cache, { ...input, implementation: 'unknown' });
     await assert.rejects(resumeGlideAssembly(f.root, { log: () => {} }), /recorded analysis policy/);
 });
@@ -113,4 +117,17 @@ test('assembly-only CLI rejects analysis options before doing any work', async (
     for (const flag of ['--rebuild', '--refresh-sources', '--estimate', '--concurrency=2', '--region-concurrency=2']) {
         await assert.rejects(main(['--assembly-only', '--skip-packaging', flag]), /--assembly-only cannot be combined/);
     }
+});
+
+test('unpinned recovery requires matching coverage and screening revision', async t => {
+    const f = await fixture(t), file = f.files[0];
+    const inputs = { regionFingerprint: buildFingerprint('region'), chunk: f.chunks[0], analysisRevision: GLIDE_ANALYSIS_REVISION };
+    const reject = async (key: string | Record<string, unknown>, reason: RegExp) => {
+        await writeCachedJson(file, `${file}.build.json`, key, { areas: [area] });
+        await assert.rejects(resumeGlideAssembly(f.root, { sources: f.sources }), reason);
+        assert.equal(await readGlideAssemblyInput(f.cache), undefined);
+    };
+    await reject({ ...inputs, chunk: { ...inputs.chunk, bounds: [-98, 26, -97.99, 26.01] } }, /checkpoint bounds/);
+    await reject(buildFingerprint(inputs), /checkpoint bounds/);
+    await reject({ ...inputs, analysisRevision: 2 }, /analysis revision/);
 });

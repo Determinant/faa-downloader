@@ -5,9 +5,17 @@ import path from 'node:path';
 import test from 'node:test';
 import { buildFingerprint, writeCachedJson } from '../../lib/shared/build-cache.ts';
 import { GLIDE_VERSION, glideChunks, type Bounds, type GlideLandingArea } from '../../lib/glide/glide-model.ts';
+import { GLIDE_ANALYSIS_REVISION } from '../../lib/glide/glide-identity.ts';
 import { reviewGlideFeatures } from '../../lib/glide/glide-review.ts';
 import { GlidePreviewData, previewBounds } from '../../lib/glide/glide-preview.ts';
 import { GlidePreviewSamples, previewLabels } from '../../lib/glide/glide-preview-data.ts';
+
+function checkpoint(id = 'conus-w98-n25', bounds: Bounds = [-98, 25, -97.875, 25.125], ground = false) {
+    const [chunk] = glideChunks({ id, bounds });
+    const fingerprint = buildFingerprint('fixture');
+    return ground ? { groundFingerprint: fingerprint, chunk } :
+        { regionFingerprint: fingerprint, chunk, analysisRevision: GLIDE_ANALYSIS_REVISION };
+}
 
 test('preview reads nearby committed areas, preserves holes, and honors newer rejections', async t => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-preview-'));
@@ -17,9 +25,9 @@ test('preview reads nearby committed areas, preserves holes, and honors newer re
     const area: GlideLandingArea = [[-97970000, 25050000, -97910000, 25050000, 200, 3000, 100, 2], [
         [-97980000, 25020000, 100000, 0, 0, 80000, -100000, 0],
         [-97960000, 25060000, 10000, 0, 0, 10000, -10000, 0],
-    ], 1];
+    ], 1 | 512];
     const candidate = path.join(cache, 'area-chunks', name);
-    const key = buildFingerprint({ fixture: 1 });
+    const key = checkpoint();
     await writeCachedJson(candidate, `${candidate}.build.json`, key, { areas: [area], screening: null });
     const data = new GlidePreviewData(root);
     const bounds = previewBounds('-98,25,-97.875,25.125');
@@ -32,7 +40,8 @@ test('preview reads nearby committed areas, preserves holes, and honors newer re
     assert.equal((await data.view(bounds, 5)).meta.mode, 'overview');
     const scene = { id: 'fixture', title: 'Fixture', bounds };
     assert.equal(reviewGlideFeatures(result.features, scene).fitReview.unknown, 1);
-    const fitReview = { cells: 100, cropCells: 0, maxStepM: 0.2, maxMidpointDeviationM: 0.1, maxCrossGradePercent: 2 };
+    assert.equal(reviewGlideFeatures(result.features, scene).fitReview.reducedObstacleExclusion.unknown, 1);
+    const fitReview = { cellFlags: 0, cells: 100, cropCells: 0, maxStepM: 0.2, maxMidpointDeviationM: 0.1, maxCrossGradePercent: 2 };
     await writeCachedJson(candidate, `${candidate}.build.json`, key, { areas: [area], fitReviews: [fitReview], screening: null });
     const refreshed = await new GlidePreviewData(root).view(bounds, 12);
     assert.deepEqual(refreshed.features[0].properties.fitReview, fitReview);
@@ -40,8 +49,9 @@ test('preview reads nearby committed areas, preserves holes, and honors newer re
     assert.equal(report.cropElsewhereOnly, 1);
     assert.equal(report.cropOverlap, 0);
     assert.equal(report.unknown, 0);
+    assert.deepEqual(report.reducedObstacleExclusion, { overlap: 0, elsewhereOnly: 1, unknown: 0 });
     const rejected = path.join(cache, 'ground-rejections', name);
-    await writeCachedJson(rejected, `${rejected}.build.json`, key, { areas: [], screening: null });
+    await writeCachedJson(rejected, `${rejected}.build.json`, checkpoint('conus-w98-n25', bounds, true), { areas: [], screening: null });
     const later = new Date(Date.now() + 1000); await fs.utimes(`${rejected}.build.json`, later, later);
     assert.equal((await new GlidePreviewData(root).view(bounds, 12)).features.length, 0);
     // A write not yet committed by its receipt cannot invent an assessed chunk.
@@ -68,13 +78,13 @@ test('preview indexes custom region checkpoints with signed chunk coordinates', 
         ['eastern-pilot', [98, 25, 98.125, 25.125]],
     ];
     for (const [id, bounds] of cases) {
-        const [chunk] = glideChunks({ id, bounds, coverageBounds: bounds, sources: {} as never });
+        const [chunk] = glideChunks({ id, bounds });
         const x = Math.round((bounds[0] + 0.02) * 1e6), y = Math.round((bounds[1] + 0.02) * 1e6);
         const area: GlideLandingArea = [[x + 1000, y + 5000, x + 9000, y + 5000, 200, 2500, 100, 2, 0, 0],
             [[x, y, 10000, 0, 0, 10000, -10000, 0]], 0];
         const put = async (family: string, areas: GlideLandingArea[]) => {
             const file = path.join(root, 'glide-cache', `analysis-v${GLIDE_VERSION}`, family, `${chunk.id}.json`);
-            await writeCachedJson(file, `${file}.build.json`, buildFingerprint({ chunk }), { areas });
+            await writeCachedJson(file, `${file}.build.json`, checkpoint(id, bounds, family === 'ground-rejections'), { areas });
             return `${file}.build.json`;
         };
         await put('area-chunks', [area]);
@@ -98,13 +108,15 @@ test('preview keeps previous analysis separate from current rebuild checkpoints'
         [[-97980000, 25020000, 100000, 0, 0, 80000, -100000, 0]], 0];
     const put = async (version: number, areas: GlideLandingArea[]) => {
         const file = path.join(root, 'glide-cache', `analysis-v${version}`, 'area-chunks', name);
-        await writeCachedJson(file, `${file}.build.json`, key, { areas });
+        await writeCachedJson(file, `${file}.build.json`, version === GLIDE_VERSION ? checkpoint() : key, { areas });
     };
     await put(14, [area]);
     const bounds = previewBounds('-98,25,-97.875,25.125');
     assert.equal((await new GlidePreviewData(root).view(bounds, 12)).features.length, 0);
     const prior = await new GlidePreviewData(root, 14).view(bounds, 12);
     assert.equal(prior.features.length, 1); assert.equal(prior.meta.version, 14);
+    assert.equal(prior.meta.unknownBounds, 1);
+    assert.deepEqual(prior.coverage, []);
     await put(GLIDE_VERSION, []);
     const current = await new GlidePreviewData(root).view(bounds, 12);
     assert.equal(current.features.length, 0);
@@ -127,7 +139,7 @@ test('overview counts committed receipts and keeps unfinished or replaced files 
         }
     };
     await pending();
-    await writeCachedJson(file, `${file}.build.json`, buildFingerprint('first'), { areas: [] });
+    await writeCachedJson(file, `${file}.build.json`, checkpoint(), { areas: [] });
     assert.equal((await data.view(bounds, 5)).meta.visibleChunks, 1, 'completed empty results count');
     await fs.writeFile(file, JSON.stringify({ areas: [], replacement: true }));
     const later = new Date((await fs.stat(`${file}.build.json`)).mtimeMs + 1000);
@@ -135,7 +147,7 @@ test('overview counts committed receipts and keeps unfinished or replaced files 
     await pending();
     await fs.writeFile(`${file}.build.json`, '{');
     await pending();
-    await writeCachedJson(file, `${file}.build.json`, buildFingerprint('second'), { areas: [] });
+    await writeCachedJson(file, `${file}.build.json`, checkpoint(), { areas: [] });
     assert.equal((await data.view(bounds, 5)).meta.visibleChunks, 1, 'a repaired commit becomes available');
 });
 
@@ -149,7 +161,7 @@ test('concurrent preview requests share reads and account for each cached file o
     const read = fs.readFile; let reads = 0;
     t.mock.method(fs, 'readFile', (...args: Parameters<typeof fs.readFile>) => { if (args[0] === file) reads++; return read.apply(fs, args); });
     for (const count of [1, 3]) {
-        await writeCachedJson(file, `${file}.build.json`, buildFingerprint(count), { areas: Array(count).fill(area) });
+        await writeCachedJson(file, `${file}.build.json`, checkpoint(), { areas: Array(count).fill(area) });
         const before = reads;
         const views = await Promise.all(Array.from({ length: 8 }, () => data.view(bounds, 12)));
         assert.ok(views.every(view => view.features.length === count));
@@ -188,4 +200,23 @@ test('preview labels preserve historical rules and use the current engine thresh
     assert.equal(previewLabels(19).fallback, 'At least one 1,500 ft fit');
     assert.equal(previewLabels(20).fallback, 'Measured fits · 600+ ft × 60+ ft');
     assert.deepEqual(previewLabels(GLIDE_VERSION), previewLabels(20));
+});
+
+test('partial checkpoints only count within their verified bounds', async t => {
+    const root = await fs.mkdtemp(path.join(os.tmpdir(), 'glide-preview-partial-'));
+    t.after(() => fs.rm(root, { recursive: true, force: true }));
+    const bounds: Bounds = [-98, 26, -97.99, 26.01];
+    const inputs = checkpoint('partial', bounds);
+    const file = path.join(root, `glide-cache/analysis-v${GLIDE_VERSION}/area-chunks/${inputs.chunk.id}.json`);
+    const receipt = `${file}.build.json`;
+    await writeCachedJson(file, receipt, inputs, { areas: [] });
+    const data = new GlidePreviewData(root);
+    for (const zoom of [5, 12]) {
+        assert.deepEqual((await data.view(bounds, zoom)).coverage, [{ bounds, count: 1 }]);
+        assert.deepEqual((await data.view([-97.91, 26.09, -97.90, 26.10], zoom)).coverage, []);
+    }
+    const changed = JSON.parse(await fs.readFile(receipt, 'utf8'));
+    changed.inputs.chunk.bounds[2] = -97.875;
+    await fs.writeFile(receipt, JSON.stringify(changed));
+    assert.equal((await data.view(bounds, 12)).meta.pendingChunks, 1);
 });

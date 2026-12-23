@@ -7,7 +7,7 @@ import { copyFileAtomic, fileExists } from '../shared/fs-utils.ts';
 import { GdalPool } from '../shared/gdal.ts';
 import { mapWithConcurrency, mapWithPrefetch } from '../shared/concurrency.ts';
 import { withGlideSourceCache } from './glide-download.ts';
-import { GLIDE_ANALYSIS_REVISION, glideAnalysisIdentity, glideAnalysisFingerprints, readGlideAnalysis } from './glide-identity.ts';
+import { GLIDE_ANALYSIS_REVISION, glideAnalysisIdentity, glideAnalysisInputs, readGlideAnalysis } from './glide-identity.ts';
 import type { GlideChunkResult as ChunkResult } from './glide-worker.ts';
 import { GLIDE_SHARD_POLICY, GLIDE_DELIVERY_VERSION } from './glide-shards.ts';
 import { freezeGlideChunk, freezeGlideAnalysis, type FrozenChunk } from './glide-frozen-analysis.ts';
@@ -19,7 +19,7 @@ import { possibleGlideChunks } from './glide-raster.ts';
 import { glideProvenance, inspectGlideVectors, prepareGlideRasters, resolveGlideSources } from './glide-sources.ts';
 import { defaultGlideAreas, createDefaultGlideSources } from './glide-defaults.ts';
 import { GLIDE_RULES, GLIDE_VERSION, glideChunkCount, glideChunks, validateGlideInventory,
-    type Bounds, type GlideSourceRegion } from './glide-model.ts';
+    type Bounds, type GlideChunk, type GlideSourceRegion } from './glide-model.ts';
 
 type Artifact = { file: string; bytes: number; sha256: string };
 
@@ -107,8 +107,7 @@ export async function buildGlide(output: string, sourceFile?: string,
                 const started = Date.now();
                 if ('screenedOut' in region) {
                     const frozen: FrozenChunk[] = [];
-                    // glideChunks reads only id/bounds.
-                    for (const chunk of glideChunks(region as Parameters<typeof glideChunks>[0])) frozen.push(await freezeGlideChunk(cache, chunk, []));
+                    for (const chunk of glideChunks(region)) frozen.push(await freezeGlideChunk(cache, chunk, []));
                     return { region, shards: new Map<string, GlideAssemblySpool>(), frozen };
                 }
                 const shards = new Map<string, { file: string; hash: Hash }>();
@@ -120,16 +119,16 @@ export async function buildGlide(output: string, sourceFile?: string,
                     if (region.loadHazards) Object.assign(region.sources, await region.loadHazards());
                     hazardsLoaded = true;
                 })();
-                const groundFingerprints = glideAnalysisFingerprints(region, versions, true);
+                const groundInputs = glideAnalysisInputs(region, versions, true);
                 // Candidate identities are available only after deferred hazards load.
-                let regionFingerprints: string[] | undefined;
-                const fingerprints = () => regionFingerprints ??= glideAnalysisFingerprints(region, versions);
+                let analysisInputs: ReturnType<typeof glideAnalysisInputs> | undefined;
+                const candidateKeys = (chunk: GlideChunk) => (analysisInputs ??= glideAnalysisInputs(region, versions))(chunk);
                 const count = glideChunkCount(region);
                 const chunks = [...glideChunks(region)].map(chunk => {
                     const cached = path.join(cache, `analysis-v${GLIDE_VERSION}`, 'area-chunks', `${chunk.id}.json`);
                     const groundCache = path.join(cache, `analysis-v${GLIDE_VERSION}`, 'ground-rejections', `${chunk.id}.json`);
                     return { chunk, cached, cachedReceipt: `${cached}.build.json`, groundCache,
-                        groundKeys: groundFingerprints.map(groundFingerprint => buildFingerprint({ groundFingerprint, chunk })),
+                        groundKeys: groundInputs(chunk),
                         result: undefined as ChunkResult | undefined };
                 });
                 for (const item of chunks) if (!options.rebuild) {
@@ -139,7 +138,7 @@ export async function buildGlide(output: string, sourceFile?: string,
                     if (!await fileExists(item.cached)) continue;
                     await loadHazards();
                     item.result = await readGlideAnalysis<ChunkResult>(item.cached,
-                        fingerprints().map(regionFingerprint => buildFingerprint({ regionFingerprint, chunk: item.chunk })));
+                        candidateKeys(item.chunk));
                 }
                 const pending = chunks.filter(item => !item.result).map(item => item.chunk);
                 let possible = new Set<string>(), hazardsReady: Promise<void> | undefined;
@@ -178,7 +177,7 @@ export async function buildGlide(output: string, sourceFile?: string,
                             await writeCachedJson(groundCache, `${groundCache}.build.json`, groundKeys[0], result);
                         } else {
                             if (!hazardsLoaded) throw new Error('Glide candidate analysis requires acquired hazards');
-                            await writeCachedJson(cached, cachedReceipt, buildFingerprint({ regionFingerprint: fingerprints()[0], chunk }), result);
+                            await writeCachedJson(cached, cachedReceipt, candidateKeys(chunk)[0], result);
                         }
                     }
                     item.result = result;

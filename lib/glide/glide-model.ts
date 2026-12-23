@@ -239,7 +239,7 @@ export function glideChunkCount(region: Pick<GlideRegion, 'bounds'>): number {
     return (Math.ceil(e * 8) - Math.floor(w * 8)) * (Math.ceil(n * 8) - Math.floor(s * 8));
 }
 
-export function* glideChunks(region: GlideRegion): Generator<GlideChunk> {
+export function* glideChunks(region: Pick<GlideRegion, 'id' | 'bounds'>): Generator<GlideChunk> {
     const [w, s, e, n] = region.bounds;
     for (let y = Math.floor(s * 8); y < Math.ceil(n * 8); y++) {
         for (let x = Math.floor(w * 8); x < Math.ceil(e * 8); x++) {

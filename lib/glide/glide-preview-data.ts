@@ -6,7 +6,8 @@ import { mapWithConcurrency } from '../shared/concurrency.ts';
 import type { GlideFitReview } from './glide-fit-review.ts';
 import type { GlideChunkResult } from './glide-worker.ts';
 import { glideAreaPolygon } from './glide-areas.ts';
-import { GLIDE_VERSION, GLIDE_RULES, expandBounds, type Bounds, type GlideLandingArea } from './glide-model.ts';
+import { glideCheckpointReceipt } from './glide-identity.ts';
+import { GLIDE_VERSION, GLIDE_RULES, containsBounds, expandBounds, type Bounds, type GlideLandingArea } from './glide-model.ts';
 
 const MAX_DETAIL_CHUNKS = 256;
 const MAX_CACHE_BYTES = 32 * 1024 * 1024;
@@ -20,6 +21,7 @@ type Chunk = { id: string; bounds: Bounds; files: string[] };
 type Sample = { id: string; title: string; center: [number, number]; zoom: number; generatedAt: string;
     version: number; features: Feature[]; bounds?: Bounds };
 type SampleSummary = Omit<Sample, 'features'> & { count: number };
+type PreviewChunk = { bounds?: Bounds; features: Feature[] };
 type Candidate = { file: string; time: number; bytes: number; stamp: string; modified: number };
 class InvalidSample extends Error {}
 const overlaps = (a: Bounds, b: Bounds) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
@@ -99,8 +101,8 @@ export class GlidePreviewData {
     private scanned = 0;
     private scanning?: Promise<void>;
     private cached = new Map<string, { stamp: string; bytes: number; features: Feature[] }>();
-    private loading = new Map<string, Promise<Feature[] | undefined>>();
-    private receipts = new Map<string, { stamp: string; inputSha256?: string }>();
+    private loading = new Map<string, Promise<PreviewChunk | undefined>>();
+    private receipts = new Map<string, { stamp: string; receipt?: Awaited<ReturnType<typeof glideCheckpointReceipt>> }>();
     private cacheBytes = 0;
     readonly directory: string;
     constructor(readonly output: string, readonly version = GLIDE_VERSION, private samples = new GlidePreviewSamples(output)) {
@@ -135,37 +137,34 @@ export class GlidePreviewData {
             } catch (error) { if (hasErrorCode(error, 'ENOENT')) return; throw error; }
         }))).filter(value => value !== undefined).sort((a, b) => b.time - a.time);
     }
-    private async receipt(candidate: Candidate): Promise<string | undefined> {
-        const previous = this.receipts.get(candidate.file);
-        if (previous?.stamp === candidate.stamp) return previous.inputSha256;
-        let inputSha256: string | undefined;
-        try {
-            const value = JSON.parse(await fs.readFile(`${candidate.file}.build.json`, 'utf8'));
-            if (candidate.time >= candidate.modified && value?.schemaVersion === 1 &&
-                /^[a-f0-9]{64}$/.test(value.inputSha256) && /^[a-f0-9]{64}$/.test(value.outputSha256)) inputSha256 = value.inputSha256;
-        } catch (error) { if (!hasErrorCode(error, 'ENOENT') && !(error instanceof SyntaxError)) throw error; }
-        this.receipts.set(candidate.file, { stamp: candidate.stamp, inputSha256 }); return inputSha256;
-    }
-    private async committed(chunk: Chunk): Promise<boolean> {
-        // Overview checks small commit receipts, not national geometry. Detail also verifies the content hash.
-        for (const candidate of await this.candidates(chunk)) if (await this.receipt(candidate)) return true;
-        return false;
-    }
-    private async chunk(chunk: Chunk): Promise<Feature[] | undefined> {
-        const pending = this.loading.get(chunk.id);
+    private async chunk(chunk: Chunk, overview: boolean) {
+        const key = `${overview}:${chunk.id}`;
+        const pending = this.loading.get(key);
         if (pending) return pending;
-        const load = this.loadChunk(chunk); this.loading.set(chunk.id, load);
-        try { return await load; } finally { this.loading.delete(chunk.id); }
+        const load = this.loadChunk(chunk, overview);
+        this.loading.set(key, load);
+        try { return await load; } finally { this.loading.delete(key); }
     }
-    private async loadChunk(chunk: Chunk): Promise<Feature[] | undefined> {
-        // If both families exist, the most recent committed result takes precedence.
+
+    private async loadChunk(chunk: Chunk, overview: boolean): Promise<PreviewChunk | undefined> {
         for (const candidate of await this.candidates(chunk)) {
-            const inputSha256 = await this.receipt(candidate);
-            if (!inputSha256) continue;
+            if (candidate.time < candidate.modified) continue;
+            const { file, stamp } = candidate;
+            let cached = this.receipts.get(file);
+            if (cached?.stamp !== stamp) {
+                cached = { stamp, receipt: await glideCheckpointReceipt(file) };
+                this.receipts.set(file, cached);
+            }
+            const receipt = cached.receipt;
+            if (!receipt) continue;
+            const { bounds, inputSha256 } = receipt;
+            const rejection = path.basename(path.dirname(file)) === 'ground-rejections';
+            if (bounds && (receipt.id !== chunk.id || receipt.ground !== rejection || !containsBounds(chunk.bounds, bounds))) continue;
+            if (overview) return { bounds, features: [] };
             const previous = this.cached.get(candidate.file);
             if (previous?.stamp === candidate.stamp) {
                 this.cached.delete(candidate.file); this.cached.set(candidate.file, previous);
-                return previous.features;
+                return { bounds, features: previous.features };
             }
             try {
                 const data = await readCachedJson<GlideChunkResult>(candidate.file,
@@ -183,7 +182,7 @@ export class GlidePreviewData {
                     }
                     this.cached.set(candidate.file, { ...candidate, features }); this.cacheBytes += candidate.bytes;
                 }
-                return features;
+                return { bounds, features };
             } catch (error) { if (!hasErrorCode(error, 'ENOENT') && !(error instanceof SyntaxError)) throw error; }
         }
     }
@@ -202,28 +201,25 @@ export class GlidePreviewData {
         const visible = [...this.index.values()].filter(chunk => overlaps(chunk.bounds, query));
         const overview = zoom < 9 || visible.length > MAX_DETAIL_CHUNKS;
         const coverage: { bounds: Bounds; count: number }[] = [], features: Feature[] = [];
-        let pendingChunks = 0;
-        if (overview) {
-            const regions = new Map<string, { bounds: Bounds; count: number }>();
-            const complete = await mapWithConcurrency(visible, 8, async chunk => ({ chunk, committed: await this.committed(chunk) }));
-            for (const { chunk, committed } of complete) {
-                if (!committed) { pendingChunks++; continue; }
-                const w = Math.floor(chunk.bounds[0]), s = Math.floor(chunk.bounds[1]), key = `${w},${s}`;
-                const region = regions.get(key) ?? { bounds: [w, s, w + 1, s + 1] as Bounds, count: 0 };
-                region.count++; regions.set(key, region);
-            }
-            coverage.push(...regions.values());
-        } else {
-            const chunks = await mapWithConcurrency(visible, 4, async chunk => ({ chunk, areas: await this.chunk(chunk) }));
-            for (const { chunk, areas } of chunks) {
-                if (!areas) { pendingChunks++; continue; }
-                coverage.push({ bounds: chunk.bounds, count: 1 });
-                features.push(...areas.filter(feature => overlaps(feature.bbox, bounds)));
-            }
+        const chunks = await mapWithConcurrency(visible, overview ? 8 : 4, chunk => this.chunk(chunk, overview));
+        const markers = new Map<string, { bounds: Bounds; count: number }>();
+        let pendingChunks = 0, unknownBounds = 0;
+        for (const saved of chunks) {
+            if (!saved) { pendingChunks++; continue; }
+            features.push(...saved.features.filter(f => overlaps(f.bbox, bounds)));
+            const box = saved.bounds;
+            if (!box) { unknownBounds++; continue; }
+            if (!overlaps(box, bounds)) continue;
+            if (overview) {
+                const key = `${Math.floor(box[0])},${Math.floor(box[1])}`;
+                const marker = markers.get(key) ?? { bounds: box, count: 0 };
+                marker.count++; markers.set(key, marker);
+            } else coverage.push({ bounds: box, count: 1 });
         }
+        coverage.push(...markers.values());
         return { type: 'FeatureCollection', features, coverage, meta: { source: 'live', title: 'Live build checkpoints',
             timestamp: new Date().toISOString(), version: this.version, currentVersion: GLIDE_VERSION, mode: overview ? 'overview' : 'detail',
-            checkpointCount: this.index.size, visibleChunks: coverage.reduce((n, c) => n + c.count, 0), pendingChunks, labels: previewLabels(this.version),
+            checkpointCount: this.index.size, unknownBounds, visibleChunks: coverage.reduce((n, c) => n + c.count, 0), pendingChunks, labels: previewLabels(this.version),
             grid: overview ? 'region' : 'chunk' } };
     }
 }

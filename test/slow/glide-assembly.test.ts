@@ -12,7 +12,7 @@ import { GdalPool, gdalCli } from '../../lib/shared/gdal.ts';
 import { GLIDE_RULES, GLIDE_VERSION, RASTER_ROLES, VECTOR_ROLES,
     glideChunks, validateGlideInventory, type GlideLandingArea } from '../../lib/glide/glide-model.ts';
 import { GLIDE_SHARD_POLICY, validateGlideShardPatches } from '../../lib/glide/glide-shards.ts';
-import { glideAnalysisFingerprints } from '../../lib/glide/glide-identity.ts';
+import { glideAnalysisInputs, GLIDE_ANALYSIS_REVISION } from '../../lib/glide/glide-identity.ts';
 import { resolveGlideSources } from '../../lib/glide/glide-sources.ts';
 import { buildGlide } from '../../lib/glide/glide.ts';
 import { GlideChunkWorkers } from '../../lib/glide/glide-worker.ts';
@@ -257,11 +257,11 @@ test('publication reuses analysis, repairs delivery from saved gzip, and enforce
     await fs.writeFile(sourceFile, JSON.stringify(inventory));
     const cache = path.join(root, 'glide-cache');
     const [region] = await resolveGlideSources(inventory, sourceFile, cache);
-    const [regionFingerprint] = glideAnalysisFingerprints(region, versions);
+    const inputs = glideAnalysisInputs(region, versions);
     const checkpointTimes = new Map<string, number>();
     for (const chunk of glideChunks(region)) {
         const file = path.join(cache, `analysis-v${GLIDE_VERSION}`, 'area-chunks', `${chunk.id}.json`);
-        await writeCachedJson(file, `${file}.build.json`, buildFingerprint({ regionFingerprint, chunk }),
+        await writeCachedJson(file, `${file}.build.json`, inputs(chunk)[0],
             { areas: [area(0), area(1)], screening: null });
         checkpointTimes.set(file, (await fs.stat(file)).mtimeMs);
     }
@@ -283,12 +283,12 @@ test('publication reuses analysis, repairs delivery from saved gzip, and enforce
         const file = path.join(cache, `analysis-v${GLIDE_VERSION}`, 'area-chunks', `${chunk.id}.json`);
         assert.equal((await fs.stat(file)).mtimeMs, checkpointTimes.get(file));
         assert.equal(JSON.parse(await fs.readFile(`${file}.build.json`, 'utf8')).inputSha256,
-            buildFingerprint({ regionFingerprint: glideAnalysisFingerprints(region, versions)[0], chunk }));
+            buildFingerprint(inputs(chunk)[0]));
     }
     assert.ok(logs.some(message => message.includes('gzip checkpoint saved')));
     const publication = path.join(root, 'charts', 'glide'), manifestFile = path.join(publication, 'manifest.json');
     assert.ok(await matchesArtifacts(publication, [first.provenance, ...first.shards]));
-    assert.equal(JSON.parse(await fs.readFile(path.join(publication, first.provenance.file), 'utf8')).analysisRevision, 2);
+    assert.equal(JSON.parse(await fs.readFile(path.join(publication, first.provenance.file), 'utf8')).analysisRevision, GLIDE_ANALYSIS_REVISION);
     // A date-only obstacle update changes provenance but reuses the same analysis.
     const refreshedInventory = JSON.parse(await fs.readFile(sourceFile, 'utf8'));
     refreshedInventory.regions[0].sources.obstacles[0].date = '2026-02-01';

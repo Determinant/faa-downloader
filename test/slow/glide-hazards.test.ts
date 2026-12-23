@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { expandBounds, GLIDE_RULES, VECTOR_ROLES, type GlideGrid, type ResolvedAsset, type ResolvedRegion, type VectorRole } from '../../lib/glide/glide-model.ts';
-import { hazardBuffer, readGlideHazards, readGlideHazardMasks } from '../../lib/glide/glide-raster.ts';
+import { hazardBuffer, readGlideHazardMasks } from '../../lib/glide/glide-raster.ts';
 import { GdalPool, gdalCommand } from '../../lib/shared/gdal.ts';
 
 let hasGdal = true;
@@ -65,7 +65,7 @@ async function setup(t: { after: (fn: () => Promise<void>) => void }, role: Vect
 hazardTest('empty native and streamed hazard layers produce clear masks and clean their temporary files', gdalTest, async t => {
     for (const role of VECTOR_ROLES) {
         const { work, region } = await setup(t, role, []);
-        assert.ok((await readGlideHazards(region, grid, work)).every(value => value === 0), role);
+        assert.ok((await readGlideHazardMasks(region, grid, work)).preferred.every(value => value === 0), role);
         assert.deepEqual(await fs.readdir(work), ['source.geojson']);
     }
 });
@@ -81,7 +81,7 @@ hazardTest('native clipping preserves outside hazards, crossing lines, and holes
     ];
     for (const [role, geometry, blocked, clear] of cases) {
         const { work, region } = await setup(t, role, [{ type: 'Feature', properties: {}, geometry }]);
-        const mask = await readGlideHazards(region, grid, work);
+        const { preferred: mask } = await readGlideHazardMasks(region, grid, work);
         assert.equal(mask[blocked[1] * grid.width + blocked[0]], 1, role);
         assert.equal(mask[clear[1] * grid.width + clear[0]], 0, role);
     }
@@ -92,11 +92,11 @@ hazardTest('streamed high balloons retain their complete clearance and report ma
         structureType: 'BALLOON', heightAglFt: 13997, horizontalAccuracyCode: '9',
     }, geometry: { type: 'Point', coordinates: coordinate(-8000, 400) } };
     const { work, region } = await setup(t, 'obstacles', [feature]);
-    const mask = await readGlideHazards(region, grid, work);
+    const { preferred: mask } = await readGlideHazardMasks(region, grid, work);
     assert.equal(mask[40 * grid.width], 1);
     assert.equal(mask[40 * grid.width + 79], 0);
     const bad = await setup(t, 'obstacles', [{ ...feature, properties: { ...feature.properties, heightAglFt: 'bad' } }]);
-    await assert.rejects(readGlideHazards(bad.region, grid, bad.work), /hazard fixture: balloon.*Invalid obstacle height/);
+    await assert.rejects(readGlideHazardMasks(bad.region, grid, bad.work), /hazard fixture: balloon.*Invalid obstacle height/);
     assert.deepEqual(await fs.readdir(bad.work), ['source.geojson']);
 });
 
@@ -104,12 +104,12 @@ hazardTest('mapped pylon streaming keeps its local exclusion without blocking th
     const feature = { type: 'Feature', properties: { structureType: 'power_tower', heightM: 0 },
         geometry: { type: 'Point', coordinates: coordinate(400, 400) } };
     const { work, region } = await setup(t, 'obstacles', [feature], 'mapped');
-    const mask = await readGlideHazards(region, grid, work);
+    const { preferred: mask } = await readGlideHazardMasks(region, grid, work);
     assert.equal(mask[40 * grid.width + 40], 1, 'pylon itself is excluded');
     assert.equal(mask[40 * grid.width + 50], 1, 'nearby ground is excluded');
     assert.equal(mask[40 * grid.width + 60], 0, 'ground 200 m away no longer inherits a 1 NM allowance');
     region.sources.obstacles[0].obstacleSource = 'faa-dof';
-    assert.ok((await readGlideHazards(region, grid, work)).every(Boolean), 'FAA unknown accuracy remains conservative');
+    assert.ok((await readGlideHazardMasks(region, grid, work)).preferred.every(Boolean), 'FAA unknown accuracy remains conservative');
 });
 
 hazardTest('typed footpaths use their own setback while vehicle, rail and unknown segments keep road clearance', gdalTest, async t => {
@@ -126,7 +126,7 @@ hazardTest('typed footpaths use their own setback while vehicle, rail and unknow
         assert.equal(masks.fallback[40 * 80 + 40], kind === 'footway' ? 0 : 1,
             'zero path setback leaves adjacent cells clear; steps and roads retain their margins');
         region.sources.roads[0].roadSource = undefined;
-        assert.equal((await readGlideHazards(region, grid, work))[42 * 80 + 40], 1, 'legacy sources retain 30 m');
+        assert.equal((await readGlideHazardMasks(region, grid, work)).preferred[42 * 80 + 40], 1, 'legacy sources retain 30 m');
     }
 });
 

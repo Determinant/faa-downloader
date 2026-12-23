@@ -7,7 +7,7 @@ import { buildFingerprint, writeCachedJson } from '../../lib/shared/build-cache.
 import { sha256File } from '../../lib/shared/fs-utils.ts';
 import { GdalPool } from '../../lib/shared/gdal.ts';
 import { createGlideManifest, readGlideAssemblyInput, writeGlideAssemblyInput } from '../../lib/glide/glide-assembly-resume.ts';
-import { glideAnalysisFingerprints, glideAnalysisIdentity } from '../../lib/glide/glide-identity.ts';
+import { glideAnalysisInputs, glideAnalysisIdentity } from '../../lib/glide/glide-identity.ts';
 import { glideChunks, type GlideLandingArea, type ResolvedRegion } from '../../lib/glide/glide-model.ts';
 import { rebuildGlideChunks, type GlideRebuildPlan } from '../../lib/glide/glide-rebuild.ts';
 import { GlideChunkWorkers } from '../../lib/glide/glide-worker.ts';
@@ -28,8 +28,7 @@ test('targeted replacement rejects changed sources and resumes an interrupted co
     const old = { areas: [area], screening: null }, fixed = structuredClone(old);
     fixed.areas[0][1][0][2] -= 1; fixed.areas[0][1][0][6] += 1;
     const file = path.join(cache, 'analysis-v1', 'area-chunks', `${chunk.id}.json`);
-    const regionFingerprint = glideAnalysisFingerprints(region, [])[0];
-    const analysisKey = buildFingerprint({ regionFingerprint, chunk });
+    const analysisKey = buildFingerprint(glideAnalysisInputs(region, [])(chunk)[0]);
     await writeCachedJson(file, `${file}.build.json`, analysisKey, old);
     const provenance = path.join(cache, 'assembly-inputs', 'source.json'); await fs.mkdir(path.dirname(provenance));
     await fs.writeFile(provenance, '{}\n');

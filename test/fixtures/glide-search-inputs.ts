@@ -4,7 +4,7 @@ import type { GlideSurface } from '../../lib/glide/glide-raster.ts';
 
 const scale = 6371008.8 * Math.PI / 180;
 
-function field(width = 160, height = 120) {
+export function field(width = 160, height = 120) {
     const cells = width * height;
     const grid: GlideGrid = { width, height, cell: 10, west: 0, north: height * 10,
         bounds: [0, 0, width * 10 / scale, height * 10 / scale], extent: [0, 0, width * 10, height * 10],

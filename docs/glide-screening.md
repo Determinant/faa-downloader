@@ -171,8 +171,12 @@ A center sample checks one full 10 m segment. If a purple patch has no
 ordinary fit, the search can recover the checked half-segment at each end.
 It first rechecks the entire rectangle with its margins. For example, a
 continuous 190 × 30 m opening can yield a 604 × 60 ft fit. An intervening
-exclusion still splits the run. Green searches and existing fits keep their
-original insets.
+exclusion still splits the run.
+
+If that fails, try a minimum-length rectangle along the patch’s principal
+axis. Check the centroid and offsets of ±1.25 m and ±2.5 m along that axis.
+Each test uses the same width, terrain, exclusion and margin checks. This
+bounded search can still miss a narrow opening between samples.
 
 Each witness also retains its overall along/across grade, fitted to the existing
 DEM interval midpoints within the inspected footprint. This adds no raster pass.
@@ -180,10 +184,10 @@ It is rounded to 0.1 percentage point and shown on inspection. It is not a maxim
 local slope, recommended approach direction, or aircraft stopping calculation.
 The local grade, residual and elevation-extrema checks still apply.
 
-New analysis checkpoints also store local evidence per fit. The preview
-reports how many cells intersecting the nominal rectangle have crop evidence.
-The existing area flag covers the entire connected patch. Older checkpoints
-show unknown when local evidence is missing.
+Local checkpoints record cell flags and crop counts for the nominal fit.
+The preview and review report distinguish reduced obstacle exclusions inside
+the fit from those elsewhere in its patch. Missing evidence stays unknown.
+Published flags still describe the entire patch.
 
 On the 10 m grid, review shows the largest adjacent elevation change and the
 largest deviation from the midpoint of two opposite neighbors. The latter

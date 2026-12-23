@@ -49,12 +49,16 @@ export function reviewGlideFeatures(visible: Feature[], scene: GlideReviewScene)
         }
     }
     const reviewed = features.filter(f => f.properties.fitReview);
+    const obstacles = features.filter(f => f.properties.flags & 512);
+    const checked = obstacles.filter(f => Number.isInteger(f.properties.fitReview?.cellFlags));
+    const overlap = checked.filter(f => f.properties.fitReview!.cellFlags! & 512).length;
     const peak = (field: 'maxStepM' | 'maxMidpointDeviationM' | 'maxCrossGradePercent') => reviewed.length ?
         reviewed.reduce((max, f) => Math.max(max, f.properties.fitReview![field]), 0) : null;
     const fitReview = {
         available: reviewed.length, unknown: features.length - reviewed.length,
         cropOverlap: reviewed.filter(f => f.properties.fitReview!.cropCells > 0).length,
         cropElsewhereOnly: reviewed.filter(f => (f.properties.flags & 1) && !f.properties.fitReview!.cropCells).length,
+        reducedObstacleExclusion: { overlap, elsewhereOnly: checked.length - overlap, unknown: obstacles.length - checked.length },
         maxStepM: peak('maxStepM'), maxMidpointDeviationM: peak('maxMidpointDeviationM'),
         maxCrossGradePercent: peak('maxCrossGradePercent')
     };

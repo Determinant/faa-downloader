@@ -6,7 +6,7 @@ import { pipeline } from 'node:stream/promises';
 import { gdalCommand } from '../shared/gdal.ts';
 import { FT, GLIDE_RULES, VECTOR_ROLES, containsBounds, expandBounds, glideGrid, type Bounds, type GlideChunk, type GlideGrid,
     type ResolvedAsset, type ResolvedRegion, type VectorRole } from './glide-model.ts';
-import { inspectGlideVectors, type GlideRasterSources } from './glide-sources.ts';
+import type { GlideRasterSources } from './glide-sources.ts';
 import { glideCoverClear, glideLongComponents, glideTerrainBands, type GlideScreening } from './glide-analysis.ts';
 
 export type GlideSurface = {
@@ -307,10 +307,6 @@ export function buildingBuffers(source: Pick<ResolvedAsset, 'buildingSource'>): 
             GLIDE_RULES.fallbackGroundBarrierClearanceM * GLIDE_RULES.metricMargin : hazardBuffer('buildings')];
 }
 
-export async function readGlideHazards(region: ResolvedRegion, grid: GlideGrid, directory: string): Promise<Uint8Array> {
-    return (await readGlideHazardMasks(region, grid, directory)).preferred;
-}
-
 type HazardPass = { buffer: number | string; where?: string; preferred: boolean; fallback: boolean };
 
 async function hazardPasses(subset: string, buffers: (number | string)[]): Promise<HazardPass[]> {
@@ -393,14 +389,6 @@ export async function readGlideHazardMasks(region: ResolvedRegion, grid: GlideGr
         buildingFallback[i] &= Number(!fallback[i]);
     }
     return { preferred, fallback, obstacleFallback, buildingFallback, losses };
-}
-
-export async function readGlideSurface(region: ResolvedRegion, sources: GlideRasterSources,
-    grid: GlideGrid, directory: string, options: { screening?: GlideScreening; prepareHazards?: () => Promise<void> } = {}): Promise<GlideSurface | null> {
-    const surface = await readGlideGround(sources, grid, directory, options.screening);
-    if (!surface) return null;
-    await (options.prepareHazards ? options.prepareHazards() : inspectGlideVectors(region));
-    return applyGlideHazards(region, surface, grid, directory, options.screening);
 }
 
 /** CPU stage one: screening can reject a chunk without acquiring any hazard sources. */

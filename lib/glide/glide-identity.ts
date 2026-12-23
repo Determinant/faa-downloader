@@ -1,9 +1,10 @@
 import { buildFingerprint, isRecord, readJson, readCachedJson, recordCachedJson } from '../shared/build-cache.ts';
-import { GLIDE_RULES, GLIDE_VERSION, ALL_RASTER_ROLES, OPTIONAL_VECTOR_ROLES, VECTOR_ROLES, type ResolvedRegion } from './glide-model.ts';
+import { digest, validBounds } from './glide-delivery.ts';
+import { GLIDE_RULES, GLIDE_VERSION, ALL_RASTER_ROLES, OPTIONAL_VECTOR_ROLES, VECTOR_ROLES, type GlideChunk, type ResolvedRegion } from './glide-model.ts';
 
 /** Bump deliberately when changed analysis semantics make saved results invalid.
  * Performance-only edits do not invalidate checkpoints or change public v1. */
-export const GLIDE_ANALYSIS_REVISION = 2;
+export const GLIDE_ANALYSIS_REVISION = 3;
 // Advance independently when the optimistic cover or terrain prechecks change.
 const PRECHECK_REVISION = 1;
 
@@ -36,18 +37,38 @@ export function glideSourceIdentity(region: ResolvedRegion, rastersOnly = false,
 }
 
 /** Current key first, then only explicitly compatible historical formats. */
-export function glideAnalysisFingerprints(region: ResolvedRegion, versions: readonly string[], rastersOnly = false): string[] {
+export function glideAnalysisInputs(region: ResolvedRegion, versions: readonly string[], rastersOnly = false) {
     const dates = rastersOnly ? [false, true] : [false];
-    return [...new Set(glideAnalysisProfiles(rastersOnly).flatMap(profile => dates.map(legacyDates =>
+    const fingerprints = [...new Set(glideAnalysisProfiles(rastersOnly).flatMap(profile => dates.map(legacyDates =>
         buildFingerprint({ version: GLIDE_VERSION, ...profile, versions, ...glideSourceIdentity(region, rastersOnly, legacyDates) }))))];
+    return (chunk: GlideChunk) => fingerprints.map(fingerprint => rastersOnly ?
+        { groundFingerprint: fingerprint, chunk } : { regionFingerprint: fingerprint, chunk, analysisRevision: GLIDE_ANALYSIS_REVISION });
+}
+
+/** A grid ID names a bucket, not the analyzed part of it. Old receipts can
+ * still show geometry in preview, but cannot establish coverage by themselves. */
+export async function glideCheckpointReceipt(file: string) {
+    const receipt = await readJson(`${file}.build.json`);
+    if (!isRecord(receipt) || receipt.schemaVersion !== 1 || !digest(receipt.inputSha256) || !digest(receipt.outputSha256)) return;
+    const { inputSha256, outputSha256, inputs } = receipt;
+    if (inputs === undefined) return { inputSha256, outputSha256 };
+    if (!isRecord(inputs) || buildFingerprint(inputs) !== inputSha256 || !isRecord(inputs.chunk) ||
+        !validBounds(inputs.chunk.bounds) || typeof inputs.chunk.id !== 'string') return;
+    const ground = digest(inputs.groundFingerprint);
+    if (ground === digest(inputs.regionFingerprint) || !ground && !Number.isInteger(inputs.analysisRevision)) return;
+    return { inputSha256, outputSha256, id: inputs.chunk.id, bounds: inputs.chunk.bounds,
+        ground, analysisRevision: inputs.analysisRevision };
 }
 
 /** Called under the build lock. Promote verified legacy receipts without
  * rewriting completed analysis. Missing, changed or corrupt inputs are misses. */
-export async function readGlideAnalysis<T>(file: string, keys: string[]): Promise<T | undefined> {
+export async function readGlideAnalysis<T>(file: string, inputs: readonly Record<string, unknown>[]): Promise<T | undefined> {
+    const keys = inputs.map(buildFingerprint);
     const receiptFile = `${file}.build.json`, receipt = await readJson(receiptFile);
     if (!isRecord(receipt) || typeof receipt.inputSha256 !== 'string' || !keys.includes(receipt.inputSha256)) return;
     const value = await readCachedJson<T>(file, receiptFile, receipt.inputSha256);
-    if (value !== undefined && receipt.inputSha256 !== keys[0]) await recordCachedJson(file, receiptFile, keys[0]);
+    if (value !== undefined && (receipt.inputSha256 !== keys[0] || buildFingerprint(receipt.inputs ?? null) !== keys[0])) {
+        await recordCachedJson(file, receiptFile, inputs[0]);
+    }
     return value;
 }

@@ -35,8 +35,7 @@ test('regional rejection preserves isolated cover pixels, shared edges and halos
         const cover = await band('cover', 0, [[-97.875, 25.0625, 1]]);
         const sources: GlideRasterSources = { elevation: { values: zero, known }, landcover: { eligible: cover },
             canopy: { eligible }, impervious: { eligible } };
-        const chunks = [...glideChunks({ id: 'fixture', bounds: [-98, 25, -97.75, 25.125],
-            coverageBounds: [-99, 24, -97, 26], sources: {} as never })];
+        const chunks = [...glideChunks({ id: 'fixture', bounds: [-98, 25, -97.75, 25.125] })];
         const all = new Set(chunks.map(chunk => chunk.id));
         assert.deepEqual(await possibleGlideChunks(sources, chunks, work), all);
         assert.deepEqual(await possibleGlideChunks({ landcover: sources.landcover }, chunks, work), all,

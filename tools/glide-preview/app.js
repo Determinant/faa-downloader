@@ -64,8 +64,11 @@ function inspect(feature) {
     const item = document.createElement('div'); item.append(element('dt', label), element('dd', value)); stats.append(item);
   }
   const flags = document.createElement('div'); flags.className = 'flags';
-  for (const [bit, label] of [[1, 'Crop evidence in area'], [2, 'Shrub surface unverified'], [4, 'Broader shrub allowance'], [8, 'Canopy models disagree'], [16, 'Sloped/uneven ground'], [32, 'Developed open space'], [64, 'Reduced building setback'], [128, 'Bare/mixed open surface unverified'], [256, 'Constrained fit or ground clearance'], [512, 'Reduced obstacle exclusion'], [1024, 'Opening corroborated despite conflicting cover classifications']]) {
-    if (p.flags & bit) flags.append(element('span', label, 'flag'));
+  for (const [bit, label] of [[1, 'Crop evidence'], [2, 'Shrub surface unverified'], [4, 'Broader shrub allowance'], [8, 'Canopy models disagree'], [16, 'Sloped/uneven ground'], [32, 'Developed open space'], [64, 'Reduced building setback'], [128, 'Bare/mixed open surface unverified'], [256, 'Constrained fit or ground clearance'], [512, 'Reduced obstacle exclusion'], [1024, 'Opening corroborated despite conflicting cover classifications']]) {
+    if (!(p.flags & bit)) continue;
+    // 256 can describe the search width itself, independent of cell evidence.
+    const scope = bit === 256 || !Number.isInteger(fit?.cellFlags) ? '' : fit.cellFlags & bit ? ' · in fit' : ' · area only';
+    flags.append(element('span', label + scope, 'flag'));
   }
   if (!flags.childNodes.length) flags.append(element('span', 'No additional surface flags', 'flag'));
   box.replaceChildren(element('p', 'Selected candidate', 'label section-label'), heading, stats, flags);
@@ -89,8 +92,10 @@ function showCoverage() {
   const overview = lastData.meta.mode === 'overview';
   for (const item of lastData.coverage) {
     const [w, s, e, n] = item.bounds;
-    const layer = L.rectangle([[s, w], [n, e]], { pane: 'coverage', color: '#75b9f5', weight: 1,
-      opacity: overview ? 0.5 : 0.6, fillOpacity: overview ? 0.14 : 0.035, dashArray: overview ? null : '3 5' });
+    const style = { pane: 'coverage', color: '#75b9f5', weight: 1 };
+    const layer = overview ?
+      L.circleMarker([(s + n) / 2, (w + e) / 2], { ...style, radius: 5 + Math.sqrt(item.count), fillOpacity: 0.35 }) :
+      L.rectangle([[s, w], [n, e]], { ...style, opacity: 0.6, fillOpacity: 0.035, dashArray: '3 5' });
     layer.bindTooltip(overview ? `${item.count} saved chunks · click to explore` : 'Saved analysis exists in this chunk');
     if (overview) layer.on('click', () => map.setView([(s + n) / 2, (w + e) / 2], 10));
     coverage.addLayer(layer);
@@ -121,7 +126,7 @@ function render(data) {
     [element('span', `${counts[1].toLocaleString()} preferred`, 'count-preferred'), element('span', `${counts[0].toLocaleString()} best effort`, 'count-emergency')]));
   const date = new Date(data.meta.timestamp);
   $('status').textContent = data.meta.source === 'sample' ? `${data.meta.title} · prepared ${date.toLocaleDateString()}` :
-    `${data.meta.visibleChunks.toLocaleString()} completed chunks in view${data.meta.pendingChunks ? ` · ${data.meta.pendingChunks.toLocaleString()} pending` : ''} · updated ${date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+    `${data.meta.visibleChunks.toLocaleString()} completed chunks in view${data.meta.unknownBounds ? ` · ${data.meta.unknownBounds} with unknown bounds` : ''}${data.meta.pendingChunks ? ` · ${data.meta.pendingChunks.toLocaleString()} pending` : ''} · updated ${date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
   $('status-dot').style.background = data.meta.source === 'sample' ? '#c0a1ff' : '#8fdf79';
   const message = $('map-message');
   message.textContent = data.meta.mode === 'overview' ? '' : data.features.length ? '' :
@@ -130,6 +135,7 @@ function render(data) {
       'This view is outside the saved sample’s analysis bounds.' : data.meta.sampleCount === 0 ?
       'This saved sample was analyzed, but no off-field area passed its screening rules.' :
       'No saved sample areas in this view. Return to the sample location to inspect it.' :
+    data.meta.unknownBounds ? 'Some saved results lack coverage bounds. Their analyzed extent is unknown.' :
     data.meta.visibleChunks ? 'No off-field candidates in this view. Airport coverage is separate. Turn on the analysis grid to see where results are available.' : `No completed v${data.meta.version} results here yet. Results appear as these chunks finish; previous builds are available in the analysis selector.`;
   message.hidden = !message.textContent;
   if (downloadedUrl) URL.revokeObjectURL(downloadedUrl);

@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import test from 'node:test';
 import { buildFingerprint, writeCachedJson } from '../../lib/shared/build-cache.ts';
-import { GLIDE_ANALYSIS_REVISION, glideAnalysisIdentity, glideAnalysisProfiles, glideAnalysisFingerprints,
+import { GLIDE_ANALYSIS_REVISION, glideAnalysisIdentity, glideAnalysisProfiles, glideAnalysisInputs,
     glideSourceIdentity, readGlideAnalysis } from '../../lib/glide/glide-identity.ts';
 import { GLIDE_VERSION, GLIDE_RULES, ALL_RASTER_ROLES, OPTIONAL_VECTOR_ROLES, VECTOR_ROLES, glideChunks, type ResolvedRegion } from '../../lib/glide/glide-model.ts';
 
@@ -32,24 +32,26 @@ test('pre-search rejections migrate with verified inputs, old search results nev
         version: 1, implementation, rules, versions, ...glideSourceIdentity(region, ground, legacyDates) }), ground);
     const result = { areas: [], screening: null };
     for (const ground of [false, true]) for (const legacyDates of [false, true]) {
-        const keys = glideAnalysisFingerprints(region, versions, ground).map(key => keyFor(key, ground));
+        const keys = glideAnalysisInputs(region, versions, ground)(chunk);
         await writeCachedJson(file, receiptFile, oldKey(ground, legacyDates), result);
         if (!ground) {
             assert.equal(await readGlideAnalysis(file, keys), undefined);
-            const revisionOne = buildFingerprint({ version: 1, implementation: glideAnalysisIdentity(1), rules: GLIDE_RULES,
-                versions, ...glideSourceIdentity(region, false, legacyDates) });
-            await writeCachedJson(file, receiptFile, keyFor(revisionOne, false), result);
-            assert.equal(await readGlideAnalysis(file, keys), undefined);
+            for (const revision of [1, 2]) {
+                const prior = buildFingerprint({ version: 1, implementation: glideAnalysisIdentity(revision), rules: GLIDE_RULES,
+                    versions, ...glideSourceIdentity(region, false, legacyDates) });
+                await writeCachedJson(file, receiptFile, keyFor(prior, false), result);
+                assert.equal(await readGlideAnalysis(file, keys), undefined);
+            }
             continue;
         }
         const original = await fs.readFile(file), stat = await fs.stat(file);
         assert.deepEqual(await readGlideAnalysis(file, keys), result);
         assert.deepEqual(await fs.readFile(file), original);
         assert.equal((await fs.stat(file)).mtimeMs, stat.mtimeMs, 'adoption must not rewrite analysis');
-        assert.equal(JSON.parse(await fs.readFile(receiptFile, 'utf8')).inputSha256, keys[0]);
+        assert.equal(JSON.parse(await fs.readFile(receiptFile, 'utf8')).inputSha256, buildFingerprint(keys[0]));
         assert.deepEqual(await readGlideAnalysis(file, keys), result, 'subsequent resume uses the current receipt');
     }
-    const current = (r: ResolvedRegion, tools = versions) => glideAnalysisFingerprints(r, tools).map(key => keyFor(key, false));
+    const current = (r: ResolvedRegion, tools = versions) => glideAnalysisInputs(r, tools)(chunk);
     const keys = current(region);
     await writeCachedJson(file, receiptFile, keys[0], result);
     assert.deepEqual(await readGlideAnalysis(file, keys), result);

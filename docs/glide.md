@@ -97,8 +97,8 @@ Use the original `--output` if different from `dist/`. With the saved
 batches, then writes the polygon manifest. Omit `--skip-packaging` to run
 packaging afterwards. Missing or corrupt required analysis stops the run.
 
-For an older cache without the inventory, [check the adoption requirements](glide-recovery.md#resume-an-older-assembly)
-before running the command.
+Without the inventory, [check the recovery requirements](glide-recovery.md#resume-an-older-assembly)
+first. Digest-only checkpoints cannot establish the analyzed bounds.
 
 ## Repackage a completed publication
 
@@ -148,11 +148,14 @@ Run `npm run preview:glide` and open [the local map](http://127.0.0.1:4177/).
 For the trial above, run `npm run preview:glide -- --output=dist/glide-trial`.
 Change the port with `--port=NUMBER`.
 
-The preview reads completed chunks every 30 seconds. Expect overlap until
-the final merge. Use presets or coordinates to inspect flags and dimensions,
-filter tiers and export the viewport as GeoJSON. Background maps need internet.
-Historical samples are separate from live checkpoints. Restart the preview
-server after changing its code.
+The preview refreshes every 30 seconds. Overview dots count saved chunks.
+Zoom in and turn on the grid to see verified analysis bounds. Older results
+without bounds can still show polygons. Expect overlap until the final merge.
+
+Select a patch to inspect dimensions and flags. **In fit** marks evidence
+inside the qualifying rectangle. **Area only** marks evidence elsewhere in
+the patch. Unqualified flags describe the patch as a whole. Background maps
+need internet. Historical samples are separate from live checkpoints.
 
 Run `npm run review:glide` to generate a report and GeoJSON from saved
 checkpoints. During a rebuild some checkpoints may still come from an
